@@ -1,0 +1,743 @@
+import {
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+    ScrollView,
+    Animated,
+    Image,
+    Switch,
+    Alert
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRef, useEffect, useState } from "react";
+import { useNavigation } from "@react-navigation/native";
+
+export default function ProfileScreen() {
+    const [notifications, setNotifications] = useState(true);
+    const [darkMode, setDarkMode] = useState(false);
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(30)).current;
+    const scaleAnim = useRef(new Animated.Value(0.95)).current;
+    const navigation = useNavigation()
+
+    useEffect(() => {
+        Animated.parallel([
+            Animated.timing(fadeAnim, {
+                toValue: 1,
+                duration: 800,
+                useNativeDriver: true,
+            }),
+            Animated.spring(slideAnim, {
+                toValue: 0,
+                tension: 50,
+                friction: 8,
+                useNativeDriver: true,
+            }),
+            Animated.spring(scaleAnim, {
+                toValue: 1,
+                tension: 50,
+                friction: 8,
+                useNativeDriver: true,
+            }),
+        ]).start();
+    }, []);
+
+    const handleLogout = () => {
+        Alert.alert(
+            "Logout",
+            "Are you sure you want to logout?",
+            [
+                { text: "Cancel", style: "cancel" },
+                {
+                    text: "Logout",
+                    style: "destructive",
+                    onPress: () => console.log("Logged out")
+                }
+            ]
+        );
+    };
+
+    const menuItems = [
+        { id: 1, icon: 'cube-outline', title: 'My Orders', subtitle: 'Track your orders', color: '#eab308', path: "MyBookings" },
+        { id: 2, icon: 'book-outline', title: 'My Courses', subtitle: 'Continue learning', color: '#eab308', path: "" },
+        { id: 3, icon: 'heart-outline', title: 'My Wishlist', subtitle: 'Saved items', color: '#EC4899', path: "" },
+        { id: 4, icon: 'location-outline', title: 'Address', subtitle: 'Manage addresses', color: '#10B981', path: "" },
+        { id: 5, icon: 'card-outline', title: 'Payment Methods', subtitle: 'Manage payments', color: '#F59E0B', path: "" },
+        { id: 6, icon: 'document-text-outline', title: 'My Certificates', subtitle: 'View achievements', color: '#8B5CF6', path: "" },
+        { id: 7, icon: 'help-circle-outline', title: 'Support', subtitle: 'Get help', color: '#3B82F6', path: "" },
+        { id: 8, icon: 'information-circle-outline', title: 'About Us', subtitle: 'Learn more', color: '#6B7280', path: "" },
+    ];
+
+    const stats = [
+        { id: 1, value: '12', label: 'Courses', icon: 'book', color: '#eab308' },
+        { id: 2, value: '8', label: 'Certificates', icon: 'award', color: '#8B5CF6' },
+        { id: 3, value: '24', label: 'Hours', icon: 'time', color: '#10B981' },
+    ];
+
+    return (
+        <SafeAreaView style={styles.container}>
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.scrollContent}
+            >
+                {/* Header */}
+                <Animated.View
+                    style={[
+                        styles.header,
+                        {
+                            opacity: fadeAnim,
+                            transform: [{ translateY: slideAnim }]
+                        }
+                    ]}
+                >
+                    <Text style={styles.headerTitle}>Profile</Text>
+                    <TouchableOpacity style={styles.settingsButton}>
+                        <Ionicons name="settings-outline" size={24} color="#1F2937" />
+                    </TouchableOpacity>
+                </Animated.View>
+
+                {/* Profile Card */}
+                <Animated.View
+                    style={[
+                        styles.profileCard,
+                        {
+                            opacity: fadeAnim,
+                            transform: [{ scale: scaleAnim }]
+                        }
+                    ]}
+                >
+                    <LinearGradient
+                        colors={['#eab308', '#eab308']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.cardGradient}
+                    >
+                        {/* Decorative Elements */}
+                        <View style={styles.decorCircle1} />
+                        <View style={styles.decorCircle2} />
+                        <View style={styles.decorCircle3} />
+
+                        <View style={styles.cardContent}>
+                            {/* Avatar */}
+                            <View style={styles.avatarContainer}>
+                                <View style={styles.avatar}>
+                                    <Text style={styles.avatarText}>JD</Text>
+                                </View>
+                                <TouchableOpacity style={styles.editAvatarButton}>
+                                    <Ionicons name="camera" size={14} color="#FFFFFF" />
+                                </TouchableOpacity>
+                            </View>
+
+                            {/* User Info */}
+                            <View style={styles.userInfo}>
+                                <Text style={styles.userName}>John Doe</Text>
+                                <Text style={styles.userEmail}>john.doe@gmail.com</Text>
+                                <View style={styles.userBadges}>
+                                    <View style={styles.badge}>
+                                        <Ionicons name="crown" size={14} color="#FBBF24" />
+                                        <Text style={styles.badgeText}>Premium</Text>
+                                    </View>
+                                    <View style={[styles.badge, styles.verifiedBadge]}>
+                                        <Ionicons name="checkmark-circle" size={14} color="#10B981" />
+                                        <Text style={[styles.badgeText, styles.verifiedText]}>Verified</Text>
+                                    </View>
+                                </View>
+                            </View>
+
+                            {/* Edit Profile Button */}
+                            <TouchableOpacity style={styles.editProfileButton}>
+                                <Text style={styles.editProfileText}>Edit Profile</Text>
+                                <Ionicons name="pencil" size={16} color="#eab308" />
+                            </TouchableOpacity>
+                        </View>
+                    </LinearGradient>
+                </Animated.View>
+
+                {/* Stats */}
+                <Animated.View
+                    style={[
+                        styles.statsContainer,
+                        {
+                            opacity: fadeAnim,
+                            transform: [{ translateY: slideAnim }]
+                        }
+                    ]}
+                >
+                    {stats.map((stat) => (
+                        <View key={stat.id} style={styles.statItem}>
+                            <View style={[styles.statIcon, { backgroundColor: stat.color + '15' }]}>
+                                <Ionicons name={stat.icon} size={22} color={stat.color} />
+                            </View>
+                            <Text style={styles.statValue}>{stat.value}</Text>
+                            <Text style={styles.statLabel}>{stat.label}</Text>
+                        </View>
+                    ))}
+                </Animated.View>
+
+                {/* Menu Items */}
+                <Animated.View
+                    style={[
+                        styles.menuContainer,
+                        {
+                            opacity: fadeAnim,
+                            transform: [{ translateY: slideAnim }]
+                        }
+                    ]}
+                >
+                    <View style={styles.menuHeader}>
+                        <Text style={styles.menuTitle}>Account Settings</Text>
+                        <TouchableOpacity style={styles.menuAction}>
+                            <Text style={styles.menuActionText}>Manage</Text>
+                            <Ionicons name="chevron-forward" size={16} color="#eab308" />
+                        </TouchableOpacity>
+                    </View>
+
+                    {menuItems.map((item, index) => (
+                        <TouchableOpacity
+                            key={item.id}
+                            style={[
+                                styles.menuItem,
+                                index === menuItems.length - 1 && styles.menuItemLast
+                            ]}
+                            onPress={() => navigation.navigate(`${item.path}`)}
+                            activeOpacity={0.7}
+                        >
+                            <View style={[styles.menuIcon, { backgroundColor: item.color + '15' }]}>
+                                <Ionicons name={item.icon} size={22} color={item.color} />
+                            </View>
+                            <View style={styles.menuContent}>
+                                <Text style={styles.menuItemTitle}>{item.title}</Text>
+                                <Text style={styles.menuItemSubtitle}>{item.subtitle}</Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
+                        </TouchableOpacity>
+                    ))}
+                </Animated.View>
+
+                {/* Settings Toggles */}
+                <Animated.View
+                    style={[
+                        styles.settingsContainer,
+                        {
+                            opacity: fadeAnim,
+                            transform: [{ translateY: slideAnim }]
+                        }
+                    ]}
+                >
+                    <Text style={styles.settingsTitle}>Preferences</Text>
+
+                    <View style={styles.settingItem}>
+                        <View style={styles.settingLeft}>
+                            <View style={[styles.settingIcon, { backgroundColor: '#EEF2FF' }]}>
+                                <Ionicons name="notifications" size={20} color="#eab308" />
+                            </View>
+                            <View>
+                                <Text style={styles.settingLabel}>Push Notifications</Text>
+                                <Text style={styles.settingDescription}>Receive updates about your orders</Text>
+                            </View>
+                        </View>
+                        <Switch
+                            value={notifications}
+                            onValueChange={setNotifications}
+                            trackColor={{ false: '#D1D5DB', true: '#eab308' }}
+                            thumbColor={notifications ? '#FFFFFF' : '#FFFFFF'}
+                        />
+                    </View>
+
+                    <View style={styles.settingItem}>
+                        <View style={styles.settingLeft}>
+                            <View style={[styles.settingIcon, { backgroundColor: '#FEF3C7' }]}>
+                                <Ionicons name="moon" size={20} color="#F59E0B" />
+                            </View>
+                            <View>
+                                <Text style={styles.settingLabel}>Dark Mode</Text>
+                                <Text style={styles.settingDescription}>Switch to dark theme</Text>
+                            </View>
+                        </View>
+                        <Switch
+                            value={darkMode}
+                            onValueChange={setDarkMode}
+                            trackColor={{ false: '#D1D5DB', true: '#eab308' }}
+                            thumbColor={darkMode ? '#FFFFFF' : '#FFFFFF'}
+                        />
+                    </View>
+                </Animated.View>
+
+                {/* Logout Button */}
+                <Animated.View
+                    style={[
+                        styles.logoutContainer,
+                        {
+                            opacity: fadeAnim,
+                            transform: [{ translateY: slideAnim }]
+                        }
+                    ]}
+                >
+                    <TouchableOpacity
+                        style={styles.logoutButton}
+                        onPress={handleLogout}
+                        activeOpacity={0.7}
+                    >
+                        <LinearGradient
+                            colors={['#EF4444', '#DC2626']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={styles.logoutGradient}
+                        >
+                            <Ionicons name="log-out-outline" size={22} color="#FFFFFF" />
+                            <Text style={styles.logoutText}>Logout</Text>
+                        </LinearGradient>
+                    </TouchableOpacity>
+
+                    <Text style={styles.versionText}>Version 2.0.1</Text>
+                </Animated.View>
+            </ScrollView>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#F8FAFC',
+    },
+
+    scrollContent: {
+        paddingBottom: 30,
+    },
+
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingTop: 10,
+        paddingBottom: 16,
+    },
+
+    headerTitle: {
+        fontSize: 28,
+        fontWeight: '700',
+        color: '#1F2937',
+    },
+
+    settingsButton: {
+        width: 42,
+        height: 42,
+        borderRadius: 21,
+        backgroundColor: '#FFFFFF',
+        justifyContent: 'center',
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOpacity: 0.05,
+        shadowRadius: 10,
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        elevation: 2,
+    },
+
+    profileCard: {
+        marginHorizontal: 20,
+        borderRadius: 24,
+        overflow: 'hidden',
+        shadowColor: '#eab308',
+        shadowOpacity: 0.15,
+        shadowRadius: 25,
+        shadowOffset: {
+            width: 0,
+            height: 10,
+        },
+        elevation: 10,
+    },
+
+    cardGradient: {
+        padding: 24,
+        position: 'relative',
+        overflow: 'hidden',
+    },
+
+    decorCircle1: {
+        position: 'absolute',
+        top: -60,
+        right: -40,
+        width: 140,
+        height: 140,
+        borderRadius: 70,
+        backgroundColor: 'rgba(255,255,255,0.08)',
+    },
+
+    decorCircle2: {
+        position: 'absolute',
+        bottom: -40,
+        left: -30,
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        backgroundColor: 'rgba(255,255,255,0.06)',
+    },
+
+    decorCircle3: {
+        position: 'absolute',
+        top: 40,
+        right: 80,
+        width: 60,
+        height: 60,
+        borderRadius: 30,
+        backgroundColor: 'rgba(255,255,255,0.04)',
+    },
+
+    cardContent: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        position: 'relative',
+        zIndex: 1,
+    },
+
+    avatarContainer: {
+        position: 'relative',
+        marginRight: 16,
+    },
+
+    avatar: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        backgroundColor: 'rgba(255,255,255,0.2)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 3,
+        borderColor: 'rgba(255,255,255,0.3)',
+    },
+
+    avatarText: {
+        color: '#FFFFFF',
+        fontSize: 28,
+        fontWeight: '700',
+    },
+
+    editAvatarButton: {
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        backgroundColor: '#eab308',
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 2,
+        borderColor: '#FFFFFF',
+    },
+
+    userInfo: {
+        flex: 1,
+    },
+
+    userName: {
+        fontSize: 22,
+        fontWeight: '700',
+        color: '#FFFFFF',
+    },
+
+    userEmail: {
+        fontSize: 14,
+        color: 'rgba(255,255,255,0.8)',
+        marginTop: 2,
+    },
+
+    userBadges: {
+        flexDirection: 'row',
+        gap: 8,
+        marginTop: 8,
+    },
+
+    badge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: 'rgba(255,255,255,0.15)',
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.1)',
+    },
+
+    verifiedBadge: {
+        backgroundColor: 'rgba(16, 185, 129, 0.2)',
+        borderColor: 'rgba(16, 185, 129, 0.3)',
+    },
+
+    badgeText: {
+        color: '#FFFFFF',
+        fontSize: 11,
+        fontWeight: '600',
+    },
+
+    verifiedText: {
+        color: '#10B981',
+    },
+
+    editProfileButton: {
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        backgroundColor: '#FFFFFF',
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+        borderRadius: 20,
+        shadowColor: '#000',
+        shadowOpacity: 0.1,
+        shadowRadius: 8,
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        elevation: 3,
+    },
+
+    editProfileText: {
+        color: '#eab308',
+        fontSize: 13,
+        fontWeight: '600',
+    },
+
+    statsContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-around',
+        marginHorizontal: 20,
+        marginTop: 20,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 20,
+        padding: 16,
+        shadowColor: '#000',
+        shadowOpacity: 0.04,
+        shadowRadius: 15,
+        shadowOffset: {
+            width: 0,
+            height: 5,
+        },
+        elevation: 3,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.5)',
+    },
+
+    statItem: {
+        alignItems: 'center',
+        flex: 1,
+    },
+
+    statIcon: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 6,
+    },
+
+    statValue: {
+        fontSize: 20,
+        fontWeight: '700',
+        color: '#1F2937',
+    },
+
+    statLabel: {
+        fontSize: 12,
+        color: '#6B7280',
+        fontWeight: '500',
+        marginTop: 1,
+    },
+
+    menuContainer: {
+        marginTop: 24,
+        marginHorizontal: 20,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 20,
+        padding: 8,
+        shadowColor: '#000',
+        shadowOpacity: 0.04,
+        shadowRadius: 15,
+        shadowOffset: {
+            width: 0,
+            height: 5,
+        },
+        elevation: 3,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.5)',
+    },
+
+    menuHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F3F4F6',
+    },
+
+    menuTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#1F2937',
+    },
+
+    menuAction: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+    },
+
+    menuActionText: {
+        color: '#eab308',
+        fontSize: 13,
+        fontWeight: '500',
+    },
+
+    menuItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 12,
+        paddingHorizontal: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F3F4F6',
+    },
+
+    menuItemLast: {
+        borderBottomWidth: 0,
+    },
+
+    menuIcon: {
+        width: 42,
+        height: 42,
+        borderRadius: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 14,
+    },
+
+    menuContent: {
+        flex: 1,
+    },
+
+    menuItemTitle: {
+        fontSize: 15,
+        fontWeight: '600',
+        color: '#1F2937',
+    },
+
+    menuItemSubtitle: {
+        fontSize: 12,
+        color: '#6B7280',
+        marginTop: 1,
+    },
+
+    settingsContainer: {
+        marginTop: 20,
+        marginHorizontal: 20,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 20,
+        padding: 16,
+        shadowColor: '#000',
+        shadowOpacity: 0.04,
+        shadowRadius: 15,
+        shadowOffset: {
+            width: 0,
+            height: 5,
+        },
+        elevation: 3,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.5)',
+    },
+
+    settingsTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#1F2937',
+        marginBottom: 12,
+    },
+
+    settingItem: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: 8,
+    },
+
+    settingLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+        gap: 12,
+    },
+
+    settingIcon: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+
+    settingLabel: {
+        fontSize: 14,
+        fontWeight: '500',
+        color: '#1F2937',
+    },
+
+    settingDescription: {
+        fontSize: 12,
+        color: '#6B7280',
+        marginTop: 1,
+    },
+
+    logoutContainer: {
+        marginTop: 20,
+        marginHorizontal: 20,
+        alignItems: 'center',
+    },
+
+    logoutButton: {
+        width: '100%',
+        borderRadius: 16,
+        overflow: 'hidden',
+        shadowColor: '#EF4444',
+        shadowOpacity: 0.2,
+        shadowRadius: 15,
+        shadowOffset: {
+            width: 0,
+            height: 5,
+        },
+        elevation: 5,
+    },
+
+    logoutGradient: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 14,
+        gap: 8,
+    },
+
+    logoutText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '700',
+    },
+
+    versionText: {
+        marginTop: 12,
+        fontSize: 12,
+        color: '#9CA3AF',
+        fontWeight: '500',
+    },
+});
