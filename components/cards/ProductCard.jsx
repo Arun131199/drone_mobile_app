@@ -10,6 +10,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useRef, useState, useEffect } from "react";
 import { LinearGradient } from 'expo-linear-gradient';
+import { useDispatch, useSelector } from "react-redux";
+import { toggleWishlistItem } from "../../redux/wishlistSlice";
 
 const { width } = Dimensions.get('window');
 
@@ -24,12 +26,16 @@ export default function ProductCard({
     slug,
     onPress,
     featured = false,
-    compact = false, // New prop for compact mode
+    compact = false,
+    item,
 }) {
     const [isPressed, setIsPressed] = useState(false);
     const scaleAnim = useRef(new Animated.Value(1)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(30)).current;
+    const dispatch = useDispatch();
+    const wishlistItems = useSelector((state) => state.wishlist.items);
+    const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id);
 
     useEffect(() => {
         Animated.parallel([
@@ -65,6 +71,12 @@ export default function ProductCard({
             friction: 7,
             useNativeDriver: true,
         }).start();
+    };
+
+    const handleWishlistToggle = () => {
+        if (item) {
+            dispatch(toggleWishlistItem(item));
+        }
     };
 
     const renderStars = () => {
@@ -266,8 +278,9 @@ export default function ProductCard({
                             <TouchableOpacity
                                 style={[styles.wishlistButton, compact && styles.compactWishlist]}
                                 activeOpacity={0.8}
+                                onPress={handleWishlistToggle}
                             >
-                                <Ionicons name="heart-outline" size={compact ? 18 : 22} color="#EF4444" />
+                                <Ionicons name={isFavorite ? "heart" : "heart-outline"} size={compact ? 18 : 22} color="#EF4444" />
                             </TouchableOpacity>
                         </View>
                     </View>

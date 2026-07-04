@@ -1,0 +1,789 @@
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import {
+    Image,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+    KeyboardAvoidingView,
+    Platform,
+    ActivityIndicator,
+    Alert,
+    ScrollView,
+    Modal,
+    TextInput
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import * as ImagePicker from "expo-image-picker";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { useDispatch } from "react-redux";
+import { loginSuccess } from "../../redux/authSlice";
+
+export default function RegisterScreen() {
+    const [image, setImage] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [isEmailVerified, setIsEmailVerified] = useState(false);
+    const [isMobileVerified, setIsMobileVerified] = useState(false);
+    const [otpModalVisible, setOtpModalVisible] = useState(false);
+    const [otpTarget, setOtpTarget] = useState("email");
+    const [otpInput, setOtpInput] = useState("");
+    const [generatedOtp, setGeneratedOtp] = useState("");
+    const [isOtpVerifying, setIsOtpVerifying] = useState(false);
+    const navigation = useNavigation();
+
+    const {
+        control,
+        reset,
+        handleSubmit,
+        formState: { errors },
+        watch,
+        setError
+    } = useForm({
+        defaultValues: {
+            name: "",
+            email: "",
+            mobile: "",
+            password: "",
+            confirmPassword: ""
+        }
+    });
+
+    const password = watch("password");
+    const dispatch = useDispatch();
+
+    const pickImage = async () => {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+            Alert.alert("Permission Denied", "Please allow access to your photo library");
+            return;
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.8,
+        });
+
+        if (!result.canceled) {
+            setImage(result.assets[0].uri);
+        }
+    };
+
+    const generateOtp = () => String(Math.floor(100000 + Math.random() * 900000));
+
+    const openOtpModal = (target) => {
+        const otp = generateOtp();
+        setGeneratedOtp(otp);
+        setOtpTarget(target);
+        setOtpInput("");
+        setIsOtpVerifying(false);
+        setOtpModalVisible(true);
+        Alert.alert("OTP Sent", `Use OTP ${otp} to verify your ${target === "email" ? "email" : "mobile number"}.`);
+    };
+
+    const verifyEmail = async (email) => {
+        if (!email) {
+            Alert.alert("Error", "Please enter an email address first");
+            return;
+        }
+
+        openOtpModal("email");
+    };
+
+    const verifyMobile = async (mobile) => {
+        if (!mobile || mobile.length < 10) {
+            Alert.alert("Error", "Please enter a valid 10-digit mobile number");
+            return;
+        }
+
+        openOtpModal("mobile");
+    };
+
+    const handleOtpVerify = () => {
+        if (!otpInput.trim()) {
+            Alert.alert("Error", "Please enter the OTP");
+            return;
+        }
+
+        setIsOtpVerifying(true);
+
+        if (otpInput.trim() === generatedOtp) {
+            if (otpTarget === "email") {
+                setIsEmailVerified(true);
+                Alert.alert("Success", "Email verified successfully!");
+            } else {
+                setIsMobileVerified(true);
+                Alert.alert("Success", "Mobile number verified successfully!");
+            }
+            setOtpModalVisible(false);
+            setOtpInput("");
+        } else {
+            Alert.alert("Error", "Invalid OTP. Please try again.");
+        }
+
+        setIsOtpVerifying(false);
+    };
+
+    const onSubmit = async (data) => {
+        if (!isEmailVerified) {
+            Alert.alert("Error", "Please verify your email address");
+            return;
+        }
+
+        if (!isMobileVerified) {
+            Alert.alert("Error", "Please verify your mobile number");
+            return;
+        }
+
+        if (data.password !== data.confirmPassword) {
+            setError("confirmPassword", {
+                type: "manual",
+                message: "Passwords do not match"
+            });
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            const userData = {
+                id: Date.now(),
+                ...data,
+                image,
+            }
+            
+            dispatch(loginSuccess(userData))
+            Alert.alert(
+                "Success",
+                "Account created successfully!",
+                [{
+                    text: "OK",
+                    onPress: () => {
+                        reset();
+                        navigation.navigate("Login");
+                    }
+                }]
+            );
+        } catch (error) {
+            Alert.alert("Error", "Registration failed. Please try again.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <SafeAreaView style={styles.container}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                style={styles.keyboardView}
+            >
+                <ScrollView
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.scrollContent}
+                >
+                    <View style={styles.headerContainer}>
+                        <Text style={styles.title}>Create Account</Text>
+                        <Text style={styles.subtitle}>Join us and get started</Text>
+                    </View>
+
+                    {/* Profile Image Upload */}
+                    <View style={styles.imageUploadContainer}>
+                        <TouchableOpacity
+                            style={styles.uploadBox}
+                            onPress={pickImage}
+                        >
+                            {image ? (
+                                <Image source={{ uri: image }} style={styles.image} />
+                            ) : (
+                                <View style={styles.uploadPlaceholder}>
+                                    <Ionicons name="camera-outline" size={40} color="#9CA3AF" />
+                                    <Text style={styles.uploadText}>Upload Photo</Text>
+                                </View>
+                            )}
+                        </TouchableOpacity>
+                        <Text style={styles.uploadHint}>Tap to upload profile photo</Text>
+                    </View>
+
+                    {/* Name Field */}
+                    <Controller
+                        name="name"
+                        control={control}
+                        rules={{
+                            required: "Full name is required",
+                            minLength: {
+                                value: 3,
+                                message: "Name must be at least 3 characters"
+                            }
+                        }}
+                        render={({ field: { value, onChange } }) => (
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.label}>Full Name</Text>
+                                <View style={[
+                                    styles.inputContainer,
+                                    errors.name && styles.inputError
+                                ]}>
+                                    <Ionicons name="person-outline" size={20} color="#6B7280" style={styles.inputIcon} />
+                                    <TextInput
+                                        style={styles.input}
+                                        value={value}
+                                        onChangeText={onChange}
+                                        placeholder="Enter your full name"
+                                        placeholderTextColor="#9CA3AF"
+                                        autoCapitalize="words"
+                                    />
+                                    {value && value.length >= 3 && (
+                                        <Ionicons name="checkmark-circle" size={20} color="#10B981" />
+                                    )}
+                                </View>
+                                {errors.name && (
+                                    <View style={styles.errorContainer}>
+                                        <Ionicons name="alert-circle" size={16} color="#EF4444" />
+                                        <Text style={styles.errorText}>{errors.name.message}</Text>
+                                    </View>
+                                )}
+                            </View>
+                        )}
+                    />
+
+                    {/* Email Field */}
+                    <Controller
+                        name="email"
+                        control={control}
+                        rules={{
+                            required: "Email is required",
+                            pattern: {
+                                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                                message: "Please enter a valid email address"
+                            }
+                        }}
+                        render={({ field: { value, onChange } }) => (
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.label}>Email Address</Text>
+                                <View style={[
+                                    styles.inputContainer,
+                                    errors.email && styles.inputError,
+                                    isEmailVerified && styles.inputVerified
+                                ]}>
+                                    <Ionicons name="mail-outline" size={20} color="#6B7280" style={styles.inputIcon} />
+                                    <TextInput
+                                        style={[styles.input, styles.inputWithButton]}
+                                        value={value}
+                                        onChangeText={(text) => {
+                                            onChange(text);
+                                            setIsEmailVerified(false);
+                                        }}
+                                        keyboardType="email-address"
+                                        placeholder="Enter your email address"
+                                        placeholderTextColor="#9CA3AF"
+                                        autoCapitalize="none"
+                                        autoCorrect={false}
+                                    />
+                                    <TouchableOpacity
+                                        style={styles.verifyButton}
+                                        onPress={() => verifyEmail(value)}
+                                    >
+                                        <Text style={[
+                                            styles.verifyButtonText,
+                                            isEmailVerified && styles.verifiedText
+                                        ]}>
+                                            {isEmailVerified ? "✓ Verified" : "Verify"}
+                                        </Text>
+                                    </TouchableOpacity>
+                                </View>
+                                {errors.email && (
+                                    <View style={styles.errorContainer}>
+                                        <Ionicons name="alert-circle" size={16} color="#EF4444" />
+                                        <Text style={styles.errorText}>{errors.email.message}</Text>
+                                    </View>
+                                )}
+                            </View>
+                        )}
+                    />
+
+                    {/* Mobile Field */}
+                    <Controller
+                        name="mobile"
+                        control={control}
+                        rules={{
+                            required: "Mobile number is required",
+                            pattern: {
+                                value: /^[6-9]\d{9}$/,
+                                message: "Please enter a valid 10-digit mobile number"
+                            }
+                        }}
+                        render={({ field: { value, onChange } }) => (
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.label}>Mobile Number</Text>
+                                <View style={[
+                                    styles.inputContainer,
+                                    errors.mobile && styles.inputError,
+                                    isMobileVerified && styles.inputVerified
+                                ]}>
+                                    <Ionicons name="call-outline" size={20} color="#6B7280" style={styles.inputIcon} />
+                                    <TextInput
+                                        style={[styles.input, styles.inputWithButton]}
+                                        value={value}
+                                        onChangeText={(text) => {
+                                            onChange(text);
+                                            setIsMobileVerified(false);
+                                        }}
+                                        keyboardType="phone-pad"
+                                        placeholder="Enter your mobile number"
+                                        placeholderTextColor="#9CA3AF"
+                                        maxLength={10}
+                                    />
+                                    <TouchableOpacity
+                                        style={styles.verifyButton}
+                                        onPress={() => verifyMobile(value)}
+                                    >
+                                        <Text style={[
+                                            styles.verifyButtonText,
+                                            isMobileVerified && styles.verifiedText
+                                        ]}>
+                                            {isMobileVerified ? "✓ Verified" : "Verify"}
+                                        </Text>
+                                    </TouchableOpacity>
+                                </View>
+                                {errors.mobile && (
+                                    <View style={styles.errorContainer}>
+                                        <Ionicons name="alert-circle" size={16} color="#EF4444" />
+                                        <Text style={styles.errorText}>{errors.mobile.message}</Text>
+                                    </View>
+                                )}
+                            </View>
+                        )}
+                    />
+
+                    {/* Password Field */}
+                    <Controller
+                        control={control}
+                        name="password"
+                        rules={{
+                            required: "Password is required",
+                            minLength: {
+                                value: 6,
+                                message: "Password must be at least 6 characters"
+                            },
+                            maxLength: {
+                                value: 20,
+                                message: "Password must not exceed 20 characters"
+                            }
+                        }}
+                        render={({ field: { value, onChange } }) => (
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.label}>Password</Text>
+                                <View style={[
+                                    styles.inputContainer,
+                                    errors.password && styles.inputError
+                                ]}>
+                                    <Ionicons name="lock-closed-outline" size={20} color="#6B7280" style={styles.inputIcon} />
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="Create a password"
+                                        placeholderTextColor="#9CA3AF"
+                                        value={value}
+                                        onChangeText={onChange}
+                                        secureTextEntry={!showPassword}
+                                        autoCapitalize="none"
+                                    />
+                                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                                        <Ionicons
+                                            name={showPassword ? "eye-off-outline" : "eye-outline"}
+                                            size={22}
+                                            color="#6B7280"
+                                        />
+                                    </TouchableOpacity>
+                                </View>
+                                {errors.password && (
+                                    <View style={styles.errorContainer}>
+                                        <Ionicons name="alert-circle" size={16} color="#EF4444" />
+                                        <Text style={styles.errorText}>{errors.password.message}</Text>
+                                    </View>
+                                )}
+                                {value && value.length >= 6 && !errors.password && (
+                                    <View style={styles.passwordStrengthContainer}>
+                                        <View style={styles.strengthBar}>
+                                            <View style={[
+                                                styles.strengthFill,
+                                                { width: value.length >= 10 ? "100%" : value.length >= 8 ? "70%" : "40%" },
+                                                { backgroundColor: value.length >= 10 ? "#10B981" : value.length >= 8 ? "#FBBF24" : "#EF4444" }
+                                            ]} />
+                                        </View>
+                                        <Text style={styles.strengthText}>
+                                            {value.length >= 10 ? "Strong" : value.length >= 8 ? "Medium" : "Weak"} password
+                                        </Text>
+                                    </View>
+                                )}
+                            </View>
+                        )}
+                    />
+
+                    {/* Confirm Password Field */}
+                    <Controller
+                        control={control}
+                        name="confirmPassword"
+                        rules={{
+                            required: "Please confirm your password",
+                            validate: (value) => value === password || "Passwords do not match"
+                        }}
+                        render={({ field: { value, onChange } }) => (
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.label}>Confirm Password</Text>
+                                <View style={[
+                                    styles.inputContainer,
+                                    errors.confirmPassword && styles.inputError,
+                                    value && value === password && !errors.confirmPassword && styles.inputVerified
+                                ]}>
+                                    <Ionicons name="lock-closed-outline" size={20} color="#6B7280" style={styles.inputIcon} />
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="Confirm your password"
+                                        placeholderTextColor="#9CA3AF"
+                                        value={value}
+                                        onChangeText={onChange}
+                                        secureTextEntry={!showConfirmPassword}
+                                        autoCapitalize="none"
+                                    />
+                                    <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                                        <Ionicons
+                                            name={showConfirmPassword ? "eye-off-outline" : "eye-outline"}
+                                            size={22}
+                                            color="#6B7280"
+                                        />
+                                    </TouchableOpacity>
+                                </View>
+                                {errors.confirmPassword && (
+                                    <View style={styles.errorContainer}>
+                                        <Ionicons name="alert-circle" size={16} color="#EF4444" />
+                                        <Text style={styles.errorText}>{errors.confirmPassword.message}</Text>
+                                    </View>
+                                )}
+                                {value && value === password && !errors.confirmPassword && (
+                                    <View style={styles.successContainer}>
+                                        <Ionicons name="checkmark-circle" size={16} color="#10B981" />
+                                        <Text style={styles.successText}>Passwords match</Text>
+                                    </View>
+                                )}
+                            </View>
+                        )}
+                    />
+
+                    {/* Register Button */}
+                    <TouchableOpacity
+                        style={[styles.registerButton, isLoading && styles.registerButtonDisabled]}
+                        onPress={handleSubmit(onSubmit)}
+                        disabled={isLoading}
+                    >
+                        {isLoading ? (
+                            <ActivityIndicator color="#FFFFFF" />
+                        ) : (
+                            <Text style={styles.registerButtonText}>Create Account</Text>
+                        )}
+                    </TouchableOpacity>
+
+                    {/* Login Link */}
+                    <View style={styles.loginContainer}>
+                        <Text style={styles.loginText}>Already have an account?</Text>
+                        <TouchableOpacity onPress={() => navigation.navigate("Login")}>
+                            <Text style={styles.loginLink}> Sign In</Text>
+                        </TouchableOpacity>
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+
+            <Modal
+                visible={otpModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setOtpModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.modalCard}>
+                        <Text style={styles.modalTitle}>
+                            {otpTarget === "email" ? "Verify Email" : "Verify Mobile"}
+                            {generatedOtp && ` (OTP: ${generatedOtp})`}
+                        </Text>
+                        <Text style={styles.modalSubtitle}>
+                            Enter the 6-digit OTP sent to your {otpTarget === "email" ? "email" : "mobile number"}.
+                        </Text>
+                        <TextInput
+                            style={styles.modalInput}
+                            value={otpInput}
+                            onChangeText={setOtpInput}
+                            keyboardType="number-pad"
+                            maxLength={6}
+                            placeholder="Enter OTP"
+                            placeholderTextColor="#9CA3AF"
+                        />
+                        <View style={styles.modalActions}>
+                            <TouchableOpacity
+                                style={styles.modalSecondaryButton}
+                                onPress={() => setOtpModalVisible(false)}
+                            >
+                                <Text style={styles.modalSecondaryButtonText}>Cancel</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={styles.modalPrimaryButton}
+                                onPress={handleOtpVerify}
+                                disabled={isOtpVerifying}
+                            >
+                                {isOtpVerifying ? (
+                                    <ActivityIndicator color="#FFFFFF" />
+                                ) : (
+                                    <Text style={styles.modalPrimaryButtonText}>Verify</Text>
+                                )}
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: "#F9FAFB",
+    },
+    keyboardView: {
+        flex: 1,
+    },
+    scrollContent: {
+        flexGrow: 1,
+        paddingHorizontal: 24,
+        paddingBottom: 40,
+    },
+    headerContainer: {
+        marginTop: 20,
+        marginBottom: 32,
+    },
+    title: {
+        fontSize: 32,
+        fontWeight: "700",
+        color: "#1F2937",
+        marginBottom: 8,
+    },
+    subtitle: {
+        fontSize: 16,
+        color: "#6B7280",
+    },
+    imageUploadContainer: {
+        alignItems: "center",
+        marginBottom: 32,
+    },
+    uploadBox: {
+        width: 120,
+        height: 120,
+        borderRadius: 60,
+        borderWidth: 2,
+        borderStyle: "dashed",
+        borderColor: "#eab308",
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: "#FFFFFF",
+        overflow: "hidden",
+    },
+    uploadPlaceholder: {
+        alignItems: "center",
+    },
+    uploadText: {
+        fontSize: 12,
+        color: "#9CA3AF",
+        marginTop: 4,
+    },
+    uploadHint: {
+        fontSize: 12,
+        color: "#6B7280",
+        marginTop: 8,
+    },
+    image: {
+        width: 120,
+        height: 120,
+        borderRadius: 60,
+    },
+    inputGroup: {
+        marginBottom: 20,
+    },
+    label: {
+        fontSize: 14,
+        fontWeight: "600",
+        color: "#374151",
+        marginBottom: 8,
+    },
+    inputContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#D1D5DB",
+        borderRadius: 12,
+        paddingHorizontal: 16,
+        paddingVertical: Platform.OS === "ios" ? 16 : 12,
+    },
+    input: {
+        flex: 1,
+        fontSize: 16,
+        color: "#1F2937",
+        padding: 0,
+    },
+    inputWithButton: {
+        marginRight: 8,
+    },
+    inputIcon: {
+        marginRight: 12,
+    },
+    inputError: {
+        borderColor: "#EF4444",
+        borderWidth: 2,
+    },
+    inputVerified: {
+        borderColor: "#10B981",
+        borderWidth: 2,
+    },
+    verifyButton: {
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        backgroundColor: "#EEF2FF",
+        borderRadius: 6,
+    },
+    verifyButtonText: {
+        color: "#eab308",
+        fontSize: 13,
+        fontWeight: "600",
+    },
+    verifiedText: {
+        color: "#10B981",
+    },
+    errorContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginTop: 6,
+    },
+    errorText: {
+        color: "#EF4444",
+        fontSize: 13,
+        marginLeft: 6,
+    },
+    passwordStrengthContainer: {
+        marginTop: 8,
+    },
+    strengthBar: {
+        height: 4,
+        backgroundColor: "#E5E7EB",
+        borderRadius: 2,
+        overflow: "hidden",
+        marginBottom: 4,
+    },
+    strengthFill: {
+        height: "100%",
+        borderRadius: 2,
+    },
+    strengthText: {
+        fontSize: 12,
+        color: "#6B7280",
+    },
+    successContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginTop: 6,
+    },
+    successText: {
+        color: "#10B981",
+        fontSize: 13,
+        marginLeft: 6,
+    },
+    registerButton: {
+        backgroundColor: "#eab308",
+        borderRadius: 12,
+        paddingVertical: 16,
+        alignItems: "center",
+        marginTop: 8,
+        marginBottom: 24,
+    },
+    registerButtonDisabled: {
+        opacity: 0.7,
+    },
+    registerButtonText: {
+        color: "#FFFFFF",
+        fontSize: 18,
+        fontWeight: "600",
+    },
+    loginContainer: {
+        flexDirection: "row",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    loginText: {
+        color: "#6B7280",
+        fontSize: 14,
+    },
+    loginLink: {
+        color: "#eab308",
+        fontSize: 14,
+        fontWeight: "600",
+    },
+    modalOverlay: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: "rgba(17, 24, 39, 0.45)",
+        paddingHorizontal: 24,
+    },
+    modalCard: {
+        width: "100%",
+        backgroundColor: "#FFFFFF",
+        borderRadius: 16,
+        padding: 20,
+    },
+    modalTitle: {
+        fontSize: 20,
+        fontWeight: "700",
+        color: "#111827",
+        marginBottom: 8,
+    },
+    modalSubtitle: {
+        fontSize: 14,
+        color: "#6B7280",
+        marginBottom: 16,
+    },
+    modalInput: {
+        borderWidth: 1,
+        borderColor: "#D1D5DB",
+        borderRadius: 12,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        fontSize: 16,
+        marginBottom: 16,
+    },
+    modalActions: {
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        gap: 12,
+    },
+    modalSecondaryButton: {
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 10,
+        backgroundColor: "#F3F4F6",
+    },
+    modalSecondaryButtonText: {
+        color: "#374151",
+        fontWeight: "600",
+    },
+    modalPrimaryButton: {
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        borderRadius: 10,
+        backgroundColor: "#eab308",
+    },
+    modalPrimaryButtonText: {
+        color: "#FFFFFF",
+        fontWeight: "600",
+    },
+});

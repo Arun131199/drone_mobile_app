@@ -17,7 +17,7 @@ import { Controller, useForm } from "react-hook-form";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
 import Calendar from "../../components/Calendar/Calendar";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { addBooking } from "../../redux/bookingSlice";
 
 
@@ -43,7 +43,10 @@ export default function ServiceBookingScreen({ route, navigation }) {
         }
     });
 
-    // Mock time slots
+    const isLoggedIn = useSelector(
+        (state) => state.auth.isLoggedIn
+    )
+
     const timeSlots = [
         '09:00 AM', '10:00 AM', '11:00 AM',
         '12:00 PM', '02:00 PM', '03:00 PM',
@@ -78,7 +81,6 @@ export default function ServiceBookingScreen({ route, navigation }) {
 
             dispatch(addBooking(bookingData));
 
-            console.log("Booking Data:", bookingData);
 
             Alert.alert(
                 "Booking Confirmed! 🎉",

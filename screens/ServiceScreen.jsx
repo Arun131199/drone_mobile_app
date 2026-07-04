@@ -48,7 +48,7 @@ export default function ServiceScreen() {
         ]).start();
     }, []);
 
-    // Get unique categories from services data
+
     const getCategories = () => {
         const uniqueCategories = ['All', ...new Set(services.map(item => item.catregory))];
         return uniqueCategories.map((cat, index) => ({
@@ -125,6 +125,7 @@ export default function ServiceScreen() {
                 rating={parseFloat(rating.toFixed(1))}
                 reviewCount={reviewCount}
                 price={price}
+                item={item}
             />
         );
     };

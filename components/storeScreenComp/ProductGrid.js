@@ -61,7 +61,7 @@ export default function ProductGrid({
           onFavorite={(favorite) => onFavorite?.(item, favorite)}
           onPress={() => {
             onProductPress?.(item)
-            console.log("Product pressed:", item);
+           
           }}
         />
       )}

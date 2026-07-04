@@ -7,13 +7,19 @@ import {
     Animated,
     Image,
     Switch,
-    Alert
+    Alert,
+    Modal,
+    TextInput
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, useEffect, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
+import { useDispatch, useSelector } from "react-redux";
+import { Controller, useForm } from "react-hook-form";
+import { logout, updateProfile } from "../redux/authSlice";
+import * as ImagePicker from "expo-image-picker";
 
 export default function ProfileScreen() {
     const [notifications, setNotifications] = useState(true);
@@ -22,6 +28,24 @@ export default function ProfileScreen() {
     const slideAnim = useRef(new Animated.Value(30)).current;
     const scaleAnim = useRef(new Animated.Value(0.95)).current;
     const navigation = useNavigation()
+    const [openEdit, setOpenEdit] = useState(false)
+    const [pendingProfile, setPendingProfile] = useState(null);
+    const [openOtpModal, setOpenOtpModal] = useState(false);
+    const [otp, setOtp] = useState("");
+
+    const { control, handleSubmit, formState: { errors }, reset, watch } = useForm();
+
+    const user = useSelector(
+        state => state.auth.user
+    )
+
+    const isLoggedIn = useSelector(
+        (state) => state.auth.isLoggedIn
+    )
+
+    const [profileImage, setProfileImage] = useState(user?.image);
+    const dispatch = useDispatch();
+
 
     useEffect(() => {
         Animated.parallel([
@@ -54,18 +78,22 @@ export default function ProfileScreen() {
                 {
                     text: "Logout",
                     style: "destructive",
-                    onPress: () => console.log("Logged out")
+                    onPress: () => {
+                        dispatch(logout());
+                        navigation.navigate("Login")
+                    }
                 }
             ]
         );
     };
 
+
     const menuItems = [
         { id: 1, icon: 'cube-outline', title: 'My Orders', subtitle: 'Track your orders', color: '#eab308', path: "MyBookings" },
-        { id: 2, icon: 'book-outline', title: 'My Courses', subtitle: 'Continue learning', color: '#eab308', path: "" },
-        { id: 3, icon: 'heart-outline', title: 'My Wishlist', subtitle: 'Saved items', color: '#EC4899', path: "" },
-        { id: 4, icon: 'location-outline', title: 'Address', subtitle: 'Manage addresses', color: '#10B981', path: "" },
-        { id: 5, icon: 'card-outline', title: 'Payment Methods', subtitle: 'Manage payments', color: '#F59E0B', path: "" },
+        { id: 2, icon: 'book-outline', title: 'My Courses', subtitle: 'Continue learning', color: '#eab308', path: "MyCourses" },
+        { id: 3, icon: 'heart-outline', title: 'My Wishlist', subtitle: 'Saved items', color: '#EC4899', path: "MyWishList" },
+        { id: 4, icon: 'location-outline', title: 'Address', subtitle: 'Manage addresses', color: '#10B981', path: "Address" },
+        { id: 5, icon: 'card-outline', title: 'Payment Methods', subtitle: 'Manage payments', color: '#F59E0B', path: "PaymentMethods" },
         { id: 6, icon: 'document-text-outline', title: 'My Certificates', subtitle: 'View achievements', color: '#8B5CF6', path: "" },
         { id: 7, icon: 'help-circle-outline', title: 'Support', subtitle: 'Get help', color: '#3B82F6', path: "" },
         { id: 8, icon: 'information-circle-outline', title: 'About Us', subtitle: 'Learn more', color: '#6B7280', path: "" },
@@ -73,9 +101,88 @@ export default function ProfileScreen() {
 
     const stats = [
         { id: 1, value: '12', label: 'Courses', icon: 'book', color: '#eab308' },
-        { id: 2, value: '8', label: 'Certificates', icon: 'award', color: '#8B5CF6' },
+        { id: 2, value: '8', label: 'Certificates', icon: 'reader-outline', color: '#8B5CF6' },
         { id: 3, value: '24', label: 'Hours', icon: 'time', color: '#10B981' },
     ];
+
+    const onUpdateProfile = (data) => {
+        const updateUser = {
+            ...user,
+            ...data,
+            image: profileImage ?? user.image
+        };
+
+        const emailChanged = data.email !== user.email;
+        const mobileChanged = data.mobile !== user.mobile;
+
+        if (mobileChanged || emailChanged) {
+            setPendingProfile(updateProfile)
+            setOpenOtpModal(true);
+            Alert.alert(
+                "Verification Required",
+                "Please verify your new email/mobile number."
+            );
+
+            return;
+        }
+
+        dispatch(updateProfile(updateUser))
+        Alert.alert(
+            "Success",
+            "Profile Updated Successfully"
+        )
+        setOpenEdit(false)
+    }
+
+    const pickProfileImage = async () => {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+            Alert.alert("Permission Denied");
+            return;
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 1
+        })
+
+        if (!result.canceled) {
+            setProfileImage(
+                result.assets[0].uri
+            )
+        }
+
+    }
+
+    const DEMO_OTP = "123456";
+
+    const verifyOtp = () => {
+
+        if (otp !== DEMO_OTP) {
+
+            Alert.alert(
+                "Invalid OTP",
+                "Please enter a valid OTP."
+            );
+            setOtp("")
+
+            return;
+        }
+
+        dispatch(updateProfile(pendingProfile));
+
+        Alert.alert(
+            "Success",
+            "Profile Updated Successfully"
+        );
+
+        setOtp("");
+
+        setOpenOtpModal(false);
+
+        setOpenEdit(false);
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -124,7 +231,26 @@ export default function ProfileScreen() {
                             {/* Avatar */}
                             <View style={styles.avatarContainer}>
                                 <View style={styles.avatar}>
-                                    <Text style={styles.avatarText}>JD</Text>
+                                    {
+                                        user?.image ? (
+
+                                            <Image
+                                                source={{ uri: user.image }}
+                                                style={{
+                                                    width: 80,
+                                                    height: 80,
+                                                    borderRadius: 40
+                                                }}
+                                            />
+
+                                        ) : (
+
+                                            <Text style={styles.avatarText}>
+                                                {user?.name?.slice(0, 2)}
+                                            </Text>
+
+                                        )
+                                    }
                                 </View>
                                 <TouchableOpacity style={styles.editAvatarButton}>
                                     <Ionicons name="camera" size={14} color="#FFFFFF" />
@@ -133,8 +259,8 @@ export default function ProfileScreen() {
 
                             {/* User Info */}
                             <View style={styles.userInfo}>
-                                <Text style={styles.userName}>John Doe</Text>
-                                <Text style={styles.userEmail}>john.doe@gmail.com</Text>
+                                <Text style={styles.userName}>{user?.name || ``}</Text>
+                                <Text style={styles.userEmail}>{user?.email || ``}</Text>
                                 <View style={styles.userBadges}>
                                     <View style={styles.badge}>
                                         <Ionicons name="crown" size={14} color="#FBBF24" />
@@ -147,16 +273,26 @@ export default function ProfileScreen() {
                                 </View>
                             </View>
 
-                            {/* Edit Profile Button */}
-                            <TouchableOpacity style={styles.editProfileButton}>
-                                <Text style={styles.editProfileText}>Edit Profile</Text>
-                                <Ionicons name="pencil" size={16} color="#eab308" />
-                            </TouchableOpacity>
+
+                            {
+                                isLoggedIn ? (
+                                    <TouchableOpacity style={styles.editProfileButton} onPress={() => {
+                                        reset({
+                                            name: user.name,
+                                            email: user.email,
+                                            mobile: user.mobile
+                                        })
+                                        setOpenEdit(true)
+                                    }}>
+                                        <Text style={styles.editProfileText}>Edit Profile</Text>
+                                        <Ionicons name="pencil" size={16} color="#eab308" />
+                                    </TouchableOpacity>
+                                ) : ("")
+                            }
                         </View>
                     </LinearGradient>
                 </Animated.View>
 
-                {/* Stats */}
                 <Animated.View
                     style={[
                         styles.statsContainer,
@@ -177,7 +313,6 @@ export default function ProfileScreen() {
                     ))}
                 </Animated.View>
 
-                {/* Menu Items */}
                 <Animated.View
                     style={[
                         styles.menuContainer,
@@ -217,7 +352,6 @@ export default function ProfileScreen() {
                     ))}
                 </Animated.View>
 
-                {/* Settings Toggles */}
                 <Animated.View
                     style={[
                         styles.settingsContainer,
@@ -266,7 +400,6 @@ export default function ProfileScreen() {
                     </View>
                 </Animated.View>
 
-                {/* Logout Button */}
                 <Animated.View
                     style={[
                         styles.logoutContainer,
@@ -276,25 +409,228 @@ export default function ProfileScreen() {
                         }
                     ]}
                 >
-                    <TouchableOpacity
-                        style={styles.logoutButton}
-                        onPress={handleLogout}
-                        activeOpacity={0.7}
-                    >
-                        <LinearGradient
-                            colors={['#EF4444', '#DC2626']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={styles.logoutGradient}
-                        >
-                            <Ionicons name="log-out-outline" size={22} color="#FFFFFF" />
-                            <Text style={styles.logoutText}>Logout</Text>
-                        </LinearGradient>
-                    </TouchableOpacity>
+                    {
+                        isLoggedIn ? (
+                            <TouchableOpacity
+                                style={styles.logoutButton}
+                                onPress={handleLogout}
+                                activeOpacity={0.7}
+                            >
+                                <LinearGradient
+                                    colors={['#EF4444', '#DC2626']}
+                                    start={{ x: 0, y: 0 }}
+                                    end={{ x: 1, y: 0 }}
+                                    style={styles.logoutGradient}
+                                >
+                                    <Ionicons name="log-out-outline" size={22} color="#FFFFFF" />
+                                    <Text style={styles.logoutText}>Logout</Text>
+                                </LinearGradient>
+                            </TouchableOpacity>
+                        ) : (
+                            <TouchableOpacity
+                                style={styles.logoutButton}
+                                onPress={() => navigation.navigate("Login")}
+                                activeOpacity={0.7}
+                            >
+                                <LinearGradient
+                                    colors={['#eab308', '#eab308']}
+                                    start={{ x: 0, y: 0 }}
+                                    end={{ x: 1, y: 0 }}
+                                    style={styles.logoutGradient}
+                                >
+                                    <Ionicons name="log-in-outline" size={22} color="#FFFFFF" />
+                                    <Text style={styles.logoutText}>Login</Text>
+                                </LinearGradient>
+                            </TouchableOpacity>
+                        )
+                    }
 
                     <Text style={styles.versionText}>Version 2.0.1</Text>
                 </Animated.View>
             </ScrollView>
+            <Modal
+                visible={openEdit}
+                animationType="slide"
+                transparent
+                onRequestClose={() => setOpenEdit(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.modalContainer}>
+
+                        <Text style={styles.modalTitle}>
+                            Edit Profile
+                        </Text>
+
+                        {/* Profile Image */}
+
+                        <TouchableOpacity style={styles.imageContainer} onPress={pickProfileImage}>
+
+                            {
+                                user?.image ? (
+                                    <Image
+                                        source={{ uri: profileImage }}
+                                        style={styles.profileImage}
+                                    />
+                                ) : (
+                                    <View style={styles.placeholderImage}>
+                                        <Ionicons
+                                            name="camera-outline"
+                                            size={35}
+                                            color="#eab308"
+                                        />
+                                    </View>
+                                )
+                            }
+
+                            <Text style={styles.changePhoto}>
+                                Change Photo
+                            </Text>
+
+                        </TouchableOpacity>
+
+                        {/* Name */}
+
+                        <Text style={styles.label}>
+                            Name
+                        </Text>
+
+                        <Controller
+                            control={control}
+                            name="name"
+                            render={({ field: { onChange, value } }) => (
+                                <TextInput
+                                    style={styles.input}
+                                    value={value}
+                                    onChangeText={onChange}
+                                    placeholder="Enter Name"
+                                />
+                            )}
+                        />
+
+                        {/* Email */}
+
+                        <Text style={styles.label}>
+                            Email
+                        </Text>
+
+                        <Controller
+                            control={control}
+                            name="email"
+                            render={({ field: { onChange, value } }) => (
+                                <TextInput
+                                    style={styles.input}
+                                    value={value}
+                                    onChangeText={onChange}
+                                    keyboardType="email-address"
+                                    placeholder="Enter Email"
+                                />
+                            )}
+                        />
+
+                        {/* Mobile */}
+
+                        <Text style={styles.label}>
+                            Mobile Number
+                        </Text>
+
+                        <Controller
+                            control={control}
+                            name="mobile"
+                            render={({ field: { onChange, value } }) => (
+                                <TextInput
+                                    style={styles.input}
+                                    value={value}
+                                    onChangeText={onChange}
+                                    keyboardType="number-pad"
+                                    maxLength={10}
+                                    placeholder="Enter Mobile Number"
+                                />
+                            )}
+                        />
+
+                        {/* Buttons */}
+
+                        <View style={styles.buttonRow}>
+
+                            <TouchableOpacity
+                                style={styles.cancelButton}
+                                onPress={() => setOpenEdit(false)}
+                            >
+                                <Text style={styles.cancelText}>
+                                    Cancel
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                style={styles.saveButton}
+                                onPress={handleSubmit(onUpdateProfile)}
+                            >
+                                <Text style={styles.saveText}>
+                                    Save Changes
+                                </Text>
+                            </TouchableOpacity>
+
+                        </View>
+
+                    </View>
+
+                </View>
+            </Modal>
+            <Modal
+                visible={openOtpModal}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setOpenOtpModal(false)}
+            >
+                <View style={styles.modalOverlay}>
+
+                    <View style={styles.otpModalContainer}>
+
+                        <Ionicons
+                            name="shield-checkmark"
+                            size={60}
+                            color="#eab308"
+                            style={{ alignSelf: "center" }}
+                        />
+
+                        <Text style={styles.modalTitle}>
+                            Verify OTP
+                        </Text>
+
+                        <Text style={styles.otpDescription}>
+                            Enter the 6-digit OTP sent to your Email / Mobile Number
+                        </Text>
+
+                        <TextInput
+                            style={styles.otpInput}
+                            placeholder="Enter OTP"
+                            keyboardType="number-pad"
+                            maxLength={6}
+                            value={otp}
+                            onChangeText={setOtp}
+                        />
+
+                        <TouchableOpacity
+                            style={styles.verifyButton}
+                            onPress={verifyOtp}
+                        >
+                            <Text style={styles.verifyText}>
+                                Verify OTP
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            onPress={() => setOpenOtpModal(false)}
+                        >
+                            <Text style={styles.cancelOtp}>
+                                Cancel
+                            </Text>
+                        </TouchableOpacity>
+
+                    </View>
+
+                </View>
+            </Modal>
         </SafeAreaView>
     );
 }
@@ -739,5 +1075,148 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: '#9CA3AF',
         fontWeight: '500',
+    },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: "rgba(0,0,0,0.5)",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+
+    modalContainer: {
+        width: "92%",
+        backgroundColor: "#fff",
+        borderRadius: 20,
+        padding: 20,
+    },
+
+    modalTitle: {
+        fontSize: 22,
+        fontWeight: "700",
+        textAlign: "center",
+        marginBottom: 20,
+    },
+
+    imageContainer: {
+        alignItems: "center",
+        marginBottom: 20,
+    },
+
+    profileImage: {
+        width: 90,
+        height: 90,
+        borderRadius: 45,
+    },
+
+    placeholderImage: {
+        width: 90,
+        height: 90,
+        borderRadius: 45,
+        backgroundColor: "#EEF2FF",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+
+    changePhoto: {
+        color: "#eab308",
+        marginTop: 8,
+        fontWeight: "600",
+    },
+
+    label: {
+        fontSize: 14,
+        fontWeight: "600",
+        marginBottom: 6,
+        color: "#374151",
+    },
+
+    input: {
+        borderWidth: 1,
+        borderColor: "#D1D5DB",
+        borderRadius: 10,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        marginBottom: 15,
+        fontSize: 16,
+    },
+
+    buttonRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        marginTop: 15,
+    },
+
+    cancelButton: {
+        flex: 1,
+        marginRight: 8,
+        borderWidth: 1,
+        borderColor: "#eab308",
+        paddingVertical: 14,
+        borderRadius: 10,
+        alignItems: "center",
+    },
+
+    saveButton: {
+        flex: 1,
+        marginLeft: 8,
+        backgroundColor: "#eab308",
+        paddingVertical: 14,
+        borderRadius: 10,
+        alignItems: "center",
+    },
+
+    cancelText: {
+        color: "#eab308",
+        fontWeight: "700",
+    },
+
+    saveText: {
+        color: "#fff",
+        fontWeight: "700",
+    },
+
+    otpModalContainer: {
+        width: "90%",
+        backgroundColor: "#fff",
+        borderRadius: 20,
+        padding: 25,
+    },
+
+    otpDescription: {
+        textAlign: "center",
+        marginTop: 10,
+        color: "#6B7280",
+        marginBottom: 20,
+    },
+
+    otpInput: {
+        borderWidth: 1,
+        borderColor: "#D1D5DB",
+        borderRadius: 12,
+        padding: 15,
+        textAlign: "center",
+        fontSize: 22,
+        letterSpacing: 10,
+        marginBottom: 20,
+    },
+
+    verifyButton: {
+        backgroundColor: "#eab308",
+        padding: 15,
+        borderRadius: 12,
+        alignItems: "center",
+    },
+
+    verifyText: {
+        color: "#fff",
+        fontWeight: "700",
+        fontSize: 16,
+    },
+
+    cancelOtp: {
+        textAlign: "center",
+        color: "#EF4444",
+        marginTop: 15,
+        fontWeight: "600",
     },
 });

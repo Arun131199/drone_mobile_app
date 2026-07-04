@@ -3,18 +3,26 @@ import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, Dimensions
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from "@react-navigation/native";
+import { useSelector } from "react-redux";
 
 const { width } = Dimensions.get('window');
 
 export default function ServiceDetailScreens({ route }) {
     const { service } = route.params;
-    const navigation = useNavigation()
+    const navigation = useNavigation();
+    const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
 
     const handleBookNow = () => {
-        navigation.navigate("ServiceBooking", {
-            serviceDetail: service,
-        });
-        console.log('Booking service:', service.service_name);
+        if (isLoggedIn) {
+            navigation.navigate("ServiceBooking", {
+                serviceDetail: service,
+            });
+        } else {
+            navigation.navigate("Login", {
+                returnTo: "ServiceBooking",
+                serviceDetail: service,
+            });
+        }
     };
 
     const handleAddToCart = () => {

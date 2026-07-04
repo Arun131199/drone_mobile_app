@@ -1,6 +1,8 @@
 import { View, Text, StyleSheet, TouchableOpacity, Image, Animated } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { toggleWishlistItem } from "../../redux/wishlistSlice";
 
 export default function ServiceCard({
     title,
@@ -12,10 +14,14 @@ export default function ServiceCard({
     rating = 4.5,
     reviewCount = 128,
     price,
+    item,
 }) {
     const [isPressed, setIsPressed] = useState(false);
     const scaleAnim = useRef(new Animated.Value(1)).current;
     const buttonScaleAnim = useRef(new Animated.Value(1)).current;
+    const dispatch = useDispatch();
+    const wishlistItems = useSelector((state) => state.wishlist.items);
+    const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id);
 
     const handlePressIn = () => {
         setIsPressed(true);
@@ -49,6 +55,12 @@ export default function ServiceCard({
             useNativeDriver: true,
             speed: 50,
         }).start();
+    };
+
+    const handleWishlistToggle = () => {
+        if (item) {
+            dispatch(toggleWishlistItem(item));
+        }
     };
 
     return (
@@ -118,8 +130,8 @@ export default function ServiceCard({
             </TouchableOpacity>
 
             {/* Favorite Button */}
-            <TouchableOpacity style={styles.favoriteButton}>
-                <Ionicons name="heart-outline" color="#666" size={16} />
+            <TouchableOpacity style={styles.favoriteButton} onPress={handleWishlistToggle}>
+                <Ionicons name={isFavorite ? "heart" : "heart-outline"} color={isFavorite ? "#EF4444" : "#666"} size={16} />
             </TouchableOpacity>
         </Animated.View>
     );

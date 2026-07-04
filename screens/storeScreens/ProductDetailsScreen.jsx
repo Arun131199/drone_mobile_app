@@ -4,6 +4,8 @@ import { reviews } from "../../utils/data/reviews";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef, useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { addToCart } from "../../redux/cartSlice";
 
 const { width, height } = Dimensions.get("window");
 
@@ -17,6 +19,7 @@ export default function ProductDetailsScreen({ route }) {
     const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
     const navigation = useNavigation();
+    const dispatch = useDispatch();
     const scrollY = useRef(new Animated.Value(0)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -116,12 +119,27 @@ export default function ProductDetailsScreen({ route }) {
         />
     );
 
+    const isLoggedIn = useSelector(
+        (state) => state.auth.isLoggedIn
+    )
+
     const handleAddToCart = () => {
-        console.log('Added to cart:', product.name, 'Quantity:', quantity);
+        dispatch(addToCart({
+            id: product.id,
+            name: product.name,
+            price: Number(product.price),
+            images: product.images || [],
+            quantity,
+        }));
+        
     };
 
     const handleBuyNow = () => {
-        console.log('Buy now:', product.name, 'Quantity:', quantity);
+        if (!isLoggedIn) {
+            navigation.navigate("Login")
+        } else {
+            navigation.navigate("BuyScreen", { product: product, quantity: quantity })
+        }
     };
 
     const toggleFavorite = () => {
@@ -135,6 +153,8 @@ export default function ProductDetailsScreen({ route }) {
     const decrementQuantity = () => {
         if (quantity > 1) setQuantity(quantity - 1);
     };
+
+
 
     return (
         <SafeAreaView style={styles.container}>
@@ -363,7 +383,7 @@ export default function ProductDetailsScreen({ route }) {
 
             <View style={styles.bottomContainer}>
                 <View style={styles.bottomPrice}>
-                    <Text style={styles.bottomPriceText}>{formatPrice(totalPrice)}</Text>
+                    <Text style={styles.bottomPriceText}>{formatPrice(product.price)}</Text>
                     {product.originalPrice && product.originalPrice > product.price && (
                         <Text style={styles.bottomOriginalPrice}>
                             {formatPrice(product.originalPrice)}
@@ -457,7 +477,7 @@ const styles = StyleSheet.create({
     },
     activeDot: {
         width: 24,
-        backgroundColor: '#4F46E5',
+        backgroundColor: '#eab308',
     },
     discountBadge: {
         position: 'absolute',
@@ -577,7 +597,7 @@ const styles = StyleSheet.create({
     },
     readMoreText: {
         fontSize: 14,
-        color: '#4F46E5',
+        color: '#eab308',
         fontWeight: '600',
     },
     quantitySection: {
@@ -687,7 +707,7 @@ const styles = StyleSheet.create({
     },
     viewAllText: {
         fontSize: 14,
-        color: '#4F46E5',
+        color: '#eab308',
         fontWeight: '500',
     },
     reviewsList: {
@@ -715,7 +735,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: '#4F46E5',
+        backgroundColor: '#eab308',
         justifyContent: 'center',
         alignItems: 'center',
     },
@@ -801,8 +821,8 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     addToCartButton: {
-        backgroundColor: '#4F46E5',
-        shadowColor: '#4F46E5',
+        backgroundColor: '#eab308',
+        shadowColor: '#eab308',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,

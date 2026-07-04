@@ -280,14 +280,14 @@ export default function MyBookingsScreen() {
                                         {/* Date & Time */}
                                         <View style={styles.dateTimeContainer}>
                                             <View style={styles.dateTimeItem}>
-                                                <Ionicons name="calendar-outline" size={18} color="#4F46E5" />
+                                                <Ionicons name="calendar-outline" size={18} color="#eab308" />
                                                 <Text style={styles.dateTimeText}>
                                                     {item.date}
                                                 </Text>
                                             </View>
                                             <View style={styles.dateTimeDivider} />
                                             <View style={styles.dateTimeItem}>
-                                                <Ionicons name="time-outline" size={18} color="#4F46E5" />
+                                                <Ionicons name="time-outline" size={18} color="#eab308" />
                                                 <Text style={styles.dateTimeText}>{item.time}</Text>
                                             </View>
                                         </View>
@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     detailButtonText: {
-        color: '#4F46E5',
+        color: '#eab308',
         fontWeight: '600',
         fontSize: 14,
     },

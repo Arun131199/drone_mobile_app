@@ -17,7 +17,7 @@ export default function Calendar({
         value || new Date()
     );
 
-    console.log("Calendar Days", calendarDays);
+    
     const calendarDays = useMemo(() => {
         return generateCalendar(
             currentDate.getFullYear(),

@@ -4,15 +4,20 @@ import SearchBar from "../components/storeScreenComp/SearchBar";
 import CategorySidebar from "../components/storeScreenComp/CategorySidebar";
 import ProductGrid from "../components/storeScreenComp/ProductGrid";
 import { useState } from "react";
+import { useDispatch } from "react-redux";
+import { addToCart } from "../redux/cartSlice";
 
 export default function MenuScreen({ navigation }) {
     const [selectedCategory, setSelectedCategory] = useState(1);
-
     const [searchText, setSearchText] = useState("");
+    const dispatch = useDispatch();
+
+    const handleAddToCart = (product) => {
+        dispatch(addToCart(product));
+    };
 
     return (
         <SafeAreaView style={styles.container}>
-
             <SearchBar
                 value={searchText}
                 onChangeText={setSearchText}
@@ -25,7 +30,7 @@ export default function MenuScreen({ navigation }) {
                 <ProductGrid
                     selectedCategory={selectedCategory}
                     searchText={searchText}
-                    onAddToCart={() => console.log("looking to carting this")}
+                    onAddToCart={handleAddToCart}
                     onBuyNow={(product) => {
                         if (product?.inStock === true) {
                             navigation.navigate("StoreDetail", {

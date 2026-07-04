@@ -8,7 +8,8 @@ import {
     TouchableOpacity,
     View,
     Animated,
-    Dimensions
+    Dimensions,
+    Image
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef, useEffect } from "react";
@@ -19,6 +20,7 @@ import ProductCard from "../components/cards/ProductCard";
 import NewArrivalsBanner from "../components/banner/NewArrivalsBanner";
 import { newArrivalsData } from "../utils/newArrivalsData";
 import { useNavigation } from "@react-navigation/native";
+import { useSelector } from "react-redux";
 
 const { width } = Dimensions.get('window');
 
@@ -29,6 +31,12 @@ export default function HomeScreen() {
     const slideAnim = useRef(new Animated.Value(30)).current;
     const [getServiceData, _setServiceData] = useState(productData)
     const navigation = useNavigation()
+
+    const user = useSelector(
+        state => state.auth.user
+    )
+
+    console.log("This is from State", user)
 
     useEffect(() => {
         Animated.parallel([
@@ -95,7 +103,7 @@ export default function HomeScreen() {
                 >
                     <View>
                         <Text style={styles.greeting}>Hello, 👋</Text>
-                        <Text style={styles.userName}>John Doe</Text>
+                        <Text style={styles.userName}>{user?.name || `User`}</Text>
                     </View>
                     <View style={styles.headerActions}>
                         <TouchableOpacity style={styles.notificationButton}>
@@ -104,9 +112,26 @@ export default function HomeScreen() {
                             </View>
                             <Ionicons name="notifications-outline" size={24} color="#1F2937" />
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.profileButton}>
+                        <TouchableOpacity style={styles.profileButton} onPress={() => {
+                            navigation.navigate("Profile")
+                        }}>
                             <View style={styles.profilePlaceholder}>
-                                <Text style={styles.profileInitial}>J</Text>
+                                {
+                                    user?.image ? (
+                                        <Image
+                                            source={{ uri: user.image }}
+                                            style={{
+                                                width: 40,
+                                                height: 40,
+                                                borderRadius: 100
+                                            }}
+                                        />
+                                    ) : (
+                                        <Text>
+                                            {user?.name?.slice(0, 2)}
+                                        </Text>
+                                    )
+                                }
                             </View>
                         </TouchableOpacity>
                     </View>
@@ -211,7 +236,7 @@ export default function HomeScreen() {
                             <Text style={styles.sectionTitle}>Popular Services</Text>
                             <Text style={styles.sectionSubtitle}>Find the best services for you</Text>
                         </View>
-                        <TouchableOpacity style={styles.seeAllButton}>
+                        <TouchableOpacity style={styles.seeAllButton} onPress={() => navigation.navigate("Service")}>
                             <Text style={styles.seeAllText}>See All</Text>
                             <Ionicons name="chevron-forward" size={16} color="#eab308" />
                         </TouchableOpacity>
@@ -236,6 +261,7 @@ export default function HomeScreen() {
                                 rating={item.rating}
                                 reviewCount={item.reviewCount}
                                 price={item.price}
+                                item={item}
                             />
                         )}
                     />
@@ -279,6 +305,7 @@ export default function HomeScreen() {
                                     featured={item.id === 1}
                                     compact
                                     onPress={() => console.log('Product pressed:', item.productName)}
+                                    item={item}
                                 />
                             )}
                             contentContainerStyle={styles.listContent}
