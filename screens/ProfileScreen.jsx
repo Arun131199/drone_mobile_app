@@ -87,16 +87,15 @@ export default function ProfileScreen() {
         );
     };
 
-
     const menuItems = [
         { id: 1, icon: 'cube-outline', title: 'My Orders', subtitle: 'Track your orders', color: '#eab308', path: "MyBookings" },
         { id: 2, icon: 'book-outline', title: 'My Courses', subtitle: 'Continue learning', color: '#eab308', path: "MyCourses" },
         { id: 3, icon: 'heart-outline', title: 'My Wishlist', subtitle: 'Saved items', color: '#EC4899', path: "MyWishList" },
         { id: 4, icon: 'location-outline', title: 'Address', subtitle: 'Manage addresses', color: '#10B981', path: "Address" },
         { id: 5, icon: 'card-outline', title: 'Payment Methods', subtitle: 'Manage payments', color: '#F59E0B', path: "PaymentMethods" },
-        { id: 6, icon: 'document-text-outline', title: 'My Certificates', subtitle: 'View achievements', color: '#8B5CF6', path: "" },
-        { id: 7, icon: 'help-circle-outline', title: 'Support', subtitle: 'Get help', color: '#3B82F6', path: "" },
-        { id: 8, icon: 'information-circle-outline', title: 'About Us', subtitle: 'Learn more', color: '#6B7280', path: "" },
+        { id: 6, icon: 'document-text-outline', title: 'My Certifications', subtitle: 'View achievements', color: '#8B5CF6', path: "MyCertification" },
+        { id: 7, icon: 'help-circle-outline', title: 'Support', subtitle: 'Get help', color: '#eab308', path: "Support" },
+        { id: 8, icon: 'information-circle-outline', title: 'About Us', subtitle: 'Learn more', color: '#6B7280', path: "About" },
     ];
 
     const stats = [
@@ -201,7 +200,7 @@ export default function ProfileScreen() {
                     ]}
                 >
                     <Text style={styles.headerTitle}>Profile</Text>
-                    <TouchableOpacity style={styles.settingsButton}>
+                    <TouchableOpacity style={styles.settingsButton} onPress={() => navigation.navigate("Settings")}>
                         <Ionicons name="settings-outline" size={24} color="#1F2937" />
                     </TouchableOpacity>
                 </Animated.View>
@@ -256,39 +255,29 @@ export default function ProfileScreen() {
                                     <Ionicons name="camera" size={14} color="#FFFFFF" />
                                 </TouchableOpacity>
                             </View>
-
-                            {/* User Info */}
                             <View style={styles.userInfo}>
-                                <Text style={styles.userName}>{user?.name || ``}</Text>
-                                <Text style={styles.userEmail}>{user?.email || ``}</Text>
-                                <View style={styles.userBadges}>
-                                    <View style={styles.badge}>
-                                        <Ionicons name="crown" size={14} color="#FBBF24" />
-                                        <Text style={styles.badgeText}>Premium</Text>
-                                    </View>
-                                    <View style={[styles.badge, styles.verifiedBadge]}>
-                                        <Ionicons name="checkmark-circle" size={14} color="#10B981" />
-                                        <Text style={[styles.badgeText, styles.verifiedText]}>Verified</Text>
-                                    </View>
+                                <View>
+                                    <Text style={styles.userName}>{user?.name || ``}</Text>
+                                    <Text style={styles.userEmail}>{user?.email || ``}</Text>
+                                </View>
+                                <View>
+                                    {
+                                        isLoggedIn ? (
+                                            <TouchableOpacity style={styles.editProfileButton} onPress={() => {
+                                                reset({
+                                                    name: user.name,
+                                                    email: user.email,
+                                                    mobile: user.mobile
+                                                })
+                                                setOpenEdit(true)
+                                            }}>
+                                                <Text style={styles.editProfileText}>Edit Profile</Text>
+                                                <Ionicons name="pencil" size={16} color="#eab308" />
+                                            </TouchableOpacity>
+                                        ) : ("")
+                                    }
                                 </View>
                             </View>
-
-
-                            {
-                                isLoggedIn ? (
-                                    <TouchableOpacity style={styles.editProfileButton} onPress={() => {
-                                        reset({
-                                            name: user.name,
-                                            email: user.email,
-                                            mobile: user.mobile
-                                        })
-                                        setOpenEdit(true)
-                                    }}>
-                                        <Text style={styles.editProfileText}>Edit Profile</Text>
-                                        <Ionicons name="pencil" size={16} color="#eab308" />
-                                    </TouchableOpacity>
-                                ) : ("")
-                            }
                         </View>
                     </LinearGradient>
                 </Animated.View>
@@ -772,6 +761,10 @@ const styles = StyleSheet.create({
 
     userInfo: {
         flex: 1,
+        display: "flex",
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 40
     },
 
     userName: {
@@ -827,9 +820,9 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 6,
         backgroundColor: '#FFFFFF',
-        paddingHorizontal: 14,
-        paddingVertical: 6,
-        borderRadius: 20,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+        borderRadius: 100,
         shadowColor: '#000',
         shadowOpacity: 0.1,
         shadowRadius: 8,

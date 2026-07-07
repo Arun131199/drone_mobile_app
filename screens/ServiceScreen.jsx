@@ -149,9 +149,7 @@ export default function ServiceScreen() {
                         <Text style={styles.headerTitle}>Drone Services</Text>
                         <Text style={styles.headerSubtitle}>Professional drone solutions</Text>
                     </View>
-                    <TouchableOpacity style={styles.filterButton}>
-                        <Ionicons name="options-outline" size={24} color="#1F2937" />
-                    </TouchableOpacity>
+                    
                 </Animated.View>
                 <Animated.View
                     style={[

@@ -21,6 +21,22 @@ import MyWishList from "./screens/profileScreens/MyWishList";
 import AddressScreen from "./screens/profileScreens/AddressScreen";
 import CheckoutScreen from "./screens/storeScreens/CheckoutScreen";
 import PaymentMethod from "./screens/profileScreens/PaymentMethod";
+import CertificationScreen from "./screens/profileScreens/CertificationScreen";
+import SupportScreen from "./screens/profileScreens/SupportScreen";
+import AboutScreen from "./screens/profileScreens/AboutScreen";
+import SettingsScreen from "./screens/profileScreens/SettingsScreen";
+import LanguageScreen from "./screens/settingScreen/LanguageScreen";
+
+import "./localization/i18n";
+import PrivacyPolicyScreen from "./screens/settingScreen/PrivacyPolicyScreen";
+import TermsAndConditionScreen from "./screens/settingScreen/TermsAndConditionScreen";
+import RateMyApp from "./screens/settingScreen/RateMyApp";
+import CourseScreen from "./screens/CourseScreen";
+import CourseViewPage from "./screens/CourseViewPage";
+import CourseCheckoutScreen from "./screens/CourseCheckoutPage";
+import RpcBooking from "./screens/RpcBooking";
+import BookAppointmentScreen from "./screens/homeScreens/BookAppointmenScreen";
+import TrackOrdersScreen from "./screens/homeScreens/TrackOrderScreen";
 
 
 const Stack = createNativeStackNavigator();
@@ -118,6 +134,62 @@ function AppContent() {
             <Stack.Screen
             name="PaymentMethods"
             component={PaymentMethod}
+            />
+            <Stack.Screen
+            name="MyCertification"
+            component={CertificationScreen}
+            />
+            <Stack.Screen
+            name="Support"
+            component={SupportScreen}
+            />
+            <Stack.Screen
+            name="About"
+            component={AboutScreen}
+            />
+            <Stack.Screen
+            name="Settings"
+            component={SettingsScreen}
+            />
+            <Stack.Screen
+            name="LanguageScreen"
+            component={LanguageScreen}
+            />
+            <Stack.Screen
+            name="PrivacyPolicy"
+            component={PrivacyPolicyScreen}
+            />
+            <Stack.Screen
+            name="TermsAndCondition"
+            component={TermsAndConditionScreen}
+            />
+            <Stack.Screen
+            name="RateMyApp"
+            component={RateMyApp}
+            />
+            <Stack.Screen
+            name="Courses"
+            component={CourseScreen}
+            />
+            <Stack.Screen
+            name="CourseView"
+            component={CourseViewPage}
+            />
+            <Stack.Screen
+            name="Coursecheckout"
+            component={CourseCheckoutScreen}
+            />
+            <Stack.Screen
+            name="RpcBooking"
+            component={RpcBooking}
+            />
+            <Stack.Screen
+            name="BookAppointment"
+            component={BookAppointmentScreen}
+            />
+            <Stack.Screen
+            name="TrackOrders"
+            component={TrackOrdersScreen}
             />
           </Stack.Navigator>
         </NavigationContainer>

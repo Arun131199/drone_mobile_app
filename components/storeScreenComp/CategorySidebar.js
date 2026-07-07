@@ -10,21 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { categories } from "../../utils/data/categories.js";
 
-// Category icon mapping
-const getCategoryIcon = (categoryName) => {
-  const iconMap = {
-    'Drones': 'airplane-outline',
-    'Batteries': 'battery-full-outline',
-    'Propellers': 'sync-outline',
-    'Motors': 'settings-outline',
-    'ESC': 'flash-outline',
-    'Flight Controllers': 'game-controller-outline',
-    'GPS': 'navigate-outline',
-    'Camera': 'camera-outline',
-    'Chargers': 'battery-charging-outline',
-  };
-  return iconMap[categoryName] || 'apps-outline';
-};
+// Icon mapping removed - now using icons from categories data
 
 export default function CategorySidebar({
   selectedCategory,
@@ -41,7 +27,7 @@ export default function CategorySidebar({
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => {
           const isActive = selectedCategory === item.id;
-          const iconName = getCategoryIcon(item.name);
+          const iconName = item.icon;
           
           return (
             <TouchableOpacity

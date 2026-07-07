@@ -47,7 +47,6 @@ export default function StoreCard({
     discount,
     originalPrice,
     isFavorite: initialFavorite = false,
-    onFavorite,
     index = 0,
     inStock = true,
     onPress,
@@ -77,10 +76,7 @@ export default function StoreCard({
         ]).start();
     }, []);
 
-    const toggleFavorite = () => {
-        setIsFavorite(!isFavorite);
-        onFavorite?.(!isFavorite);
-    };
+
 
     const formatPrice = (price) => {
         return `₹${Number(price).toFixed(2)}`;
@@ -138,17 +134,7 @@ export default function StoreCard({
                     )}
 
                     {/* Favorite Button - Small */}
-                    <TouchableOpacity
-                        style={styles.favoriteButton}
-                        onPress={toggleFavorite}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons
-                            name={isFavorite ? 'heart' : 'heart-outline'}
-                            size={16}
-                            color={isFavorite ? '#EF4444' : '#FFFFFF'}
-                        />
-                    </TouchableOpacity>
+                   
                 </View>
 
                 {/* Content - Compact Amazon Style */}

@@ -24,10 +24,14 @@ const authSlice = createSlice({
                 ...action.payload,
             };
         },
+        deleteAccount:(state)=>{
+            state.user=null;
+            state.isLoggedIn=false
+        }
     },
 });
 
-export const { loginSuccess, logout, updateProfile } = authSlice.actions;
+export const { loginSuccess, logout, updateProfile,deleteAccount } = authSlice.actions;
 export default authSlice.reducer;
 
 export const persistAuth = async (authState) => {

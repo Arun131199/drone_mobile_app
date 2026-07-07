@@ -60,7 +60,7 @@ export const newArrivalsData = [
         isNew: true,
         discount: 12,
         features: ["5kg Payload", "90 Min Flight", "10KM Range"],
-        colors: ['#8B5CF6', '#7C3AED']
+        colors: ['#8B5CF6', '#eab308']
     },
     {
         id: 5,
@@ -73,7 +73,7 @@ export const newArrivalsData = [
         isNew: true,
         discount: 10,
         features: ["4K Camera", "60 Min Flight", "10KM Range"],
-        colors: ['#3B82F6', '#2563EB']
+        colors: ['#eab308', '#2563EB']
     },
     {
         id: 6,
@@ -112,7 +112,7 @@ export const newArrivalsData = [
         isNew: true,
         discount: 8,
         features: ["720P-2K", "8 Min Flight", "50M Range"],
-        colors: ['#3B82F6', '#2563EB']
+        colors: ['#eab308', '#2563EB']
     },
     {
         id: 9,

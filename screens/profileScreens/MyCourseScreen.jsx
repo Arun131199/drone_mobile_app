@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
+import { useSelector } from "react-redux";
 
 const { width } = Dimensions.get("window");
 
@@ -74,91 +75,133 @@ export default function MyCourseScreen() {
         }
     ];
 
+    const myCourse = useSelector(
+        state => state.course.courseItem
+    )
+
+    console.log(myCourse.length)
+    console.log(myCourse)
+
     const navigation = useNavigation()
 
-    const filteredCourses = courses.filter(course => {
-        const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            course.instructor.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesTab = activeTab === "all" ||
-            (activeTab === "progress" && course.progress && course.progress > 0 && course.progress < 100) ||
-            (activeTab === "completed" && course.progress === 100) ||
-            (activeTab === "not-started" && course.progress === 0);
-        return matchesSearch && matchesTab;
-    });
+    const filteredCourses = myCourse.filter((course) => {
+        const query = searchQuery.toLowerCase();
+
+        const matchesSearch =
+            course.courseName?.toLowerCase().includes(query) ||
+            course.primaryTitile?.toLowerCase().includes(query) ||
+            course.student?.name?.toLowerCase().includes(query);
+
+        return matchesSearch;
+    });;
 
     const renderCourseCard = ({ item }) => (
-        <TouchableOpacity style={styles.courseCard}>
-            <Image source={{ uri: item.image }} style={styles.courseImage} />
-
-            {/* Progress Badge */}
-            {item.progress !== undefined && item.progress > 0 && item.progress < 100 && (
-                <View style={styles.progressBadge}>
-                    <Text style={styles.progressText}>{item.progress}%</Text>
-                </View>
-            )}
-            {item.progress === 100 && (
-                <View style={[styles.progressBadge, styles.completedBadge]}>
-                    <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
-                    <Text style={styles.progressText}>Completed</Text>
-                </View>
-            )}
+        <TouchableOpacity
+            style={styles.courseCard}
+            onPress={() =>
+                navigation.navigate("CourseViewPage", {
+                    data: item,
+                })
+            }
+        >
+            <Image
+                source={item.cardImg}
+                style={styles.courseImage}
+                resizeMode="cover"
+            />
 
             <View style={styles.courseContent}>
+
                 <View style={styles.courseHeader}>
-                    <Text style={styles.categoryText}>{item.category}</Text>
+
+                    <Text style={styles.categoryText}>
+                        Drone Course
+                    </Text>
+
                     <View style={styles.ratingContainer}>
-                        <Ionicons name="star" size={16} color="#FBBF24" />
-                        <Text style={styles.ratingText}>{item.rating}</Text>
+                        <Ionicons
+                            name="star"
+                            size={16}
+                            color="#FBBF24"
+                        />
+
+                        <Text style={styles.ratingText}>
+                            {item.ratings}
+                        </Text>
+
                     </View>
+
                 </View>
 
-                <Text style={styles.courseTitle} numberOfLines={2}>
-                    {item.title}
+                <Text
+                    style={styles.courseTitle}
+                    numberOfLines={2}
+                >
+                    {item.courseName}
                 </Text>
 
-                <View style={styles.instructorContainer}>
-                    <Ionicons name="person-outline" size={14} color="#6B7280" />
-                    <Text style={styles.instructorText}>{item.instructor}</Text>
-                </View>
+                <Text
+                    style={styles.instructorText}
+                    numberOfLines={2}
+                >
+                    {item.primaryTitile}
+                </Text>
 
                 <View style={styles.courseStats}>
+
                     <View style={styles.statItem}>
-                        <Ionicons name="time-outline" size={14} color="#6B7280" />
-                        <Text style={styles.statText}>{item.duration}</Text>
+                        <Ionicons
+                            name="time-outline"
+                            size={14}
+                            color="#6B7280"
+                        />
+
+                        <Text style={styles.statText}>
+                            {item.courseSchedule.duration} Days
+                        </Text>
+
                     </View>
+
                     <View style={styles.statItem}>
-                        <Ionicons name="play-circle-outline" size={14} color="#6B7280" />
-                        <Text style={styles.statText}>{item.lectures} lectures</Text>
+                        <Ionicons
+                            name="person-outline"
+                            size={14}
+                            color="#6B7280"
+                        />
+
+                        <Text style={styles.statText}>
+                            {item.student.name}
+                        </Text>
+
                     </View>
-                    <View style={styles.statItem}>
-                        <Ionicons name="people-outline" size={14} color="#6B7280" />
-                        <Text style={styles.statText}>{item.students}</Text>
-                    </View>
+
                 </View>
 
-                {/* Progress Bar */}
-                {item.progress !== undefined && item.progress > 0 && item.progress < 100 && (
-                    <View style={styles.progressBarContainer}>
-                        <View style={[styles.progressBar, { width: `${item.progress}%` }]} />
-                    </View>
-                )}
-
                 <View style={styles.courseFooter}>
-                    <Text style={styles.priceText}>{item.price}</Text>
-                    <TouchableOpacity style={styles.continueButton}>
+
+                    <Text style={styles.priceText}>
+                        ₹ {item.price || 499}
+                    </Text>
+
+                    <TouchableOpacity
+                        style={styles.continueButton}
+                    >
                         <Text style={styles.continueButtonText}>
-                            {item.progress === 0 ? "Start Course" :
-                                item.progress === 100 ? "Review" : "Continue"}
+                            Continue
                         </Text>
+
                         <Ionicons
-                            name={item.progress === 0 ? "play-circle-outline" :
-                                item.progress === 100 ? "refresh-outline" : "arrow-forward"}
+                            name="arrow-forward"
                             size={18}
                             color="#FFFFFF"
                         />
+
                     </TouchableOpacity>
+
                 </View>
+
             </View>
+
         </TouchableOpacity>
     );
 
@@ -204,7 +247,7 @@ export default function MyCourseScreen() {
                 {/* Stats Cards */}
                 <View style={styles.statsContainer}>
                     <View style={styles.statCard}>
-                        <Text style={styles.statNumber}>{courses.length}</Text>
+                        <Text style={styles.statNumber}>{myCourse.length}</Text>
                         <Text style={styles.statLabel}>Total Courses</Text>
                     </View>
                     <View style={[styles.statCard, styles.statCardProgress]}>
@@ -221,46 +264,17 @@ export default function MyCourseScreen() {
                     </View>
                 </View>
 
-                {/* Filter Tabs */}
                 <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     style={styles.tabsContainer}
                 >
-                    {/* {["all", "progress", "completed", "not-started"].map((tab) => (
-                        <TouchableOpacity
-                            key={tab}
-                            style={[
-                                styles.tab,
-                                activeTab === tab && styles.activeTab
-                            ]}
-                            onPress={() => setActiveTab(tab)}
-                        >
-                            <Text style={[
-                                styles.tabText,
-                                activeTab === tab && styles.activeTabText
-                            ]}>
-                                {tab.charAt(0).toUpperCase() + tab.slice(1).replace("-", " ")}
-                            </Text>
-                            <View style={[
-                                styles.tabBadge,
-                                activeTab === tab && styles.activeTabBadge
-                            ]}>
-                                <Text style={[
-                                    styles.tabBadgeText,
-                                    activeTab === tab && styles.activeTabBadgeText
-                                ]}>
-                                    {getTabCount(tab)}
-                                </Text>
-                            </View>
-                        </TouchableOpacity>
-                    ))} */}
                 </ScrollView>
 
                 {/* Course List */}
-                {filteredCourses.length > 0 ? (
+                {myCourse.length > 0 ? (
                     <FlatList
-                        data={filteredCourses}
+                        data={myCourse}
                         renderItem={renderCourseCard}
                         keyExtractor={item => item.id}
                         showsVerticalScrollIndicator={false}

@@ -1,0 +1,11 @@
+{
+    "home": "Home",
+    "services": "Services",
+    "shop": "Shop",
+    "profile": "Profile",
+    "settings": "Settings",
+    "language": "Language",
+    "select_language": "Select Language",
+    "choose_your_preferred_language":"Choose your preferred language",
+    "language_updated_successfully!":"Language updated successfully!"
+}

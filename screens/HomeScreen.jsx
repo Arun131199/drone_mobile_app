@@ -20,7 +20,10 @@ import ProductCard from "../components/cards/ProductCard";
 import NewArrivalsBanner from "../components/banner/NewArrivalsBanner";
 import { newArrivalsData } from "../utils/newArrivalsData";
 import { useNavigation } from "@react-navigation/native";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { courseData } from "../utils/data/courseDatas";
+import CourseCard from "../components/cards/CourseCard";
+import { toggleWishlistItem } from "../redux/wishlistSlice";
 
 const { width } = Dimensions.get('window');
 
@@ -31,10 +34,14 @@ export default function HomeScreen() {
     const slideAnim = useRef(new Animated.Value(30)).current;
     const [getServiceData, _setServiceData] = useState(productData)
     const navigation = useNavigation()
+    const [getCourseData, _setCourseData] = useState(courseData)
+
 
     const user = useSelector(
         state => state.auth.user
     )
+
+    const dispatch = useDispatch()
 
     console.log("This is from State", user)
 
@@ -55,35 +62,7 @@ export default function HomeScreen() {
     }, []);
 
     // Categories data
-    const categories = [
-        { id: '1', name: 'All', icon: 'apps-outline', active: true },
-        { id: '2', name: 'Drones', icon: 'airplane-outline', active: false },
-        { id: '3', name: 'Training', icon: 'school-outline', active: false },
-        { id: '4', name: 'Rentals', icon: 'calendar-outline', active: false },
-        { id: '5', name: 'Repair', icon: 'construct-outline', active: false },
-    ];
 
-    const renderCategory = ({ item }) => (
-        <TouchableOpacity
-            style={[
-                styles.categoryItem,
-                item.active && styles.categoryItemActive
-            ]}
-            activeOpacity={0.7}
-        >
-            <Ionicons
-                name={item.icon}
-                size={20}
-                color={item.active ? '#FFFFFF' : '#6B7280'}
-            />
-            <Text style={[
-                styles.categoryText,
-                item.active && styles.categoryTextActive
-            ]}>
-                {item.name}
-            </Text>
-        </TouchableOpacity>
-    );
 
     return (
         <SafeAreaView style={styles.container}>
@@ -161,25 +140,6 @@ export default function HomeScreen() {
                     </TouchableOpacity>
                 </Animated.View>
 
-                {/* Categories */}
-                <Animated.View
-                    style={[
-                        styles.categoriesContainer,
-                        {
-                            opacity: fadeAnim,
-                            transform: [{ translateY: slideAnim }]
-                        }
-                    ]}
-                >
-                    <FlatList
-                        horizontal
-                        data={categories}
-                        renderItem={renderCategory}
-                        keyExtractor={(item) => item.id}
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.categoriesList}
-                    />
-                </Animated.View>
 
                 {/* Hero Card */}
                 <Animated.View
@@ -207,7 +167,7 @@ export default function HomeScreen() {
                                 <Text style={styles.cardDescription}>
                                     Join our comprehensive training program and start your career in the drone industry today.
                                 </Text>
-                                <TouchableOpacity style={styles.registerButton} activeOpacity={0.8}>
+                                <TouchableOpacity style={styles.registerButton} activeOpacity={0.8} onPress={() => navigation.navigate("RpcBooking")}>
                                     <Text style={styles.registerButtonText}>Register Now</Text>
                                     <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
                                 </TouchableOpacity>
@@ -277,7 +237,7 @@ export default function HomeScreen() {
                         </View>
                         <TouchableOpacity
                             style={styles.viewAllButton}
-                            onPress={() => console.log('View All Products')}
+                            onPress={() => navigation.navigate("Store")}
                             activeOpacity={0.7}
                         >
                             <Text style={styles.viewAllText}>View All</Text>
@@ -315,6 +275,45 @@ export default function HomeScreen() {
                     </View>
                 </Animated.View>
 
+                <Animated.View style={styles.sectionContainer}>
+                    <View style={styles.headerContainer}>
+                        <View>
+                            <Text style={styles.sectionTitle}>Popular Courses</Text>
+                            <Text style={styles.sectionSubtitle}>Find the best courses for you</Text>
+                        </View>
+                        <TouchableOpacity
+                            style={styles.viewAllButton}
+                            onPress={() => navigation.navigate("Courses")}
+                            activeOpacity={0.7}
+                        >
+                            <Text style={styles.viewAllText}>View All</Text>
+                            <Ionicons name="chevron-forward" size={16} color="#eab308" />
+                        </TouchableOpacity>
+                    </View>
+                    <View style={styles.listWrapper}>
+                        <FlatList
+                            horizontal
+                            data={getCourseData}
+                            showsHorizontalScrollIndicator={false}
+                            keyExtractor={(item) => item.id.toString()}
+                            renderItem={({ item }) => (
+                                <CourseCard
+                                    item={item}
+                                    courseName={item?.courseName}
+                                    cardImage={item?.cardImg}
+                                    primaryTitle={item?.primaryTitile}
+                                    onWishList={(selectedItem) => {
+                                        if (selectedItem) {
+                                            dispatch(toggleWishlistItem(selectedItem));
+                                        }
+                                    }}
+                                    onPress={() => navigation.navigate("CourseView", { data: item })}
+                                />
+                            )}
+                        />
+                    </View>
+                </Animated.View>
+
                 <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
                     <NewArrivalsBanner
                         data={newArrivalsData}
@@ -341,19 +340,19 @@ export default function HomeScreen() {
                         <Text style={styles.sectionTitle}>Quick Actions</Text>
                     </View>
                     <View style={styles.quickActionsGrid}>
-                        <TouchableOpacity style={styles.quickActionItem}>
+                        <TouchableOpacity style={styles.quickActionItem} onPress={() => navigation.navigate("BookAppointment")}>
                             <View style={[styles.quickActionIcon, { backgroundColor: '#EEF2FF' }]}>
                                 <Ionicons name="calendar" size={24} color="#eab308" />
                             </View>
                             <Text style={styles.quickActionText}>Book Appointment</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.quickActionItem}>
+                        <TouchableOpacity style={styles.quickActionItem} onPress={() => navigation.navigate("TrackOrders")}>
                             <View style={[styles.quickActionIcon, { backgroundColor: '#FEF3C7' }]}>
                                 <Ionicons name="time" size={24} color="#F59E0B" />
                             </View>
                             <Text style={styles.quickActionText}>Track Order</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.quickActionItem}>
+                        <TouchableOpacity style={styles.quickActionItem} onPress={() => navigation.navigate("Support")}>
                             <View style={[styles.quickActionIcon, { backgroundColor: '#D1FAE5' }]}>
                                 <Ionicons name="chatbubbles" size={24} color="#10B981" />
                             </View>

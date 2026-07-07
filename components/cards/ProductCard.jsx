@@ -129,7 +129,7 @@ export default function ProductCard({
     const getCategoryColor = (category) => {
         const colorMap = {
             'Agriculture Drone': '#10B981',
-            'Nano': '#3B82F6',
+            'Nano': '#eab308',
             'SURVEILLANCE': '#8B5CF6',
             'FPV': '#EF4444',
             'Defence': '#F59E0B',

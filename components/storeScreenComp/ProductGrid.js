@@ -10,7 +10,6 @@ export default function ProductGrid({
   onProductPress,
   onAddToCart,
   onBuyNow,
-  onFavorite,
 }) {
 
   const filteredProducts = products.filter((item) => {
@@ -58,7 +57,6 @@ export default function ProductGrid({
           onBuy={() => {
             onBuyNow?.(item);
           }}
-          onFavorite={(favorite) => onFavorite?.(item, favorite)}
           onPress={() => {
             onProductPress?.(item)
            

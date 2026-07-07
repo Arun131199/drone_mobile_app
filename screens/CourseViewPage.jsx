@@ -1,0 +1,906 @@
+import React, { useState, useRef, useEffect } from "react";
+import {
+    ScrollView,
+    View,
+    Text,
+    Image,
+    StyleSheet,
+    TouchableOpacity,
+    Animated,
+    Dimensions,
+    Share,
+    StatusBar,
+} from "react-native";
+import { useDispatch, useSelector } from "react-redux";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { toggleWishlistItem } from "../redux/wishlistSlice";
+
+const { width, height } = Dimensions.get("window");
+
+export default function CourseViewPage({ route, navigation }) {
+    const { data } = route.params;
+    const dispatch = useDispatch();
+    const wishlistItems = useSelector((state) => state.wishlist.items || []);
+    const [isExpanded, setIsExpanded] = useState(false);
+    const scrollY = useRef(new Animated.Value(0)).current;
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+
+    const isWishlisted = wishlistItems.some((item) => item.id === data.id);
+
+    // Animate header opacity based on scroll
+    const headerOpacity = scrollY.interpolate({
+        inputRange: [0, 150, 200],
+        outputRange: [0, 0.5, 1],
+        extrapolate: 'clamp',
+    });
+
+    const headerTranslateY = scrollY.interpolate({
+        inputRange: [0, 200],
+        outputRange: [-100, 0],
+        extrapolate: 'clamp',
+    });
+
+    useEffect(() => {
+        Animated.timing(fadeAnim, {
+            toValue: 1,
+            duration: 800,
+            useNativeDriver: true,
+        }).start();
+    }, []);
+
+    const handleShare = async () => {
+        try {
+            await Share.share({
+                message: `Check out this course: ${data.courseName} - ${data.primaryTitle}`,
+                title: data.courseName,
+            });
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    const toggleWishlist = () => {
+        dispatch(toggleWishlistItem(data));
+    };
+
+    const toggleReadMore = () => {
+        setIsExpanded(!isExpanded);
+    };
+
+    // Get truncated description
+    const getDescription = () => {
+        if (isExpanded || data.description.length <= 150) {
+            return data.description;
+        }
+        return data.description.substring(0, 150) + "...";
+    };
+
+    return (
+        <SafeAreaView style={styles.container}>
+            <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
+            {/* Animated Header */}
+            <Animated.View style={[
+                styles.header,
+                {
+                    opacity: headerOpacity,
+                    transform: [{ translateY: headerTranslateY }],
+                }
+            ]}>
+                <View style={styles.headerContent}>
+                    <TouchableOpacity
+                        onPress={() => navigation.goBack()}
+                        style={styles.headerBackButton}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+                    </TouchableOpacity>
+                    <Text style={styles.headerTitle} numberOfLines={1}>
+                        {data.courseName}
+                    </Text>
+                    <TouchableOpacity
+                        onPress={handleShare}
+                        style={styles.headerShareButton}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons name="share-outline" size={22} color="#FFFFFF" />
+                    </TouchableOpacity>
+                </View>
+            </Animated.View>
+
+            <Animated.ScrollView
+                showsVerticalScrollIndicator={false}
+                onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                    { useNativeDriver: true }
+                )}
+                scrollEventThrottle={16}
+                style={{ opacity: fadeAnim }}
+            >
+                {/* Banner Image with Gradient Overlay */}
+                <View style={styles.bannerContainer}>
+                    <Image
+                        source={data.primaryImage}
+                        style={styles.banner}
+                        resizeMode="cover"
+                    />
+                    <LinearGradient
+                        colors={['transparent', 'rgba(0,0,0,0.7)', 'rgba(0,0,0,0.9)']}
+                        style={styles.bannerOverlay}
+                    />
+
+                    {/* Back Button on Image */}
+                    <TouchableOpacity
+                        onPress={() => navigation.goBack()}
+                        style={styles.backButton}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons name="chevron-back" size={28} color="#FFFFFF" />
+                    </TouchableOpacity>
+
+                    {/* Featured Badge */}
+                    {data.isFeatured && (
+                        <View style={styles.featuredBadge}>
+                            <Ionicons name="star" size={14} color="#FFFFFF" />
+                            <Text style={styles.featuredBadgeText}>Featured</Text>
+                        </View>
+                    )}
+
+                    {/* Course Info Overlay */}
+                    <View style={styles.bannerInfo}>
+                        <Text style={styles.bannerCourseName}>{data.courseName}</Text>
+                        <Text style={styles.bannerTitle}>{data.primaryTitle}</Text>
+
+                        <View style={styles.bannerStats}>
+                            <View style={styles.bannerStat}>
+                                <Ionicons name="star" size={16} color="#FBBF24" />
+                                <Text style={styles.bannerStatText}>{data.ratings || 4.5}</Text>
+                            </View>
+                            <View style={styles.bannerStatDivider} />
+                            <View style={styles.bannerStat}>
+                                <Ionicons name="people" size={16} color="#FFFFFF" />
+                                <Text style={styles.bannerStatText}>{data.students || 0} students</Text>
+                            </View>
+                            <View style={styles.bannerStatDivider} />
+                            <View style={styles.bannerStat}>
+                                <Ionicons name="time" size={16} color="#FFFFFF" />
+                                <Text style={styles.bannerStatText}>{data.courseSchedule?.duration || 4} weeks</Text>
+                            </View>
+                        </View>
+                    </View>
+                </View>
+
+                <View style={styles.content}>
+                    {/* Action Buttons */}
+                    <View style={styles.actionButtons}>
+                        <TouchableOpacity
+                            style={[styles.actionButton, isWishlisted && styles.actionButtonActive]}
+                            onPress={toggleWishlist}
+                            activeOpacity={0.7}
+                        >
+                            <Ionicons
+                                name={isWishlisted ? "heart" : "heart-outline"}
+                                size={22}
+                                color={isWishlisted ? "#EF4444" : "#eab308"}
+                            />
+                            <Text style={[styles.actionButtonText, isWishlisted && styles.actionButtonTextActive]}>
+                                {isWishlisted ? "Wishlisted" : "Add to Wishlist"}
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={styles.actionButton}
+                            onPress={handleShare}
+                            activeOpacity={0.7}
+                        >
+                            <Ionicons name="share-outline" size={22} color="#eab308" />
+                            <Text style={styles.actionButtonText}>Share</Text>
+                        </TouchableOpacity>
+                    </View>
+
+                    {/* Price Section */}
+                    <View style={styles.priceCard}>
+                        <View>
+                            <Text style={styles.priceLabel}>Course Price</Text>
+                            <Text style={styles.priceValue}>{data.price || "₹499"}</Text>
+                        </View>
+                        <View style={styles.priceBadge}>
+                            <Text style={styles.priceBadgeText}>Inclusive of GST</Text>
+                        </View>
+                    </View>
+
+                    {/* Description */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>📖 About This Course</Text>
+                        <Text style={styles.description}>
+                            {getDescription()}
+                        </Text>
+                        {data.description.length > 150 && (
+                            <TouchableOpacity onPress={toggleReadMore} activeOpacity={0.7}>
+                                <Text style={styles.readMoreText}>
+                                    {isExpanded ? "Read Less" : "Read More"}
+                                </Text>
+                            </TouchableOpacity>
+                        )}
+                    </View>
+
+                    {/* Duration */}
+                    <View style={styles.durationCard}>
+                        <LinearGradient
+                            colors={['#EEF2FF', '#E0E7FF']}
+                            style={styles.durationGradient}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                        >
+                            <View style={styles.durationContent}>
+                                <View style={styles.durationIconContainer}>
+                                    <Ionicons name="time-outline" size={28} color="#eab308" />
+                                </View>
+                                <View style={styles.durationInfo}>
+                                    <Text style={styles.durationTitle}>Course Duration</Text>
+                                    <Text style={styles.durationText}>
+                                        {data.courseSchedule?.duration || 4} Days
+                                    </Text>
+                                    <Text style={styles.durationSubtext}>
+                                        {data.courseSchedule?.hours || 40} Hours of Training
+                                    </Text>
+                                </View>
+                            </View>
+                        </LinearGradient>
+                    </View>
+
+                    {/* Schedule */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>📅 Course Schedule</Text>
+                        {data.courseSchedule?.schedule?.map((item, index) => (
+                            <View key={index} style={styles.scheduleCard}>
+                                <View style={styles.scheduleHeader}>
+                                    <View style={styles.dayBadge}>
+                                        <Text style={styles.dayText}>Day {item.days}</Text>
+                                    </View>
+                                    <Text style={styles.scheduleDuration}>
+                                        {item.duration || "2 hours"}
+                                    </Text>
+                                </View>
+                                <Text style={styles.scheduleHeading}>
+                                    {item.scheduleTopic}
+                                </Text>
+                                {item.topics?.map((topic, i) => (
+                                    <View key={i} style={styles.topicRow}>
+                                        <View style={styles.topicCheck}>
+                                            <Ionicons name="checkmark-circle" size={18} color="#10B981" />
+                                        </View>
+                                        <Text style={styles.topic}>{topic}</Text>
+                                    </View>
+                                ))}
+                            </View>
+                        ))}
+                    </View>
+
+                    {/* Course Highlights */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>✨ Course Highlights</Text>
+                        <View style={styles.highlightsGrid}>
+                            {data.highlights || [
+                                { icon: "school-outline", text: "Expert Training" },
+                                { icon: "ribbon-outline", text: "Certificate" },
+                                { icon: "people-outline", text: "Practical Sessions" },
+                                { icon: "briefcase-outline", text: "Industry Ready" },
+                            ].map((highlight, index) => (
+                                <View key={index} style={styles.highlightCard}>
+                                    <LinearGradient
+                                        colors={['#EEF2FF', '#E0E7FF']}
+                                        style={styles.highlightGradient}
+                                    >
+                                        <Ionicons name={highlight.icon} size={28} color="#eab308" />
+                                    </LinearGradient>
+                                    <Text style={styles.highlightText}>{highlight.text}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+
+                    {/* What You'll Learn */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>🎯 What You'll Learn</Text>
+                        {data.whatYouLearn || [
+                            "Drone operations and safety protocols",
+                            "Flight planning and navigation",
+                            "DGCA regulations and compliance",
+                            "Emergency procedures and handling",
+                            "Drone maintenance and troubleshooting",
+                        ].map((item, index) => (
+                            <View key={index} style={styles.learnItem}>
+                                <View style={styles.learnCheck}>
+                                    <Ionicons name="checkmark-circle" size={20} color="#10B981" />
+                                </View>
+                                <Text style={styles.learnText}>{item}</Text>
+                            </View>
+                        ))}
+                    </View>
+
+                    {/* Need Help */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>🆘 Need Help?</Text>
+                        {data.help?.map((item) => (
+                            <TouchableOpacity
+                                key={item.id}
+                                style={styles.helpCard}
+                                activeOpacity={0.7}
+                            >
+                                <View style={styles.helpIcon}>
+                                    <Ionicons
+                                        name={
+                                            item.typeHelp === "Call Support"
+                                                ? "call-outline"
+                                                : "mail-outline"
+                                        }
+                                        size={24}
+                                        color="#eab308"
+                                    />
+                                </View>
+                                <View style={styles.helpInfo}>
+                                    <Text style={styles.helpTitle}>{item.typeHelp}</Text>
+                                    <Text style={styles.helpContact}>{item.contact}</Text>
+                                </View>
+                                <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+
+                    <View style={{ height: 120 }} />
+                </View>
+            </Animated.ScrollView>
+
+            {/* Bottom Action Bar */}
+            <Animated.View style={[
+                styles.bottomContainer,
+                {
+                    transform: [{
+                        translateY: scrollY.interpolate({
+                            inputRange: [0, 300],
+                            outputRange: [0, 100],
+                            extrapolate: 'clamp',
+                        })
+                    }]
+                }
+            ]}>
+                <TouchableOpacity
+                    style={styles.wishlistButton}
+                    onPress={toggleWishlist}
+                    activeOpacity={0.7}
+                >
+                    <Ionicons
+                        name={isWishlisted ? "heart" : "heart-outline"}
+                        size={24}
+                        color={isWishlisted ? "#EF4444" : "#eab308"}
+                    />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={styles.enrollButton}
+                    onPress={() =>
+                        navigation.navigate("Coursecheckout", {
+                            course: data,
+                        })
+                    }
+                    activeOpacity={0.7}
+                >
+                    <LinearGradient
+                        colors={['#eab308', '#eab308']}
+                        style={styles.enrollGradient}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                    >
+                        <Text style={styles.enrollText}>Enroll Now</Text>
+                        <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+                    </LinearGradient>
+                </TouchableOpacity>
+            </Animated.View>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: "#F8FAFC",
+    },
+
+    header: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 100,
+        backgroundColor: "rgba(0,0,0,0.8)",
+        paddingTop: 48,
+        paddingBottom: 12,
+        paddingHorizontal: 16,
+    },
+
+    headerContent: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+    },
+
+    headerBackButton: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: "rgba(255,255,255,0.2)",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+
+    headerTitle: {
+        flex: 1,
+        fontSize: 18,
+        fontWeight: "700",
+        color: "#FFFFFF",
+        marginHorizontal: 12,
+    },
+
+    headerShareButton: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: "rgba(255,255,255,0.2)",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+
+    bannerContainer: {
+        position: "relative",
+        height: 360,
+    },
+
+    banner: {
+        width: "100%",
+        height: "100%",
+    },
+
+    bannerOverlay: {
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        height: "60%",
+    },
+
+    backButton: {
+        position: "absolute",
+        top: 12,
+        left: 16,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: "rgba(0,0,0,0.4)",
+        justifyContent: "center",
+        alignItems: "center",
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.2)",
+    },
+
+    featuredBadge: {
+        position: "absolute",
+        top: 12,
+        right: 16,
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#eab308",
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 20,
+        gap: 4,
+    },
+
+    featuredBadgeText: {
+        color: "#FFFFFF",
+        fontSize: 12,
+        fontWeight: "700",
+    },
+
+    bannerInfo: {
+        position: "absolute",
+        bottom: 20,
+        left: 20,
+        right: 20,
+    },
+
+    bannerCourseName: {
+        fontSize: 14,
+        color: "#94A3B8",
+        fontWeight: "600",
+        textTransform: "uppercase",
+        letterSpacing: 1,
+    },
+
+    bannerTitle: {
+        fontSize: 28,
+        fontWeight: "800",
+        color: "#FFFFFF",
+        marginTop: 4,
+        lineHeight: 34,
+    },
+
+    bannerStats: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginTop: 12,
+        gap: 12,
+    },
+
+    bannerStat: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+    },
+
+    bannerStatText: {
+        color: "#FFFFFF",
+        fontSize: 14,
+        fontWeight: "500",
+    },
+
+    bannerStatDivider: {
+        width: 1,
+        height: 16,
+        backgroundColor: "rgba(255,255,255,0.3)",
+    },
+
+    content: {
+        paddingHorizontal: 18,
+        paddingTop: 18,
+    },
+
+    actionButtons: {
+        flexDirection: "row",
+        gap: 12,
+        marginBottom: 16,
+    },
+
+    actionButton: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: 12,
+        borderRadius: 12,
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+        gap: 8,
+    },
+
+    actionButtonActive: {
+        backgroundColor: "#FEF2F2",
+        borderColor: "#EF4444",
+    },
+
+    actionButtonText: {
+        fontSize: 14,
+        fontWeight: "600",
+        color: "#eab308",
+    },
+
+    actionButtonTextActive: {
+        color: "#EF4444",
+    },
+
+    priceCard: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        backgroundColor: "#FFFFFF",
+        padding: 16,
+        borderRadius: 16,
+        marginBottom: 16,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+    },
+
+    priceLabel: {
+        fontSize: 13,
+        color: "#6B7280",
+        fontWeight: "500",
+    },
+
+    priceValue: {
+        fontSize: 28,
+        fontWeight: "800",
+        color: "#111827",
+        marginTop: 2,
+    },
+
+    priceBadge: {
+        backgroundColor: "#FEF3C7",
+        paddingHorizontal: 12,
+        paddingVertical: 4,
+        borderRadius: 20,
+    },
+
+    priceBadgeText: {
+        fontSize: 12,
+        color: "#92400E",
+        fontWeight: "600",
+    },
+
+    section: {
+        marginTop: 8,
+        marginBottom: 12,
+    },
+
+    sectionTitle: {
+        fontSize: 20,
+        fontWeight: "700",
+        color: "#111827",
+        marginBottom: 12,
+    },
+
+    description: {
+        fontSize: 15,
+        color: "#4B5563",
+        lineHeight: 26,
+    },
+
+    readMoreText: {
+        color: "#eab308",
+        fontSize: 15,
+        fontWeight: "600",
+        marginTop: 8,
+    },
+
+    durationCard: {
+        borderRadius: 16,
+        overflow: "hidden",
+        marginBottom: 20,
+    },
+
+    durationGradient: {
+        padding: 16,
+    },
+
+    durationContent: {
+        flexDirection: "row",
+        alignItems: "center",
+    },
+
+    durationIconContainer: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        backgroundColor: "#FFFFFF",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+
+    durationInfo: {
+        marginLeft: 16,
+        flex: 1,
+    },
+
+    durationTitle: {
+        fontSize: 14,
+        color: "#4B5563",
+        fontWeight: "500",
+    },
+
+    durationText: {
+        fontSize: 22,
+        fontWeight: "700",
+        color: "#eab308",
+        marginTop: 2,
+    },
+
+    durationSubtext: {
+        fontSize: 13,
+        color: "#6B7280",
+        marginTop: 2,
+    },
+
+    scheduleCard: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: 16,
+        padding: 16,
+        marginBottom: 14,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+    },
+
+    scheduleHeader: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 8,
+    },
+
+    dayBadge: {
+        backgroundColor: "#eab308",
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+        borderRadius: 20,
+    },
+
+    dayText: {
+        color: "#FFFFFF",
+        fontWeight: "700",
+        fontSize: 13,
+    },
+
+    scheduleDuration: {
+        fontSize: 13,
+        color: "#6B7280",
+        fontWeight: "500",
+    },
+
+    scheduleHeading: {
+        fontSize: 17,
+        fontWeight: "700",
+        color: "#111827",
+        marginBottom: 12,
+    },
+
+    topicRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        marginBottom: 8,
+    },
+
+    topicCheck: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: "#ECFDF5",
+        justifyContent: "center",
+        alignItems: "center",
+        marginRight: 10,
+    },
+
+    topic: {
+        flex: 1,
+        fontSize: 15,
+        color: "#4B5563",
+        lineHeight: 23,
+    },
+
+    highlightsGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+    },
+
+    highlightCard: {
+        width: "48%",
+        alignItems: "center",
+        marginBottom: 14,
+        backgroundColor: "#FFFFFF",
+        borderRadius: 16,
+        paddingVertical: 16,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+    },
+
+    highlightGradient: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        justifyContent: "center",
+        alignItems: "center",
+        marginBottom: 10,
+    },
+
+    highlightText: {
+        fontSize: 14,
+        fontWeight: "600",
+        color: "#374151",
+        textAlign: "center",
+    },
+
+    learnItem: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginBottom: 10,
+        backgroundColor: "#FFFFFF",
+        padding: 12,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+    },
+
+    learnCheck: {
+        marginRight: 12,
+    },
+
+    learnText: {
+        flex: 1,
+        fontSize: 15,
+        color: "#374151",
+    },
+
+    helpCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#FFFFFF",
+        borderRadius: 16,
+        padding: 16,
+        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+    },
+
+    helpIcon: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: "#EEF2FF",
+        justifyContent: "center",
+        alignItems: "center",
+        marginRight: 14,
+    },
+
+    helpInfo: {
+        flex: 1,
+    },
+
+    helpTitle: {
+        fontSize: 16,
+        fontWeight: "700",
+        color: "#111827",
+    },
+
+    helpContact: {
+        marginTop: 2,
+        color: "#6B7280",
+        fontSize: 14,
+    },
+
+    bottomContainer: {
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: "#FFFFFF",
+        padding: 16,
+        flexDirection: "row",
+        alignItems: "center",
+        borderTopWidth: 1,
+        borderTopColor: "#E5E7EB",
+        paddingBottom: 16,
+    },
+
+    wishlistButton: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+        justifyContent: "center",
+        alignItems: "center",
+        marginRight: 12,
+    },
+
+    enrollButton: {
+        flex: 1,
+        height: 56,
+        borderRadius: 14,
+        overflow: "hidden",
+    },
+
+    enrollGradient: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+    },
+
+    enrollText: {
+        color: "#FFFFFF",
+        fontSize: 17,
+        fontWeight: "700",
+    },
+});

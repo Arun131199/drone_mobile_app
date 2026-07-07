@@ -107,7 +107,7 @@ export default function MyBookingsScreen() {
                 label: 'Pending'
             },
             'Completed': {
-                color: '#3B82F6',
+                color: '#eab308',
                 bg: '#DBEAFE',
                 icon: 'checkmark-done-circle',
                 label: 'Completed'
@@ -209,7 +209,7 @@ export default function MyBookingsScreen() {
                 </View>
                 <View style={styles.statDivider} />
                 <View style={styles.statItem}>
-                    <Text style={[styles.statNumber, { color: '#3B82F6' }]}>
+                    <Text style={[styles.statNumber, { color: '#eab308' }]}>
                         {bookings.filter(b => b.status === 'Completed').length}
                     </Text>
                     <Text style={styles.statLabel}>Completed</Text>
@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
         width: 8,
         height: 8,
         borderRadius: 4,
-        backgroundColor: '#3B82F6',
+        backgroundColor: '#eab308',
     },
     activeFilterContainer: {
         flexDirection: 'row',

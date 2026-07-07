@@ -69,11 +69,11 @@ export default function NewArrivalsBanner({
             const gradients = {
                 'Agriculture Drone': ['#eab308', '#059669'],
                 'Nano': ['#eab308', '#2563EB'],
-                'SURVEILLANCE': ['#8B5CF6', '#7C3AED'],
+                'SURVEILLANCE': ['#8B5CF6', '#eab308'],
                 'FPV': ['#eab308', '#DC2626'],
                 'Defence': ['#eab308', '#D97706'],
                 'Cargo': ['#eab308', '#DB2777'],
-                default: ['#eab308', '#7C3AED']
+                default: ['#eab308', '#eab308']
             };
             return gradients[category] || gradients.default;
         };

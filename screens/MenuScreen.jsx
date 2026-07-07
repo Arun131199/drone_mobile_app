@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SearchBar from "../components/storeScreenComp/SearchBar";
 import CategorySidebar from "../components/storeScreenComp/CategorySidebar";
@@ -6,6 +6,7 @@ import ProductGrid from "../components/storeScreenComp/ProductGrid";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { addToCart } from "../redux/cartSlice";
+
 
 export default function MenuScreen({ navigation }) {
     const [selectedCategory, setSelectedCategory] = useState(1);
@@ -38,9 +39,6 @@ export default function MenuScreen({ navigation }) {
                             })
                         }
                     }}
-                    onFavorite={(product, favorite) =>
-                        console.log(product, favorite)
-                    }
                     onProductPress={(product) => {
                         if (product?.inStock === true) {
                             navigation.navigate("StoreDetail", {
