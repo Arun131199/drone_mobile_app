@@ -15,12 +15,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { services } from "../utils/services";
 import VerticalServiceCard from "../components/cards/VerticalServiceCard";
 import { useNavigation } from "@react-navigation/native";
+import { getAllServices } from "../service/serviceApi";
+import { mapServiceToUI } from "../utils/serviceMapper";
 
 const { width } = Dimensions.get('window');
 
 export default function ServiceScreen() {
     const [search, setSearch] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("All");
+    const [services, setServices] = useState([]);
+    const [servicesLoading, setServicesLoading] = useState(true);
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(30)).current;
     const scaleAnim = useRef(new Animated.Value(0.95)).current;
@@ -130,6 +134,21 @@ export default function ServiceScreen() {
         );
     };
 
+    useEffect(() => {
+        const loadServices = async () => {
+            setServicesLoading(true);
+            try {
+                const data = await getAllServices();
+                setServices(data.map(mapServiceToUI));
+            } catch (error) {
+                console.log("Failed to load services", error);
+            } finally {
+                setServicesLoading(false);
+            }
+        };
+        loadServices();
+    }, []);
+
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView
@@ -149,7 +168,7 @@ export default function ServiceScreen() {
                         <Text style={styles.headerTitle}>Drone Services</Text>
                         <Text style={styles.headerSubtitle}>Professional drone solutions</Text>
                     </View>
-                    
+
                 </Animated.View>
                 <Animated.View
                     style={[
@@ -211,6 +230,10 @@ export default function ServiceScreen() {
                             </Text>
                         </View>
                     </View>
+
+                    {servicesLoading && (
+                        <Text style={{ textAlign: 'center', color: '#6B7280', marginVertical: 20 }}>Loading services...</Text>
+                    )}
 
                     {filteredServices.length > 0 ? (
                         <FlatList

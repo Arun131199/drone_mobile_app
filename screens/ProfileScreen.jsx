@@ -20,6 +20,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Controller, useForm } from "react-hook-form";
 import { logout, updateProfile } from "../redux/authSlice";
 import * as ImagePicker from "expo-image-picker";
+import NetInfo from "@react-native-community/netinfo"
 
 export default function ProfileScreen() {
     const [notifications, setNotifications] = useState(true);
@@ -43,9 +44,17 @@ export default function ProfileScreen() {
         (state) => state.auth.isLoggedIn
     )
 
+    const checkConnection = async () => {
+        const state = await NetInfo.fetch();
+        console.log("Connected?", state?.isConnected)
+        console.log("is internet is reachable", state?.isInternetReachable)
+    }
     const [profileImage, setProfileImage] = useState(user?.image);
     const dispatch = useDispatch();
 
+    useEffect(() => {
+        checkConnection();
+    }, [])
 
     useEffect(() => {
         Animated.parallel([

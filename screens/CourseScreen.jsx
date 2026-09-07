@@ -10,6 +10,7 @@ import {
     Animated,
     Dimensions,
     RefreshControl,
+    ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { courseData } from "../utils/data/courseDatas";
@@ -19,6 +20,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { toggleWishlistItem } from "../redux/wishlistSlice";
 import { useNavigation } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
+import { getAllCourses } from "../service/courseApi";
+import { mapCourseToUI } from "../utils/courseMapper";
 
 const { width } = Dimensions.get("window");
 
@@ -31,15 +34,16 @@ const categories = [
 ];
 
 export default function CourseScreen() {
-    const [getData, setData] = useState(courseData);
-    const [filteredData, setFilteredData] = useState(courseData);
+    const [getData, setData] = useState([]);
+    const [filteredData, setFilteredData] = useState([]);
     const [selectedCategory, _setSelectedCategory] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
     const debouncedSearchQuery = useDebounce(searchQuery, 400);
-    const [isSearching, setIsSearching] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [viewMode, _setViewMode] = useState("grid"); // grid or list
-    const searchInputRef = useRef(null);
+
+    const currentUser = useSelector((state) => state.auth.user);
+    const [coursesLoading, setCoursesLoading] = useState(true);
 
     const dispatch = useDispatch();
     const navigation = useNavigation();
@@ -89,8 +93,8 @@ export default function CourseScreen() {
         }
 
         setFilteredData(filtered);
+        
     }, [selectedCategory, debouncedSearchQuery, getData]);
-
 
     // Handle refresh
     const onRefresh = async () => {
@@ -104,13 +108,27 @@ export default function CourseScreen() {
         dispatch(toggleWishlistItem(item));
     };
 
+    useEffect(() => {
+        const loadCourses = async () => {
+            setCoursesLoading(true);
+            try {
+                const data = await getAllCourses(currentUser?.id);
+                const mapped = data.map(mapCourseToUI);
+                setData(mapped);
+                setFilteredData(mapped);
+            } catch (error) {
+                console.log("Failed to load courses", error);
+            } finally {
+                setCoursesLoading(false);
+            }
+        };
+        loadCourses();
+    }, [currentUser?.id]);
 
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.header}>
-
                 <View style={styles.topRow}>
-
                     <TouchableOpacity
                         style={styles.backBtn}
                         onPress={() => navigation.goBack()}
@@ -123,17 +141,14 @@ export default function CourseScreen() {
                     </TouchableOpacity>
 
                     <View style={{ flex: 1, marginLeft: 14 }}>
-
                         <Text style={styles.title}>
                             Drone Courses
                         </Text>
-
                         <Text style={styles.subtitle}>
                             Learn • Fly • Get Certified
                         </Text>
 
                     </View>
-
                     <TouchableOpacity
                         style={styles.cartBtn}
                     >
@@ -142,7 +157,6 @@ export default function CourseScreen() {
                             size={22}
                             color="#eab308"
                         />
-
                         {
                             wishlist.length > 0 && (
                                 <View style={styles.badge}>
@@ -152,21 +166,16 @@ export default function CourseScreen() {
                                 </View>
                             )
                         }
-
                     </TouchableOpacity>
-
                 </View>
 
                 {/* Search */}
-
                 <View style={styles.searchBar}>
-
                     <Ionicons
                         name="search"
                         size={20}
                         color="#94A3B8"
                     />
-
                     <TextInput
                         style={styles.input}
                         placeholder="Search drone courses..."
@@ -174,10 +183,8 @@ export default function CourseScreen() {
                         value={searchQuery}
                         onChangeText={setSearchQuery}
                     />
-
                     {
                         searchQuery.length > 0 && (
-
                             <TouchableOpacity
                                 onPress={() => setSearchQuery("")}
                             >
@@ -195,6 +202,11 @@ export default function CourseScreen() {
 
             </View>
             <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+            {coursesLoading && (
+                <View style={{ paddingVertical: 30, alignItems: 'center' }}>
+                    <ActivityIndicator size="large" color="#eab308" />
+                </View>
+            )}
             <Animated.FlatList
                 ref={flatListRef}
                 data={filteredData}
@@ -206,7 +218,7 @@ export default function CourseScreen() {
                         <CourseCard
                             item={item}
                             courseName={item?.courseName}
-                            cardImage={item?.cardImg}
+                            cardImage={item?.cardImage}
                             primaryTitle={item?.primaryTitile}
                             rating={item?.rating || 4.5}
                             students={item?.students || 0}

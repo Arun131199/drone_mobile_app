@@ -77,7 +77,7 @@ export default function ServiceCard({
             {/* Image Circle with glow effect */}
             <View style={[styles.circleWrapper, { backgroundColor: bgColor + '20' }]}>
                 <View style={[styles.circle, { backgroundColor: bgColor }]}>
-                    <Image source={image} style={styles.image} resizeMode="contain" />
+                    <Image source={typeof image === "string" ? { uri: image } : image} style={styles.image} resizeMode="contain" />
                 </View>
             </View>
 

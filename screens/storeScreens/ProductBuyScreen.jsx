@@ -289,10 +289,9 @@ export default function ProductBuyScreen({ route }) {
     useEffect(() => {
         if (currentAddress?.length) {
             if (!selectedAddressId || !currentAddress.some((item) => item.id === selectedAddressId)) {
-                setSelectedAddressId(currentAddress[0].id);
+                const defaultAddress = currentAddress.find((item) => item.isDefault);
+                setSelectedAddressId(defaultAddress ? defaultAddress.id : currentAddress[0].id);
             }
-        } else {
-            setSelectedAddressId(null);
         }
     }, [currentAddress, selectedAddressId]);
 
@@ -508,6 +507,11 @@ export default function ProductBuyScreen({ route }) {
     };
 
     const handleCheckout = () => {
+        if (!selectedAddressId) {
+            Alert.alert('Address Required', 'Please select or add a delivery address first');
+            return;
+        }
+
         Alert.alert(
             'Confirm Order',
             `Total Amount: ₹${totalPrice}\n\nDo you want to proceed with the order?`,
@@ -516,7 +520,11 @@ export default function ProductBuyScreen({ route }) {
                 {
                     text: 'Place Order',
                     onPress: () => {
-                        navigation.navigate("Checkout");
+                        navigation.navigate("Checkout", {
+                            items,
+                            totalPrice,
+                            addressId: selectedAddressId,
+                        });
                     }
                 }
             ]

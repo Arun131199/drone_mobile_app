@@ -3,7 +3,10 @@ import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, Dimensions
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from "@react-navigation/native";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { useState } from "react";
+import { addToCart } from "../redux/cartSlice";
+import Toast from "../components/Toast";
 
 const { width } = Dimensions.get('window');
 
@@ -11,6 +14,8 @@ export default function ServiceDetailScreens({ route }) {
     const { service } = route.params;
     const navigation = useNavigation();
     const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
+    const dispatch = useDispatch();
+    const [toast, setToast] = useState({ visible: false, message: "", type: "success" });
 
     const handleBookNow = () => {
         if (isLoggedIn) {
@@ -26,8 +31,15 @@ export default function ServiceDetailScreens({ route }) {
     };
 
     const handleAddToCart = () => {
-        // Add to cart logic
-        console.log('Added to cart:', service.service_name);
+        dispatch(addToCart({
+            id: service.id,
+            name: service.service_name,
+            price: service.price || 0,
+            images: service.primaryImageUrl ? [service.primaryImageUrl] : [],
+            quantity: 1,
+        }));
+
+        setToast({ visible: true, message: "Added successfully to cart", type: "success" });
     };
 
     return (
@@ -55,7 +67,7 @@ export default function ServiceDetailScreens({ route }) {
                 {/* Image Section */}
                 <View style={styles.imageContainer}>
                     <Image
-                        source={service.primaryImageUrl}
+                        source={typeof service.primaryImageUrl === "string" ? { uri: service.primaryImageUrl } : service.primaryImageUrl}
                         style={styles.mainImage}
                         resizeMode="cover"
                     />
@@ -142,6 +154,12 @@ export default function ServiceDetailScreens({ route }) {
                     </LinearGradient>
                 </TouchableOpacity>
             </View>
+            <Toast
+                visible={toast.visible}
+                message={toast.message}
+                type={toast.type}
+                onHide={() => setToast((prev) => ({ ...prev, visible: false }))}
+            />
         </SafeAreaView>
     );
 }

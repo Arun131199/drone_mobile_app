@@ -19,6 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Calendar from "../../components/Calendar/Calendar";
 import { useDispatch, useSelector } from "react-redux";
 import { addBooking } from "../../redux/bookingSlice";
+import { submitServiceBooking } from "../../service/serviceEnrollmentApi";
 
 
 export default function ServiceBookingScreen({ route, navigation }) {
@@ -55,64 +56,70 @@ export default function ServiceBookingScreen({ route, navigation }) {
     const dispatch = useDispatch();
 
     const onSubmit = async (data) => {
+        if (!selectedTimeSlot) {
+            Alert.alert("Select a Slot", "Please select a preferred time slot");
+            return;
+        }
+
         setIsSubmitting(true);
 
-        setTimeout(() => {
+        const formattedDate = selectedDate.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+        });
 
-            const bookingData = {
-                id: Date.now(),
+        try {
+            const res = await submitServiceBooking({
+                fullName: data.name,
+                serviceName: serviceDetail.service_name,
+                email: data.email,
+                mobileNumber: data.mobile,
+                bookingDate: formattedDate,
+                slotTime: selectedTimeSlot,
+                address: data.address,
+                additionalNotes: data.notes || "N/A",
+            });
 
-                ...data,
+            setIsSubmitting(false);
 
-                service: serviceDetail.service_name,
+            if (res?.success) {
+                const bookingData = {
+                    id: res.data?.id || Date.now(),
+                    ...data,
+                    service: serviceDetail.service_name,
+                    serviceImage: serviceDetail.primaryImageUrl,
+                    date: formattedDate,
+                    time: selectedTimeSlot,
+                    status: "Pending",
+                };
 
-                serviceImage: serviceDetail.primaryImageUrl,
+                dispatch(addBooking(bookingData));
 
-                date: selectedDate.toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                }),
-
-                time: selectedTimeSlot,
-
-                status: "Pending",
-            };
-
-            dispatch(addBooking(bookingData));
-
-
-            Alert.alert(
-                "Booking Confirmed! 🎉",
-                `Your booking for ${serviceDetail.service_name} has been scheduled on ${bookingData.date} at ${bookingData.time}. Our team will contact you shortly.`,
-                [
-                    {
-                        text: "View Bookings",
-                        onPress: () => {
-                            reset();
-                            setSelectedDate(new Date());
-                            setSelectedTimeSlot(null);
-                            setIsSubmitting(false);
-
-                            navigation.navigate("MyBookings");
+                Alert.alert(
+                    "Booking Confirmed! 🎉",
+                    `Your booking for ${serviceDetail.service_name} has been scheduled on ${formattedDate} at ${selectedTimeSlot}. Our team will contact you shortly.`,
+                    [
+                        {
+                            text: "View Bookings",
+                            onPress: () => {
+                                reset();
+                                setSelectedDate(new Date());
+                                setSelectedTimeSlot(null);
+                                navigation.navigate("MyBookings");
+                            },
                         },
-                    },
-                    {
-                        text: "OK",
-                        onPress: () => {
-                            reset();
-                            setSelectedDate(new Date());
-                            setSelectedTimeSlot(null);
-                            setIsSubmitting(false);
-
-                            navigation.goBack();
-                        },
-                    },
-                ]
-            );
-
-        }, 1500);
+                    ]
+                );
+            } else {
+                Alert.alert("Error", res?.message || "Failed to submit booking. Please try again.");
+            }
+        } catch (error) {
+            setIsSubmitting(false);
+            Alert.alert("Error", error?.response?.data?.message || "Failed to submit booking. Please try again.");
+        }
     };
+    
     const formatDate = (date) => {
         return date.toLocaleDateString("en-IN", {
             day: "numeric",

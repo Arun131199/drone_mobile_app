@@ -10,12 +10,15 @@ import {
     Dimensions,
     Share,
     StatusBar,
+    ActivityIndicator,
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { toggleWishlistItem } from "../redux/wishlistSlice";
+import { getCourseById } from "../service/courseApi";
+import { mapCourseToUI } from "../utils/courseMapper";
 
 const { width, height } = Dimensions.get("window");
 
@@ -26,9 +29,12 @@ export default function CourseViewPage({ route, navigation }) {
     const [isExpanded, setIsExpanded] = useState(false);
     const scrollY = useRef(new Animated.Value(0)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
+    const [getData, setData] = useState(null)
+    const [loading, setLoading] = useState(false)
+
+    const currentUser = useSelector((state) => state.auth.user);
 
     const isWishlisted = wishlistItems.some((item) => item.id === data.id);
-
     // Animate header opacity based on scroll
     const headerOpacity = scrollY.interpolate({
         inputRange: [0, 150, 200],
@@ -50,19 +56,20 @@ export default function CourseViewPage({ route, navigation }) {
         }).start();
     }, []);
 
+
     const handleShare = async () => {
         try {
             await Share.share({
-                message: `Check out this course: ${data.courseName} - ${data.primaryTitle}`,
-                title: data.courseName,
+                message: `Check out this course: ${getData.courseName} - ${getData.primaryTitle}`,
+                title: getData.courseName,
             });
         } catch (error) {
-            console.error(error);
+            throw new Error(error)
         }
     };
 
     const toggleWishlist = () => {
-        dispatch(toggleWishlistItem(data));
+        dispatch(toggleWishlistItem(getData));
     };
 
     const toggleReadMore = () => {
@@ -71,16 +78,50 @@ export default function CourseViewPage({ route, navigation }) {
 
     // Get truncated description
     const getDescription = () => {
-        if (isExpanded || data.description.length <= 150) {
-            return data.description;
+        if (isExpanded || getData?.description.length <= 150) {
+            return getData?.description;
         }
-        return data.description.substring(0, 150) + "...";
+        return getData?.description.substring(0, 150) + "...";
     };
+
+    useEffect(() => {
+        const loadCourse = async () => {
+            setLoading(true);
+
+            try {
+                const response = await getCourseById(data.id,currentUser?.id);
+                const mapped = mapCourseToUI(response);
+                setData(mapped);
+            } catch (error) {
+                throw new Error(error)
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        if (data?.id) {
+            loadCourse();
+        }
+    }, [data?.id, currentUser?.id]);
+
+    if (loading || !getData) {
+        return (
+            <SafeAreaView style={styles.container}>
+                <View style={{
+                    flex: 1,
+                    justifyContent: "center",
+                    alignItems: "center"
+                }}>
+                    <ActivityIndicator size="large" color="#eab308" />
+                </View>
+            </SafeAreaView>
+        );
+    }
 
     return (
         <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
+            <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
             {/* Animated Header */}
             <Animated.View style={[
                 styles.header,
@@ -122,7 +163,7 @@ export default function CourseViewPage({ route, navigation }) {
                 {/* Banner Image with Gradient Overlay */}
                 <View style={styles.bannerContainer}>
                     <Image
-                        source={data.primaryImage}
+                        source={{ uri: getData.primaryImage }}
                         style={styles.banner}
                         resizeMode="cover"
                     />
@@ -141,7 +182,7 @@ export default function CourseViewPage({ route, navigation }) {
                     </TouchableOpacity>
 
                     {/* Featured Badge */}
-                    {data.isFeatured && (
+                    {getData.isFeatured && (
                         <View style={styles.featuredBadge}>
                             <Ionicons name="star" size={14} color="#FFFFFF" />
                             <Text style={styles.featuredBadgeText}>Featured</Text>
@@ -150,23 +191,23 @@ export default function CourseViewPage({ route, navigation }) {
 
                     {/* Course Info Overlay */}
                     <View style={styles.bannerInfo}>
-                        <Text style={styles.bannerCourseName}>{data.courseName}</Text>
-                        <Text style={styles.bannerTitle}>{data.primaryTitle}</Text>
+                        <Text style={styles.bannerCourseName}>{getData.courseName}</Text>
+                        <Text style={styles.bannerTitle}>{getData.primaryTitle}</Text>
 
                         <View style={styles.bannerStats}>
                             <View style={styles.bannerStat}>
                                 <Ionicons name="star" size={16} color="#FBBF24" />
-                                <Text style={styles.bannerStatText}>{data.ratings || 4.5}</Text>
+                                <Text style={styles.bannerStatText}>{getData.ratings || 4.5}</Text>
                             </View>
                             <View style={styles.bannerStatDivider} />
                             <View style={styles.bannerStat}>
                                 <Ionicons name="people" size={16} color="#FFFFFF" />
-                                <Text style={styles.bannerStatText}>{data.students || 0} students</Text>
+                                <Text style={styles.bannerStatText}>{getData.students || 0} students</Text>
                             </View>
                             <View style={styles.bannerStatDivider} />
                             <View style={styles.bannerStat}>
                                 <Ionicons name="time" size={16} color="#FFFFFF" />
-                                <Text style={styles.bannerStatText}>{data.courseSchedule?.duration || 4} weeks</Text>
+                                <Text style={styles.bannerStatText}>{getData.duration || 4} weeks</Text>
                             </View>
                         </View>
                     </View>
@@ -204,7 +245,7 @@ export default function CourseViewPage({ route, navigation }) {
                     <View style={styles.priceCard}>
                         <View>
                             <Text style={styles.priceLabel}>Course Price</Text>
-                            <Text style={styles.priceValue}>{data.price || "₹499"}</Text>
+                            <Text style={styles.priceValue}>₹ {getData.price || 499}</Text>
                         </View>
                         <View style={styles.priceBadge}>
                             <Text style={styles.priceBadgeText}>Inclusive of GST</Text>
@@ -241,11 +282,9 @@ export default function CourseViewPage({ route, navigation }) {
                                 <View style={styles.durationInfo}>
                                     <Text style={styles.durationTitle}>Course Duration</Text>
                                     <Text style={styles.durationText}>
-                                        {data.courseSchedule?.duration || 4} Days
+                                        {getData.duration || "30 Days"}
                                     </Text>
-                                    <Text style={styles.durationSubtext}>
-                                        {data.courseSchedule?.hours || 40} Hours of Training
-                                    </Text>
+
                                 </View>
                             </View>
                         </LinearGradient>
@@ -254,25 +293,38 @@ export default function CourseViewPage({ route, navigation }) {
                     {/* Schedule */}
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>📅 Course Schedule</Text>
-                        {data.courseSchedule?.schedule?.map((item, index) => (
-                            <View key={index} style={styles.scheduleCard}>
+                        {getData.courseSchedule?.map((item, index) => (
+                            <View key={item.id ?? index} style={styles.scheduleCard}>
                                 <View style={styles.scheduleHeader}>
                                     <View style={styles.dayBadge}>
-                                        <Text style={styles.dayText}>Day {item.days}</Text>
+                                        <Text style={styles.dayText}>
+                                            Day {item.dayNumber}
+                                        </Text>
                                     </View>
-                                    <Text style={styles.scheduleDuration}>
-                                        {item.duration || "2 hours"}
-                                    </Text>
                                 </View>
+
                                 <Text style={styles.scheduleHeading}>
-                                    {item.scheduleTopic}
+                                    {item.day || item.topic}
                                 </Text>
-                                {item.topics?.map((topic, i) => (
+
+                                {item.content?.map((content, i) => (
                                     <View key={i} style={styles.topicRow}>
                                         <View style={styles.topicCheck}>
-                                            <Ionicons name="checkmark-circle" size={18} color="#10B981" />
+                                            <Ionicons
+                                                name="checkmark-circle"
+                                                size={18}
+                                                color="#10B981"
+                                            />
                                         </View>
-                                        <Text style={styles.topic}>{topic}</Text>
+
+                                        <Text style={styles.topic}>
+                                            {typeof content === "string"
+                                                ? content
+                                                : content?.content ||
+                                                content?.topic ||
+                                                content?.title ||
+                                                JSON.stringify(content)}
+                                        </Text>
                                     </View>
                                 ))}
                             </View>
@@ -283,71 +335,73 @@ export default function CourseViewPage({ route, navigation }) {
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>✨ Course Highlights</Text>
                         <View style={styles.highlightsGrid}>
-                            {data.highlights || [
-                                { icon: "school-outline", text: "Expert Training" },
-                                { icon: "ribbon-outline", text: "Certificate" },
-                                { icon: "people-outline", text: "Practical Sessions" },
-                                { icon: "briefcase-outline", text: "Industry Ready" },
-                            ].map((highlight, index) => (
+                            {getData.highlights?.map((highlight, index) => (
                                 <View key={index} style={styles.highlightCard}>
                                     <LinearGradient
                                         colors={['#EEF2FF', '#E0E7FF']}
                                         style={styles.highlightGradient}
                                     >
-                                        <Ionicons name={highlight.icon} size={28} color="#eab308" />
+                                        <Ionicons
+                                            name="checkmark-circle-outline"
+                                            size={28}
+                                            color="#eab308"
+                                        />
                                     </LinearGradient>
-                                    <Text style={styles.highlightText}>{highlight.text}</Text>
+
+                                    <Text style={styles.highlightText}>
+                                        {highlight}
+                                    </Text>
                                 </View>
                             ))}
                         </View>
                     </View>
 
                     {/* What You'll Learn */}
-                    <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>🎯 What You'll Learn</Text>
-                        {data.whatYouLearn || [
-                            "Drone operations and safety protocols",
-                            "Flight planning and navigation",
-                            "DGCA regulations and compliance",
-                            "Emergency procedures and handling",
-                            "Drone maintenance and troubleshooting",
-                        ].map((item, index) => (
-                            <View key={index} style={styles.learnItem}>
-                                <View style={styles.learnCheck}>
-                                    <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                                </View>
-                                <Text style={styles.learnText}>{item}</Text>
+                    {(getData.whatYouLearn || [
+                        "Drone operations and safety protocols",
+                        "Flight planning and navigation",
+                        "DGCA regulations and compliance",
+                        "Emergency procedures and handling",
+                        "Drone maintenance and troubleshooting",
+                    ]).map((item, index) => (
+                        <View key={index} style={styles.learnItem}>
+                            <View style={styles.learnCheck}>
+                                <Ionicons
+                                    name="checkmark-circle"
+                                    size={20}
+                                    color="#10B981"
+                                />
                             </View>
-                        ))}
-                    </View>
+
+                            <Text style={styles.learnText}>
+                                {typeof item === "string" ? item : JSON.stringify(item)}
+                            </Text>
+                        </View>
+                    ))}
 
                     {/* Need Help */}
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>🆘 Need Help?</Text>
-                        {data.help?.map((item) => (
-                            <TouchableOpacity
-                                key={item.id}
-                                style={styles.helpCard}
-                                activeOpacity={0.7}
-                            >
-                                <View style={styles.helpIcon}>
-                                    <Ionicons
-                                        name={
-                                            item.typeHelp === "Call Support"
-                                                ? "call-outline"
-                                                : "mail-outline"
-                                        }
-                                        size={24}
-                                        color="#eab308"
-                                    />
-                                </View>
-                                <View style={styles.helpInfo}>
-                                    <Text style={styles.helpTitle}>{item.typeHelp}</Text>
-                                    <Text style={styles.helpContact}>{item.contact}</Text>
-                                </View>
-                                <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
-                            </TouchableOpacity>
-                        ))}
+
+                        <View style={styles.helpCard}>
+                            <View style={styles.helpIcon}>
+                                <Ionicons
+                                    name="help-circle-outline"
+                                    size={24}
+                                    color="#eab308"
+                                />
+                            </View>
+
+                            <View style={styles.helpInfo}>
+                                <Text style={styles.helpTitle}>
+                                    Course Support
+                                </Text>
+
+                                <Text style={styles.helpContact}>
+                                    {getData.help}
+                                </Text>
+                            </View>
+                        </View>
                     </View>
 
                     <View style={{ height: 120 }} />
@@ -383,7 +437,7 @@ export default function CourseViewPage({ route, navigation }) {
                     style={styles.enrollButton}
                     onPress={() =>
                         navigation.navigate("Coursecheckout", {
-                            course: data,
+                            course: getData,
                         })
                     }
                     activeOpacity={0.7}

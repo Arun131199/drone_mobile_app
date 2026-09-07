@@ -185,7 +185,7 @@ export default function ProductCard({
 
                     {/* Product Image */}
                     <View style={[styles.imageContainer, { height: imageHeight }]}>
-                        <Image source={primaryImage} style={styles.image} resizeMode="cover" />
+                        <Image source={typeof primaryImage === "string" ? { uri: primaryImage } : primaryImage} style={styles.image} resizeMode="cover" />
                         <LinearGradient
                             colors={['transparent', 'rgba(0,0,0,0.3)']}
                             style={styles.imageOverlay}

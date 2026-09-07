@@ -76,10 +76,12 @@ export default function VerticalServiceCard({
 
             <View style={styles.contentRow}>
                 {/* Image Section */}
-                <View style={[styles.imageWrapper, { backgroundColor: bgColor + '20' }]}>
-                    <View style={[styles.imageCircle, { backgroundColor: bgColor }]}>
-                        <Image source={image} style={styles.image} resizeMode="contain" />
-                    </View>
+                <View style={[styles.imageCircle, { backgroundColor: bgColor }]}>
+                    <Image
+                        source={typeof image === "string" ? { uri: image } : image}
+                        style={styles.image}
+                        resizeMode="contain"
+                    />
                 </View>
 
                 {/* Content Section */}
@@ -107,7 +109,7 @@ export default function VerticalServiceCard({
 
                     {/* Price & Button */}
                     <View style={styles.bottomRow}>
-                        
+
                         <TouchableOpacity
                             style={[styles.button, { backgroundColor: buttonColor }]}
                             onPress={onPress}

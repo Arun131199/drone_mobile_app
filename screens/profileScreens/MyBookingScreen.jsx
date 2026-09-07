@@ -4,12 +4,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { useNavigation } from "@react-navigation/native";
 import CustomDropdown from "../../components/customInputs/CustomDropdown";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { getUserOrders } from "../../service/productApi";
+import { getMyServiceBookings } from "../../service/serviceEnrollmentApi";
 
 const { width } = Dimensions.get('window');
 
 export default function MyBookingsScreen() {
-    const bookings = useSelector((state) => state.booking.bookings);
+    const currentUser = useSelector((state) => state.auth.user);
+    const [bookings, setBookings] = useState([]);
+    const [loadingBookings, setLoadingBookings] = useState(true);
     const navigation = useNavigation();
     const [openFilter, setOpenFilter] = useState(false);
     const [service, setService] = useState(null);
@@ -20,10 +24,82 @@ export default function MyBookingsScreen() {
     const slideAnim = useRef(new Animated.Value(50)).current;
 
     const services = [
-        { label: "Pending", value: "pending" },
-        { label: "Delivered", value: "delivered" },
-        { label: "Cancelled", value: "cancelled" },
+        { label: "Pending", value: "Pending" },
+        { label: "Confirmed", value: "Confirmed" },
+        { label: "Completed", value: "Completed" },
+        { label: "Cancelled", value: "Cancelled" },
     ];
+
+    const mapOrderStatus = (status) => {
+        if (["DELIVERED"].includes(status)) return "Completed";
+        if (["CANCELLED", "RETURNED", "REFUNDED"].includes(status)) return "Cancelled";
+        if (["PENDING"].includes(status)) return "Pending";
+        return "Confirmed";
+    };
+
+    const mapServiceStatus = (status) => {
+        if (["COMPLETED"].includes(status)) return "Completed";
+        if (["REJECTED", "DROPPED"].includes(status)) return "Cancelled";
+        if (["PENDING", "UNDER_REVIEW", "PAYMENT_PENDING"].includes(status)) return "Pending";
+        return "Confirmed";
+    };
+
+    const loadAllBookings = useCallback(async () => {
+        if (!currentUser?.id) {
+            setLoadingBookings(false);
+            return;
+        }
+
+        setLoadingBookings(true);
+        try {
+            const [orders, serviceBookings] = await Promise.all([
+                getUserOrders(currentUser.id).catch(() => []),
+                currentUser.email ? getMyServiceBookings(currentUser.email).catch(() => []) : Promise.resolve([]),
+            ]);
+
+            const mappedOrders = orders.map((o) => ({
+                id: `product-${o.id}`,
+                type: "product",
+                status: mapOrderStatus(o.orderStatus),
+                serviceImage: o.items?.[0]?.productImage || null,
+                service: o.items?.map((i) => i.productName).join(", ") || "Product Order",
+                name: o.customerName,
+                mobile: o.customerMobile,
+                email: o.customerEmail,
+                date: o.orderedAt ? new Date(o.orderedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "-",
+                time: `₹${o.totalAmount}`,
+                sortDate: o.orderedAt,
+            }));
+
+            const mappedServices = serviceBookings.map((s) => ({
+                id: `service-${s.id}`,
+                type: "service",
+                status: mapServiceStatus(s.status),
+                serviceImage: null,
+                service: s.serviceName,
+                name: s.fullName,
+                mobile: s.mobileNumber,
+                email: s.email,
+                date: s.bookingDate,
+                time: s.slotTime,
+                sortDate: s.createdAt,
+            }));
+
+            const combined = [...mappedOrders, ...mappedServices].sort(
+                (a, b) => new Date(b.sortDate || 0) - new Date(a.sortDate || 0)
+            );
+
+            setBookings(combined);
+        } catch (error) {
+            console.log("Failed to load bookings", error);
+        } finally {
+            setLoadingBookings(false);
+        }
+    }, [currentUser?.id, currentUser?.email]);
+
+    useEffect(() => {
+        loadAllBookings();
+    }, [loadAllBookings]);
 
     const filteredBookings = bookings.filter((booking) => {
         if (!service) return true;
@@ -82,9 +158,6 @@ export default function MyBookingsScreen() {
     };
 
     const handleCloseFilter = () => {
-        // Reset filter when closing without applying
-        // Remove this line if you want to keep the filter selection
-        // setService(null);
         setOpenFilter(false);
     };
 
@@ -136,7 +209,7 @@ export default function MyBookingsScreen() {
         }
     };
 
-    if (bookings.length === 0) {
+    if (!loadingBookings && bookings.length === 0) {
         return (
             <SafeAreaView style={styles.container}>
                 <View style={styles.header}>
@@ -236,6 +309,10 @@ export default function MyBookingsScreen() {
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.scrollContent}
                 >
+                    {loadingBookings && (
+                        <Text style={{ textAlign: 'center', color: '#6B7280', marginVertical: 20 }}>Loading your orders...</Text>
+                    )}
+
                     {filteredBookings.length > 0 ? (
                         filteredBookings.map((item) => {
                             const statusConfig = getStatusConfig(item.status);
@@ -244,7 +321,7 @@ export default function MyBookingsScreen() {
                                     {/* Service Image */}
                                     {item.serviceImage && (
                                         <Image
-                                            source={item.serviceImage}
+                                            source={typeof item.serviceImage === "string" ? { uri: item.serviceImage } : item.serviceImage}
                                             style={styles.serviceImage}
                                             resizeMode="cover"
                                         />
@@ -259,8 +336,15 @@ export default function MyBookingsScreen() {
                                     </View>
 
                                     <View style={styles.cardContent}>
-                                        {/* Service Name */}
-                                        <Text style={styles.serviceName}>{item.service}</Text>
+                                        {/* Service Name + Type Badge */}
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+                                            <Text style={[styles.serviceName, { marginBottom: 0 }]}>{item.service}</Text>
+                                            <View style={{ backgroundColor: item.type === 'product' ? '#DBEAFE' : '#FEF3C7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
+                                                <Text style={{ fontSize: 10, fontWeight: '700', color: item.type === 'product' ? '#1D4ED8' : '#B45309' }}>
+                                                    {item.type === 'product' ? 'PRODUCT' : 'SERVICE'}
+                                                </Text>
+                                            </View>
+                                        </View>
 
                                         <View style={styles.infoRow}>
                                             <Ionicons name="person-outline" size={16} color="#6B7280" />
@@ -287,7 +371,7 @@ export default function MyBookingsScreen() {
                                             </View>
                                             <View style={styles.dateTimeDivider} />
                                             <View style={styles.dateTimeItem}>
-                                                <Ionicons name="time-outline" size={18} color="#eab308" />
+                                                <Ionicons name={item.type === 'product' ? 'cash-outline' : 'time-outline'} size={18} color="#eab308" />
                                                 <Text style={styles.dateTimeText}>{item.time}</Text>
                                             </View>
                                         </View>
@@ -296,19 +380,21 @@ export default function MyBookingsScreen() {
                             );
                         })
                     ) : (
-                        <View style={styles.noResultsContainer}>
-                            <Ionicons name="search-outline" size={64} color="#D1D5DB" />
-                            <Text style={styles.noResultsTitle}>No matching orders</Text>
-                            <Text style={styles.noResultsSubtitle}>
-                                Try adjusting your filter criteria
-                            </Text>
-                            <TouchableOpacity
-                                style={styles.clearFilterButtonLarge}
-                                onPress={handleResetFilter}
-                            >
-                                <Text style={styles.clearFilterButtonText}>Clear Filters</Text>
-                            </TouchableOpacity>
-                        </View>
+                        !loadingBookings && (
+                            <View style={styles.noResultsContainer}>
+                                <Ionicons name="search-outline" size={64} color="#D1D5DB" />
+                                <Text style={styles.noResultsTitle}>No matching orders</Text>
+                                <Text style={styles.noResultsSubtitle}>
+                                    Try adjusting your filter criteria
+                                </Text>
+                                <TouchableOpacity
+                                    style={styles.clearFilterButtonLarge}
+                                    onPress={handleResetFilter}
+                                >
+                                    <Text style={styles.clearFilterButtonText}>Clear Filters</Text>
+                                </TouchableOpacity>
+                            </View>
+                        )
                     )}
 
                     <View style={{ height: 20 }} />
@@ -647,7 +733,6 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         fontSize: 14,
     },
-    // Empty State Styles
     emptyState: {
         flex: 1,
         justifyContent: 'center',
@@ -696,7 +781,6 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         letterSpacing: 0.5,
     },
-    // Modal Styles
     modalOverlay: {
         flex: 1,
         backgroundColor: 'rgba(0,0,0,0.5)',

@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
@@ -48,8 +49,31 @@ const cartSlice = createSlice({
             state.totalQuantity = 0;
             state.totalAmount = 0;
         },
+        setCart: (state, action) => {
+            state.items = action.payload.items || [];
+            state.totalQuantity = action.payload.totalQuantity || 0;
+            state.totalAmount = action.payload.totalAmount || 0;
+        },
     },
 });
 
-export const { addToCart, removeFromCart, updateCartQuantity, clearCart } = cartSlice.actions;
+export const persistCart = async (cartState) => {
+    try {
+        await AsyncStorage.setItem("cartState", JSON.stringify(cartState));
+    } catch (error) {
+        console.log("Failed to persist cart state", error);
+    }
+};
+
+export const restoreCart = async () => {
+    try {
+        const storedCart = await AsyncStorage.getItem("cartState");
+        return storedCart ? JSON.parse(storedCart) : null;
+    } catch (error) {
+        console.log("Failed to restore cart state", error);
+        return null;
+    }
+};
+
+export const { addToCart, removeFromCart, updateCartQuantity, clearCart, setCart } = cartSlice.actions;
 export default cartSlice.reducer;

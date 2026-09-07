@@ -1,17 +1,61 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SearchBar from "../components/storeScreenComp/SearchBar";
 import CategorySidebar from "../components/storeScreenComp/CategorySidebar";
 import ProductGrid from "../components/storeScreenComp/ProductGrid";
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useDispatch } from "react-redux";
 import { addToCart } from "../redux/cartSlice";
+import { getAllProducts } from "../service/productApi";
+
+const mapProduct = (p) => {
+    const hasDiscount = p.discountPrice != null && p.discountPrice < p.price;
+    return {
+        id: p.id,
+        productId: p.productId,
+        name: p.productName,
+        price: hasDiscount ? p.discountPrice : p.price,
+        originalPrice: hasDiscount ? p.price : undefined,
+        discount: hasDiscount ? Math.round(((p.price - p.discountPrice) / p.price) * 100) : 0,
+        rating: p.averageRating || 0,
+        images: p.mainImage ? [p.mainImage, ...(p.images || [])] : (p.images || []),
+        category: p.category,
+        brand: p.brand,
+        inStock: p.inStock,
+        stock: p.stock,
+        description: p.description,
+        specifications: p.specifications || {},
+        raw: p,
+    };
+};
+
 
 
 export default function MenuScreen({ navigation }) {
-    const [selectedCategory, setSelectedCategory] = useState(1);
+    const [selectedCategory, setSelectedCategory] = useState("ALL");
     const [searchText, setSearchText] = useState("");
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
     const dispatch = useDispatch();
+
+    const loadProducts = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const data = await getAllProducts();
+            setProducts(data.map(mapProduct));
+        } catch (err) {
+            console.error("Failed to load products", err);
+            setError("Failed to load products. Pull to refresh or check your connection.");
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadProducts();
+    }, [loadProducts]);
 
     const handleAddToCart = (product) => {
         dispatch(addToCart(product));
@@ -19,34 +63,33 @@ export default function MenuScreen({ navigation }) {
 
     return (
         <SafeAreaView style={styles.container}>
-            <SearchBar
-                value={searchText}
-                onChangeText={setSearchText}
-            />
+            <SearchBar value={searchText} onChangeText={setSearchText} />
+            {error && (
+                <View style={styles.errorBanner}>
+                    <Text style={styles.errorText}>{error}</Text>
+                </View>
+            )}
             <View style={styles.content}>
                 <CategorySidebar
                     selectedCategory={selectedCategory}
                     onSelectCategory={setSelectedCategory}
                 />
                 <ProductGrid
+                    products={products}
+                    loading={loading}
                     selectedCategory={selectedCategory}
                     searchText={searchText}
                     onAddToCart={handleAddToCart}
                     onBuyNow={(product) => {
-                        if (product?.inStock === true) {
-                            navigation.navigate("StoreDetail", {
-                                product,
-                            })
+                        if (product?.inStock !== false) {
+                            navigation.navigate("StoreDetail", { product });
                         }
                     }}
                     onProductPress={(product) => {
-                        if (product?.inStock === true) {
-                            navigation.navigate("StoreDetail", {
-                                product,
-                            })
+                        if (product?.inStock !== false) {
+                            navigation.navigate("StoreDetail", { product });
                         }
-                    }
-                    }
+                    }}
                 />
             </View>
         </SafeAreaView>
@@ -58,9 +101,18 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: "#fff",
     },
-
     content: {
         flex: 1,
         flexDirection: "row",
+    },
+    errorBanner: {
+        backgroundColor: "#FEE2E2",
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+    },
+    errorText: {
+        color: "#DC2626",
+        fontSize: 13,
+        textAlign: "center",
     },
 });

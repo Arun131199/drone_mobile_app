@@ -17,11 +17,14 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { submitRpcEnrollment } from "../service/rpcApi";
+import Toast from "../components/Toast";
 
 export default function RpcBooking({ navigation }) {
     const [isLoading, setIsLoading] = useState(false);
     const [isAgreed, setIsAgreed] = useState(false);
     const fadeAnim = useRef(new Animated.Value(0)).current;
+    const [toast, setToast] = useState({ visible: false, message: "", type: "success" });
 
     const {
         control,
@@ -54,31 +57,43 @@ export default function RpcBooking({ navigation }) {
 
     const onSubmit = async (data) => {
         if (!isAgreed) {
-            Alert.alert(
-                "Terms & Conditions",
-                "Please agree to the terms and conditions before submitting."
-            );
+            setToast({ visible: true, message: "Please agree to the terms and conditions", type: "error" });
             return;
         }
 
         setIsLoading(true);
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        setIsLoading(false);
+        try {
+            const res = await submitRpcEnrollment({
+                username: data.name,
+                email: data.email,
+                mobile: data.mobile,
+                address: data.address,
+                city: data.city,
+                state: data.state,
+                postalCode: data.pincode,
+                age: data.age,
+                gender: data.gender,
+                country: "India",
+            });
 
-        Alert.alert(
-            "Booking Successful! 🎉",
-            "Your RPC booking has been submitted successfully. We will contact you shortly.",
-            [
-                {
-                    text: "OK",
-                    onPress: () => {
-                        reset();
-                        navigation.goBack();
-                    },
-                },
-            ]
-        );
+            setIsLoading(false);
+
+            console.log(res.data)
+
+            if (res?.success) {
+                setToast({ visible: true, message: "Booking submitted successfully! We'll contact you shortly.", type: "success" });
+                reset();
+                setTimeout(() => {
+                    navigation.goBack();
+                }, 1800);
+            } else {
+                setToast({ visible: true, message: res?.message || "Failed to submit booking. Please try again.", type: "error" });
+            }
+        } catch (error) {
+            setIsLoading(false);
+            console.log(error)
+            setToast({ visible: true, message: error?.response?.data?.message || "Failed to submit booking. Please try again.", type: "error" });
+        }
     };
 
     const validateMobile = (value) => {
@@ -465,6 +480,12 @@ export default function RpcBooking({ navigation }) {
                     </View>
                 </View>
             </KeyboardAvoidingView>
+            <Toast
+                visible={toast.visible}
+                message={toast.message}
+                type={toast.type}
+                onHide={() => setToast((prev) => ({ ...prev, visible: false }))}
+            />
         </SafeAreaView>
     );
 }

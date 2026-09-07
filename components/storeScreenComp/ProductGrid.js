@@ -1,27 +1,33 @@
 import React from "react";
-import { FlatList, StyleSheet, View, Text, Dimensions } from "react-native";
-import { products } from "../../utils/data/products.js";
+import { FlatList, StyleSheet, View, Text, ActivityIndicator } from "react-native";
 import StoreCard from "../cards/StoreCard.jsx";
-import { useNavigation } from "@react-navigation/native";
 
 export default function ProductGrid({
+  products = [],
+  loading = false,
   selectedCategory,
   searchText,
   onProductPress,
   onAddToCart,
   onBuyNow,
 }) {
-
   const filteredProducts = products.filter((item) => {
-    const matchCategory = item.categoryId === selectedCategory;
-    const search = searchText.toLowerCase();
+    const matchCategory = selectedCategory === "ALL" || item.category === selectedCategory;
+    const search = (searchText || "").toLowerCase();
     const matchSearch =
-  item.name.toLowerCase().includes(search) ||
-  item.brand.toLowerCase().includes(search);
+      !search ||
+      item.name.toLowerCase().includes(search) ||
+      (item.brand || "").toLowerCase().includes(search);
     return matchCategory && matchSearch;
   });
 
-  const navigation=useNavigation()
+  if (loading) {
+    return (
+      <View style={styles.emptyContainer}>
+        <ActivityIndicator size="large" color="#eab308" />
+      </View>
+    );
+  }
 
   if (filteredProducts.length === 0) {
     return (
@@ -41,7 +47,7 @@ export default function ProductGrid({
       showsVerticalScrollIndicator={false}
       renderItem={({ item, index }) => (
         <StoreCard
-          image={item.images.slice(0,1)[0]}
+          image={item.images?.[0]}
           name={item.name}
           price={item.price}
           ratings={item.rating}
@@ -58,8 +64,7 @@ export default function ProductGrid({
             onBuyNow?.(item);
           }}
           onPress={() => {
-            onProductPress?.(item)
-           
+            onProductPress?.(item);
           }}
         />
       )}
@@ -75,7 +80,7 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     paddingVertical: 12,
-    paddingBottom: 40, 
+    paddingBottom: 40,
   },
   emptyContainer: {
     flex: 1,

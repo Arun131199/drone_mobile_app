@@ -12,11 +12,15 @@ import {
     Platform,
     TextInput,
     Modal,
-    FlatList
+    FlatList,
+    Image
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from "@react-navigation/native";
+
+import { useSelector } from "react-redux";
+import { getUserOrders } from "../../service/productApi";
 
 const { width } = Dimensions.get('window');
 
@@ -32,273 +36,86 @@ export default function TrackOrdersScreen() {
     const cardScale = useRef(new Animated.Value(1)).current;
     const navigation = useNavigation()
 
-    // Sample product orders data
-    const productOrders = [
-        {
-            id: "RPC-2024-001",
-            product: "LiPo Battery 4S 1500mAh",
-            productImage: "battery",
-            category: "Battery",
-            orderDate: "Jan 15, 2024",
-            estimatedDelivery: "Jan 20, 2024",
-            status: "shipped",
-            statusText: "Shipped",
-            progress: 60,
-            price: "₹2,499",
-            quantity: 2,
-            trackingNumber: "TRK123456789IN",
-            courier: "BlueDart",
-            timeline: [
-                {
-                    status: "Order Placed",
-                    time: "10:30 AM, Jan 15",
-                    completed: true,
-                    icon: "cart",
-                    description: "Your order has been placed successfully"
-                },
-                {
-                    status: "Order Confirmed",
-                    time: "10:45 AM, Jan 15",
-                    completed: true,
-                    icon: "checkmark-circle",
-                    description: "Seller has confirmed your order"
-                },
-                {
-                    status: "Processing",
-                    time: "11:00 AM, Jan 15",
-                    completed: true,
-                    icon: "construct",
-                    description: "Your order is being processed"
-                },
-                {
-                    status: "Packed",
-                    time: "02:00 PM, Jan 15",
-                    completed: true,
-                    icon: "cube",
-                    description: "Your order has been packed"
-                },
-                {
-                    status: "Shipped",
-                    time: "06:00 PM, Jan 15",
-                    completed: true,
-                    icon: "airplane",
-                    description: "Your order has been shipped"
-                },
-                {
-                    status: "Out for Delivery",
-                    time: "Expected Jan 20",
-                    completed: false,
-                    icon: "bicycle",
-                    description: "Your order will be delivered soon"
-                },
-                {
-                    status: "Delivered",
-                    time: "Pending",
-                    completed: false,
-                    icon: "home",
-                    description: "Order delivered successfully"
-                }
-            ]
-        },
-        {
-            id: "RPC-2024-002",
-            product: "30A BLHeli ESC",
-            productImage: "esc",
-            category: "ESC",
-            orderDate: "Jan 18, 2024",
-            estimatedDelivery: "Jan 23, 2024",
-            status: "processing",
-            statusText: "Processing",
-            progress: 40,
-            price: "₹1,899",
-            quantity: 4,
-            trackingNumber: "TRK987654321IN",
-            courier: "DTDC",
-            timeline: [
-                {
-                    status: "Order Placed",
-                    time: "09:00 AM, Jan 18",
-                    completed: true,
-                    icon: "cart",
-                    description: "Your order has been placed successfully"
-                },
-                {
-                    status: "Order Confirmed",
-                    time: "09:15 AM, Jan 18",
-                    completed: true,
-                    icon: "checkmark-circle",
-                    description: "Seller has confirmed your order"
-                },
-                {
-                    status: "Processing",
-                    time: "10:00 AM, Jan 18",
-                    completed: true,
-                    icon: "construct",
-                    description: "Your order is being processed"
-                },
-                {
-                    status: "Packed",
-                    time: "Pending",
-                    completed: false,
-                    icon: "cube",
-                    description: "Your order will be packed"
-                },
-                {
-                    status: "Shipped",
-                    time: "Pending",
-                    completed: false,
-                    icon: "airplane",
-                    description: "Your order will be shipped"
-                },
-                {
-                    status: "Out for Delivery",
-                    time: "Pending",
-                    completed: false,
-                    icon: "bicycle",
-                    description: "Your order will be out for delivery"
-                },
-                {
-                    status: "Delivered",
-                    time: "Pending",
-                    completed: false,
-                    icon: "home",
-                    description: "Order delivered successfully"
-                }
-            ]
-        },
-        {
-            id: "RPC-2024-003",
-            product: "5x4.5 Propellers (CW/CCW)",
-            productImage: "propeller",
-            category: "Propellers",
-            orderDate: "Jan 10, 2024",
-            estimatedDelivery: "Jan 15, 2024",
-            status: "delivered",
-            statusText: "Delivered",
-            progress: 100,
-            price: "₹599",
-            quantity: 10,
-            trackingNumber: "TRK456789123IN",
-            courier: "India Post",
-            timeline: [
-                {
-                    status: "Order Placed",
-                    time: "11:00 AM, Jan 10",
-                    completed: true,
-                    icon: "cart",
-                    description: "Your order has been placed successfully"
-                },
-                {
-                    status: "Order Confirmed",
-                    time: "11:15 AM, Jan 10",
-                    completed: true,
-                    icon: "checkmark-circle",
-                    description: "Seller has confirmed your order"
-                },
-                {
-                    status: "Processing",
-                    time: "12:00 PM, Jan 10",
-                    completed: true,
-                    icon: "construct",
-                    description: "Your order is being processed"
-                },
-                {
-                    status: "Packed",
-                    time: "02:00 PM, Jan 10",
-                    completed: true,
-                    icon: "cube",
-                    description: "Your order has been packed"
-                },
-                {
-                    status: "Shipped",
-                    time: "04:00 PM, Jan 10",
-                    completed: true,
-                    icon: "airplane",
-                    description: "Your order has been shipped"
-                },
-                {
-                    status: "Out for Delivery",
-                    time: "09:00 AM, Jan 15",
-                    completed: true,
-                    icon: "bicycle",
-                    description: "Your order is out for delivery"
-                },
-                {
-                    status: "Delivered",
-                    time: "11:30 AM, Jan 15",
-                    completed: true,
-                    icon: "home",
-                    description: "Order delivered successfully"
-                }
-            ]
-        },
-        {
-            id: "RPC-2024-004",
-            product: "FrSky Taranis X9D+",
-            productImage: "transmitter",
-            category: "Transmitter",
-            orderDate: "Jan 20, 2024",
-            estimatedDelivery: "Jan 25, 2024",
-            status: "confirmed",
-            statusText: "Confirmed",
-            progress: 20,
-            price: "₹24,999",
-            quantity: 1,
-            trackingNumber: "Pending",
-            courier: "To be assigned",
-            timeline: [
-                {
-                    status: "Order Placed",
-                    time: "03:00 PM, Jan 20",
-                    completed: true,
-                    icon: "cart",
-                    description: "Your order has been placed successfully"
-                },
-                {
-                    status: "Order Confirmed",
-                    time: "03:15 PM, Jan 20",
-                    completed: true,
-                    icon: "checkmark-circle",
-                    description: "Seller has confirmed your order"
-                },
-                {
-                    status: "Processing",
-                    time: "Pending",
-                    completed: false,
-                    icon: "construct",
-                    description: "Your order will be processed"
-                },
-                {
-                    status: "Packed",
-                    time: "Pending",
-                    completed: false,
-                    icon: "cube",
-                    description: "Your order will be packed"
-                },
-                {
-                    status: "Shipped",
-                    time: "Pending",
-                    completed: false,
-                    icon: "airplane",
-                    description: "Your order will be shipped"
-                },
-                {
-                    status: "Out for Delivery",
-                    time: "Pending",
-                    completed: false,
-                    icon: "bicycle",
-                    description: "Your order will be out for delivery"
-                },
-                {
-                    status: "Delivered",
-                    time: "Pending",
-                    completed: false,
-                    icon: "home",
-                    description: "Order delivered successfully"
-                }
-            ]
-        }
+    const currentUser = useSelector((state) => state.auth.user);
+    const [productOrders, setProductOrders] = useState([]);
+    const [ordersLoading, setOrdersLoading] = useState(true);
+
+    const TRACKING_STEPS = [
+        { key: "ORDER_PLACED", status: "Order Placed", icon: "cart" },
+        { key: "PAYMENT_CONFIRMED", status: "Order Confirmed", icon: "checkmark-circle" },
+        { key: "PROCESSING", status: "Processing", icon: "construct" },
+        { key: "SHIPPED", status: "Shipped", icon: "airplane" },
+        { key: "OUT_FOR_DELIVERY", status: "Out for Delivery", icon: "bicycle" },
+        { key: "DELIVERED", status: "Delivered", icon: "home" },
     ];
+
+    const statusToProgress = {
+        PENDING: 10, CONFIRMED: 20, PROCESSING: 40, SHIPPED: 60,
+        OUT_FOR_DELIVERY: 80, DELIVERED: 100, CANCELLED: 0, RETURNED: 0, REFUNDED: 0,
+    };
+
+    const statusToStatusKey = {
+        DELIVERED: "delivered", SHIPPED: "shipped", PROCESSING: "processing",
+        CONFIRMED: "confirmed", PENDING: "confirmed", OUT_FOR_DELIVERY: "shipped",
+        CANCELLED: "processing", RETURNED: "processing", REFUNDED: "processing",
+    };
+
+    const mapOrderToUI = (order) => {
+        const itemNames = order.items?.map((i) => i.productName).join(", ") || "Order";
+        const totalQty = order.items?.reduce((sum, i) => sum + i.quantity, 0) || 0;
+        const productImage = order.items?.[0]?.productImage || null;
+
+        const trackingByStatus = {};
+        (order.tracking || []).forEach((t) => { trackingByStatus[t.status] = t; });
+
+        const timeline = TRACKING_STEPS.map((step) => {
+            const entry = trackingByStatus[step.key];
+            return {
+                status: step.status,
+                time: entry ? new Date(entry.updatedAt).toLocaleString() : "Pending",
+                completed: !!entry,
+                icon: step.icon,
+                description: entry?.description || `Your order will be ${step.status.toLowerCase()}`,
+            };
+        });
+
+        return {
+            id: order.orderId,
+            product: itemNames,
+            productImage,
+            category: "Order",
+            orderDate: new Date(order.orderedAt).toLocaleDateString(),
+            estimatedDelivery: "-",
+            status: statusToStatusKey[order.orderStatus] || "confirmed",
+            statusText: order.orderStatus.replace(/_/g, " "),
+            progress: statusToProgress[order.orderStatus] ?? 0,
+            price: `₹${order.totalAmount}`,
+            quantity: totalQty,
+            trackingNumber: order.paymentReference || order.orderId,
+            courier: "Vayuratha Logistics",
+            timeline,
+        };
+    };
+
+    useEffect(() => {
+        const loadOrders = async () => {
+            if (!currentUser?.id) {
+                setOrdersLoading(false);
+                return;
+            }
+            setOrdersLoading(true);
+            try {
+                const orders = await getUserOrders(currentUser.id);
+                setProductOrders(orders.map(mapOrderToUI));
+            } catch (error) {
+                console.log("Failed to load orders", error);
+            } finally {
+                setOrdersLoading(false);
+            }
+        };
+
+        loadOrders();
+    }, [currentUser?.id]);
 
     useEffect(() => {
         Animated.parallel([
@@ -342,7 +159,6 @@ export default function TrackOrdersScreen() {
 
         setIsTracking(true);
 
-        // Simulate API call
         setTimeout(() => {
             const foundOrder = productOrders.find(
                 order => order.id.toLowerCase() === orderId.toLowerCase()
@@ -353,7 +169,7 @@ export default function TrackOrdersScreen() {
             if (!foundOrder) {
                 alert("No order found with this ID. Please check and try again.");
             }
-        }, 1500);
+        }, 500);
     };
 
     const getStatusColor = (status) => {
@@ -495,11 +311,19 @@ export default function TrackOrdersScreen() {
                     <View style={styles.orderHeader}>
                         <View style={styles.productInfo}>
                             <View style={[styles.productIconContainer, { backgroundColor: getStatusColor(order.status) + '20' }]}>
-                                <Ionicons
-                                    name={getProductIcon(order.category)}
-                                    size={32}
-                                    color={getStatusColor(order.status)}
-                                />
+                                {order.productImage ? (
+                                    <Image
+                                        source={{ uri: order.productImage }}
+                                        style={styles.productDetailImage}
+                                        resizeMode="cover"
+                                    />
+                                ) : (
+                                    <Ionicons
+                                        name={getProductIcon(order.category)}
+                                        size={32}
+                                        color={getStatusColor(order.status)}
+                                    />
+                                )}
                             </View>
                             <View style={styles.productDetails}>
                                 <Text style={styles.productName}>{order.product}</Text>
@@ -629,6 +453,12 @@ export default function TrackOrdersScreen() {
                 <Ionicons name="list" size={24} color="#eab308" />
                 <Text style={styles.sectionTitle}>Your Product Orders</Text>
             </View>
+            {ordersLoading && (
+                <Text style={{ textAlign: 'center', color: '#6B7280', marginVertical: 20 }}>Loading your orders...</Text>
+            )}
+            {!ordersLoading && productOrders.length === 0 && (
+                <Text style={{ textAlign: 'center', color: '#6B7280', marginVertical: 20 }}>No orders yet</Text>
+            )}
 
             <FlatList
                 data={productOrders}
@@ -643,11 +473,19 @@ export default function TrackOrdersScreen() {
                         <View style={styles.productCardHeader}>
                             <View style={styles.productCardInfo}>
                                 <View style={[styles.productCardIcon, { backgroundColor: getStatusColor(item.status) + '20' }]}>
-                                    <Ionicons
-                                        name={getProductIcon(item.category)}
-                                        size={28}
-                                        color={getStatusColor(item.status)}
-                                    />
+                                    {item.productImage ? (
+                                        <Image
+                                            source={{ uri: item.productImage }}
+                                            style={styles.productCardImage}
+                                            resizeMode="cover"
+                                        />
+                                    ) : (
+                                        <Ionicons
+                                            name={getProductIcon(item.category)}
+                                            size={28}
+                                            color={getStatusColor(item.status)}
+                                        />
+                                    )}
                                 </View>
                                 <View style={styles.productCardDetails}>
                                     <Text style={styles.productCardName} numberOfLines={2}>
@@ -776,6 +614,16 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.3,
         shadowRadius: 20,
         elevation: 10,
+    },
+    productCardImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 12,
+    },
+    productDetailImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 16,
     },
     headerContent: {
         flexDirection: 'row',

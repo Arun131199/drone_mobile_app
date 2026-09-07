@@ -9,13 +9,14 @@ import {
     View,
     Animated,
     Dimensions,
-    Image
+    Image,
+    ActivityIndicator
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef, useEffect } from "react";
 import ServiceCard from "../components/cards/ServiceCard";
-import { services } from "../utils/services";
-import { productData } from "../utils/courseData";
+import { getAllCourses } from "../service/courseApi";
+import { mapCourseToUI } from "../utils/courseMapper";
 import ProductCard from "../components/cards/ProductCard";
 import NewArrivalsBanner from "../components/banner/NewArrivalsBanner";
 import { newArrivalsData } from "../utils/newArrivalsData";
@@ -26,15 +27,44 @@ import CourseCard from "../components/cards/CourseCard";
 import { toggleWishlistItem } from "../redux/wishlistSlice";
 
 const { width } = Dimensions.get('window');
+import { getAllServices } from "../service/serviceApi";
+import { mapServiceToUI } from "../utils/serviceMapper";
+import { getAllProducts } from "../service/productApi";
+
+const mapProduct = (p) => {
+    const hasDiscount = p.discountPrice != null && p.discountPrice < p.price;
+    return {
+        id: p.id,
+        productId: p.productId,
+        productName: p.productName,
+        price: hasDiscount ? p.discountPrice : p.price,
+        originalPrice: hasDiscount ? p.price : undefined,
+        discount: hasDiscount ? Math.round(((p.price - p.discountPrice) / p.price) * 100) : 0,
+        rating: p.averageRating || 0,
+        images: p.mainImage ? [p.mainImage, ...(p.images || [])] : (p.images || []),
+        primaryImage: p.mainImage,
+        category: p.category,
+        brand: p.brand,
+        inStock: p.inStock,
+        stock: p.stock,
+        description: p.description,
+        specifications: p.specifications || {},
+        raw: p,
+    };
+};
 
 export default function HomeScreen() {
     const [search, setSearch] = useState("");
     const [_showCategories, setShowCategories] = useState(false);
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(30)).current;
-    const [getServiceData, _setServiceData] = useState(productData)
+    const [getServiceData, setServiceData] = useState([])
+    const [productsLoading, setProductsLoading] = useState(true);
     const navigation = useNavigation()
-    const [getCourseData, _setCourseData] = useState(courseData)
+    const [getCourseData, setCourseData] = useState([])
+    const [coursesLoading, setCoursesLoading] = useState(true);
+    const [services, setServices] = useState([]);
+    const [servicesLoading, setServicesLoading] = useState(true);
 
 
     const user = useSelector(
@@ -42,9 +72,6 @@ export default function HomeScreen() {
     )
 
     const dispatch = useDispatch()
-
-    console.log("This is from State", user)
-
     useEffect(() => {
         Animated.parallel([
             Animated.timing(fadeAnim, {
@@ -61,7 +88,50 @@ export default function HomeScreen() {
         ]).start();
     }, []);
 
-    // Categories data
+    useEffect(() => {
+        const loadServices = async () => {
+            setServicesLoading(true);
+            try {
+                const data = await getAllServices();
+                setServices(data.map(mapServiceToUI));
+            } catch (error) {
+                console.log("Failed to load services", error);
+            } finally {
+                setServicesLoading(false);
+            }
+        };
+        loadServices();
+    }, []);
+
+    useEffect(() => {
+        const loadProducts = async () => {
+            setProductsLoading(true);
+            try {
+                const data = await getAllProducts();
+                setServiceData(data.map(mapProduct));
+            } catch (error) {
+                console.log("Failed to load products", error);
+            } finally {
+                setProductsLoading(false);
+            }
+        };
+        loadProducts();
+    }, []);
+
+    useEffect(() => {
+        const loadCourses = async () => {
+            setCoursesLoading(true);
+            try {
+                const data = await getAllCourses(user?.id);
+                setCourseData(data.map(mapCourseToUI));
+            } catch (error) {
+                console.log("Failed to load courses", error);
+            } finally {
+                setCoursesLoading(false);
+            }
+        };
+        loadCourses();
+    }, [user?.id]);
 
 
     return (
@@ -202,6 +272,11 @@ export default function HomeScreen() {
                         </TouchableOpacity>
                     </View>
 
+                    {servicesLoading && (
+                        <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                            <ActivityIndicator size="small" color="#eab308" />
+                        </View>
+                    )}
                     <FlatList
                         horizontal
                         data={services}
@@ -247,9 +322,14 @@ export default function HomeScreen() {
 
                     {/* Products List */}
                     <View style={styles.listWrapper}>
+                        {productsLoading && (
+                            <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                                <ActivityIndicator size="small" color="#eab308" />
+                            </View>
+                        )}
                         <FlatList
                             horizontal
-                            data={getServiceData} // Make sure this is your data variable
+                            data={getServiceData}
                             showsHorizontalScrollIndicator={false}
                             keyExtractor={(item) => item.id.toString()}
                             renderItem={({ item }) => (
@@ -262,9 +342,9 @@ export default function HomeScreen() {
                                     description={item.description}
                                     keyFeature={item.keyFeature}
                                     slug={item.slug}
-                                    featured={item.id === 1}
+                                    featured={false}
                                     compact
-                                    onPress={() => console.log('Product pressed:', item.productName)}
+                                    onPress={() => navigation.navigate("StoreDetail", { product: item })}
                                     item={item}
                                 />
                             )}
@@ -300,7 +380,7 @@ export default function HomeScreen() {
                                 <CourseCard
                                     item={item}
                                     courseName={item?.courseName}
-                                    cardImage={item?.cardImg}
+                                    cardImage={item?.cardImage}
                                     primaryTitle={item?.primaryTitile}
                                     onWishList={(selectedItem) => {
                                         if (selectedItem) {

@@ -8,6 +8,7 @@ import CardScreen from "../screens/CardScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 import MenuScreen from "../screens/MenuScreen";
 import ServiceScreen from "../screens/ServiceScreen";
+import { useSelector } from "react-redux";
 
 const Tab = createBottomTabNavigator();
 
@@ -111,6 +112,7 @@ const TabIcon = ({ focused, color, size, iconName, badgeCount }) => {
 };
 
 export default function TabNavigator() {
+  const cartCount = useSelector((state) => state.cart.totalQuantity);
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -134,7 +136,7 @@ export default function TabNavigator() {
               break;
             case "Cart":
               iconName = focused ? "cart" : "cart-outline";
-              badgeCount = 3;
+              badgeCount = cartCount;
               break;
             case "Store":
               iconName = focused ? "bag" : "bag-outline";

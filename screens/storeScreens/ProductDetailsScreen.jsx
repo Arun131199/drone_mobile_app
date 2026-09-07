@@ -1,27 +1,37 @@
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, FlatList, Dimensions, StatusBar, Animated } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, FlatList, Dimensions, StatusBar, Animated, TextInput, ActivityIndicator, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { reviews } from "../../utils/data/reviews";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../../redux/cartSlice";
+import { getProductReviews, addProductReview } from "../../service/productApi";
+import * as ImagePicker from "expo-image-picker";
 
 const { width, height } = Dimensions.get("window");
 
 export default function ProductDetailsScreen({ route }) {
     const { product } = route.params;
-    const productReviews = reviews.filter((review) => review.productId === product.id);
+
     const [activeImage, setActiveImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
     const [isFavorite, setIsFavorite] = useState(false);
     const [selectedVariant, setSelectedVariant] = useState(null);
     const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+    const [productReviews, setProductReviews] = useState([]);
+    const [reviewsLoading, setReviewsLoading] = useState(true);
+    const [myReviewImage, setMyReviewImage] = useState(null);
+    const [myRating, setMyRating] = useState(0);
+    const [myReviewText, setMyReviewText] = useState("");
+    const [submittingReview, setSubmittingReview] = useState(false);
 
     const navigation = useNavigation();
     const dispatch = useDispatch();
     const scrollY = useRef(new Animated.Value(0)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
+
+    const currentUser = useSelector((state) => state.auth.user);
+    const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
 
     useEffect(() => {
         Animated.timing(fadeAnim, {
@@ -30,6 +40,18 @@ export default function ProductDetailsScreen({ route }) {
             useNativeDriver: true,
         }).start();
     }, []);
+
+    const loadReviews = () => {
+        setReviewsLoading(true);
+        getProductReviews(product.id)
+            .then((data) => setProductReviews(data))
+            .catch((err) => console.error("Failed to load reviews", err))
+            .finally(() => setReviewsLoading(false));
+    };
+
+    useEffect(() => {
+        loadReviews();
+    }, [product.id]);
 
     const totalPrice = quantity * product.price;
 
@@ -65,16 +87,6 @@ export default function ProductDetailsScreen({ route }) {
         );
     };
 
-    const renderSpecificationItem = ({ item }) => {
-        const [key, value] = Object.entries(item)[0];
-        return (
-            <View style={styles.specItem}>
-                <Text style={styles.specKey}>{key}</Text>
-                <Text style={styles.specValue}>{value}</Text>
-            </View>
-        );
-    };
-
     const renderFeatureItem = ({ item }) => (
         <View style={styles.featureCard}>
             <Image
@@ -95,7 +107,7 @@ export default function ProductDetailsScreen({ route }) {
                 <View style={styles.reviewUser}>
                     <View style={styles.avatar}>
                         <Text style={styles.avatarText}>
-                            {item.userName.charAt(0).toUpperCase()}
+                            {item.userName?.charAt(0).toUpperCase()}
                         </Text>
                     </View>
                     <View>
@@ -105,9 +117,14 @@ export default function ProductDetailsScreen({ route }) {
                         </View>
                     </View>
                 </View>
-                <Text style={styles.reviewDate}>{item.date || '2 days ago'}</Text>
+                <Text style={styles.reviewDate}>
+                    {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}
+                </Text>
             </View>
-            <Text style={styles.reviewComment}>{item.comment}</Text>
+            <Text style={styles.reviewComment}>{item.review}</Text>
+            {item.imageUrl && (
+                <Image source={{ uri: item.imageUrl }} style={styles.reviewCardImage} />
+            )}
         </View>
     );
 
@@ -119,10 +136,6 @@ export default function ProductDetailsScreen({ route }) {
         />
     );
 
-    const isLoggedIn = useSelector(
-        (state) => state.auth.isLoggedIn
-    )
-
     const handleAddToCart = () => {
         dispatch(addToCart({
             id: product.id,
@@ -131,7 +144,6 @@ export default function ProductDetailsScreen({ route }) {
             images: product.images || [],
             quantity,
         }));
-        
     };
 
     const handleBuyNow = () => {
@@ -154,7 +166,68 @@ export default function ProductDetailsScreen({ route }) {
         if (quantity > 1) setQuantity(quantity - 1);
     };
 
+    const pickReviewImage = async () => {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+            Alert.alert("Permission Denied", "Please allow access to your photo library");
+            return;
+        }
 
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.7,
+        });
+
+        if (!result.canceled) {
+            setMyReviewImage(result.assets[0].uri);
+        }
+    };
+
+    const handleSubmitReview = async () => {
+        if (!isLoggedIn) {
+            Alert.alert("Login Required", "Please login to write a review", [
+                { text: "Cancel", style: "cancel" },
+                { text: "Login", onPress: () => navigation.navigate("Login") }
+            ]);
+            return;
+        }
+
+        if (myRating === 0) {
+            Alert.alert("Error", "Please select a rating");
+            return;
+        }
+
+        setSubmittingReview(true);
+        try {
+            const res = await addProductReview(
+                product.id,
+                {
+                    userId: currentUser.id,
+                    userName: currentUser.name,
+                    userEmail: currentUser.email,
+                    rating: myRating,
+                    review: myReviewText,
+                },
+                myReviewImage
+            );
+
+            if (res?.success) {
+                setMyRating(0);
+                setMyReviewText("");
+                setMyReviewImage(null);
+                loadReviews();
+                Alert.alert("Success", "Review submitted successfully!");
+            } else {
+                Alert.alert("Error", res?.message || "Failed to submit review");
+            }
+        } catch (error) {
+            Alert.alert("Error", error?.response?.data?.message || "Failed to submit review. Please try again.");
+        } finally {
+            setSubmittingReview(false);
+        }
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -212,7 +285,6 @@ export default function ProductDetailsScreen({ route }) {
                         renderItem={renderImageItem}
                     />
 
-                    {/* Image Indicators */}
                     {product.images.length > 1 && (
                         <View style={styles.dotContainer}>
                             {product.images.map((_, index) => (
@@ -227,7 +299,6 @@ export default function ProductDetailsScreen({ route }) {
                         </View>
                     )}
 
-                    {/* Discount Badge */}
                     {discount > 0 && (
                         <View style={styles.discountBadge}>
                             <Text style={styles.discountText}>{discount}% OFF</Text>
@@ -239,8 +310,7 @@ export default function ProductDetailsScreen({ route }) {
                 <Animated.View style={[styles.productInfo, { opacity: fadeAnim }]}>
                     <Text style={styles.productName}>{product.name}</Text>
 
-                    {/* Rating Section */}
-                    {product.rating && (
+                    {product.rating > 0 && (
                         <TouchableOpacity style={styles.ratingSection}>
                             <View style={styles.ratingContainer}>
                                 {renderRatingStars(product.rating)}
@@ -251,7 +321,6 @@ export default function ProductDetailsScreen({ route }) {
                         </TouchableOpacity>
                     )}
 
-                    {/* Price Section */}
                     <View style={styles.priceSection}>
                         <View style={styles.priceRow}>
                             <Text style={styles.price}>{formatPrice(product.price)}</Text>
@@ -268,10 +337,8 @@ export default function ProductDetailsScreen({ route }) {
                         </View>
                     </View>
 
-                    {/* Tax Info */}
                     <Text style={styles.taxInfo}>Inclusive of all taxes</Text>
 
-                    {/* Stock Status */}
                     <View style={styles.stockStatus}>
                         <View style={styles.stockDot} />
                         <Text style={styles.stockText}>
@@ -279,7 +346,6 @@ export default function ProductDetailsScreen({ route }) {
                         </Text>
                     </View>
 
-                    {/* Description */}
                     <View style={styles.descriptionSection}>
                         <Text style={styles.sectionTitle}>Description</Text>
                         <Text
@@ -323,7 +389,6 @@ export default function ProductDetailsScreen({ route }) {
                         </View>
                     </View>
 
-                    {/* Specifications */}
                     {product.specifications && Object.keys(product.specifications).length > 0 && (
                         <View style={styles.specificationsSection}>
                             <Text style={styles.sectionTitle}>Specifications</Text>
@@ -338,7 +403,6 @@ export default function ProductDetailsScreen({ route }) {
                         </View>
                     )}
 
-                    {/* Features */}
                     {product.features && product.features.length > 0 && (
                         <View style={styles.featuresSection}>
                             <Text style={styles.sectionTitle}>Features</Text>
@@ -359,7 +423,63 @@ export default function ProductDetailsScreen({ route }) {
                             <Text style={styles.sectionTitle}>Customer Reviews</Text>
                         </View>
 
-                        {productReviews.length > 0 ? (
+                        {/* Write a Review */}
+                        <View style={styles.writeReviewCard}>
+                            <Text style={styles.writeReviewTitle}>Write a Review</Text>
+                            <View style={styles.starSelector}>
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                    <TouchableOpacity key={star} onPress={() => setMyRating(star)}>
+                                        <Ionicons
+                                            name={star <= myRating ? "star" : "star-outline"}
+                                            size={28}
+                                            color="#F59E0B"
+                                            style={{ marginRight: 4 }}
+                                        />
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                            <TextInput
+                                style={styles.reviewInput}
+                                placeholder="Share your experience with this product..."
+                                placeholderTextColor="#9CA3AF"
+                                value={myReviewText}
+                                onChangeText={setMyReviewText}
+                                multiline
+                                numberOfLines={3}
+                            />
+
+                            {myReviewImage ? (
+                                <View style={styles.reviewImagePreviewWrap}>
+                                    <Image source={{ uri: myReviewImage }} style={styles.reviewImagePreview} />
+                                    <TouchableOpacity
+                                        style={styles.removeReviewImageBtn}
+                                        onPress={() => setMyReviewImage(null)}
+                                    >
+                                        <Ionicons name="close-circle" size={22} color="#EF4444" />
+                                    </TouchableOpacity>
+                                </View>
+                            ) : (
+                                <TouchableOpacity style={styles.addReviewImageBtn} onPress={pickReviewImage}>
+                                    <Ionicons name="camera-outline" size={18} color="#6B7280" />
+                                    <Text style={styles.addReviewImageText}>Add Photo (optional)</Text>
+                                </TouchableOpacity>
+                            )}
+
+                            <TouchableOpacity
+                                style={[styles.submitReviewButton, submittingReview && { opacity: 0.6 }]}
+                                onPress={handleSubmitReview}
+                                disabled={submittingReview}
+                                activeOpacity={0.7}
+                            >
+                                <Text style={styles.submitReviewText}>
+                                    {submittingReview ? "Submitting..." : "Submit Review"}
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {reviewsLoading ? (
+                            <ActivityIndicator size="small" color="#eab308" style={{ marginVertical: 20 }} />
+                        ) : productReviews.length > 0 ? (
                             <FlatList
                                 data={productReviews.slice(0, 3)}
                                 keyExtractor={(item) => item.id.toString()}
@@ -376,7 +496,6 @@ export default function ProductDetailsScreen({ route }) {
                         )}
                     </View>
 
-                    {/* Spacer for bottom buttons */}
                     <View style={{ height: 100 }} />
                 </Animated.View>
             </ScrollView>
@@ -840,5 +959,80 @@ const styles = StyleSheet.create({
         fontSize: 15,
         color: '#FFFFFF',
         fontWeight: '600',
+    },
+    writeReviewCard: {
+        backgroundColor: '#F8F9FE',
+        padding: 16,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: '#F0F0F5',
+        marginBottom: 16,
+    },
+    writeReviewTitle: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#1F2937',
+        marginBottom: 10,
+    },
+    starSelector: {
+        flexDirection: 'row',
+        marginBottom: 12,
+    },
+    reviewInput: {
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        borderRadius: 8,
+        padding: 12,
+        fontSize: 14,
+        color: '#1F2937',
+        backgroundColor: '#FFFFFF',
+        textAlignVertical: 'top',
+        minHeight: 80,
+        marginBottom: 12,
+    },
+    submitReviewButton: {
+        backgroundColor: '#eab308',
+        paddingVertical: 12,
+        borderRadius: 8,
+        alignItems: 'center',
+    },
+    submitReviewText: {
+        color: '#FFFFFF',
+        fontSize: 14,
+        fontWeight: '600',
+    },
+    addReviewImageBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+        borderRadius: 8,
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        marginBottom: 12,
+        alignSelf: 'flex-start',
+    },
+    addReviewImageText: {
+        fontSize: 13,
+        color: '#6B7280',
+        fontWeight: '500',
+    },
+    reviewImagePreviewWrap: {
+        marginBottom: 12,
+        position: 'relative',
+        width: 80,
+    },
+    reviewImagePreview: {
+        width: 80,
+        height: 80,
+        borderRadius: 8,
+    },
+    removeReviewImageBtn: {
+        position: 'absolute',
+        top: -8,
+        right: -8,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 11,
     },
 });

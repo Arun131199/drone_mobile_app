@@ -17,6 +17,8 @@ import { useState } from "react";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 import { loginSuccess } from "../../redux/authSlice";
+import { loginUser } from "../../service/authApi";
+import { persistAuth } from "../../redux/authSlice";
 
 export default function LoginScreen() {
     const [isLoading, setIsLoading] = useState(false);
@@ -118,20 +120,14 @@ export default function LoginScreen() {
         setIsLoading(true);
 
         try {
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            const res = await loginUser(data.email, data.password);
+            console.log("Login response:", res);
 
-            if (!currentUser) {
-                Alert.alert("Error", "No user found. Please register first.");
-                return;
-            }
+            if (res?.success) {
+                const userData = res.data;
+                dispatch(loginSuccess(userData));
+                await persistAuth({ user: userData, isLoggedIn: true });
 
-            const isValidUser =
-                currentUser.email === data.email &&
-                currentUser.password === data.password;
-
-            if (isValidUser) {
-                dispatch(loginSuccess(currentUser));
-                Alert.alert("Success", "Login successful!");
                 reset();
 
                 if (returnTo === "ServiceBooking") {
@@ -140,15 +136,16 @@ export default function LoginScreen() {
                     navigation.replace("MainTabs");
                 }
             } else {
-                Alert.alert("Error", "Invalid email or password");
+                Alert.alert("Error", res?.message || "Invalid email or password");
             }
-            
         } catch (error) {
-            Alert.alert("Error", "Login failed. Please try again.");
+            console.error("Login error:", error);
+            Alert.alert("Error", error?.response?.data?.message || "Login failed. Please try again.");
         } finally {
             setIsLoading(false);
         }
     };
+
     const handleGoogleLogin = async () => {
         setIsGoogleLoading(true);
         try {

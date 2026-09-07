@@ -8,12 +8,17 @@ import {
     Image,
     TextInput,
     FlatList,
-    Dimensions
+    Dimensions,
+    ActivityIndicator
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { useSelector } from "react-redux";
+
+import { useEffect, useCallback } from "react";
+import { getMyCourseEnrollments } from "../../service/courseApi";
+import { mapEnrollmentToUI } from "../../utils/courseMapper"
 
 const { width } = Dimensions.get("window");
 
@@ -75,12 +80,10 @@ export default function MyCourseScreen() {
         }
     ];
 
-    const myCourse = useSelector(
-        state => state.course.courseItem
-    )
+    const [myCourse, setMyCourse] = useState([]);
+    const currentUser = useSelector((state) => state.auth.user);
+    const [loadingCourses, setLoadingCourses] = useState(true);
 
-    console.log(myCourse.length)
-    console.log(myCourse)
 
     const navigation = useNavigation()
 
@@ -213,8 +216,32 @@ export default function MyCourseScreen() {
         return 0;
     };
 
+    const loadMyCourses = useCallback(async () => {
+        if (!currentUser?.id) {
+            setLoadingCourses(false);
+            return;
+        }
+        setLoadingCourses(true);
+        try {
+            const data = await getMyCourseEnrollments(currentUser.id);
+            setMyCourse(data.map(mapEnrollmentToUI));
+        } catch (error) {
+            console.log("Failed to load my courses", error);
+        } finally {
+            setLoadingCourses(false);
+        }
+    }, [currentUser?.id]);
+
+    useEffect(() => {
+        loadMyCourses();
+    }, [loadMyCourses]);
     return (
         <SafeAreaView style={styles.safeArea}>
+            {loadingCourses && (
+                <View style={{ paddingVertical: 30, alignItems: 'center' }}>
+                    <ActivityIndicator size="large" color="#eab308" />
+                </View>
+            )}
             <View style={styles.container}>
                 {/* Header */}
                 <View style={styles.header}>

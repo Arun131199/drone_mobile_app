@@ -15,21 +15,25 @@ import {
     ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { LinearGradient } from "expo-linear-gradient";
-import { enrollCourses } from "../redux/courseSlice";
 import { useNavigation } from "@react-navigation/native";
+import RazorpayCheckout from "../components/RazorpayCheckout";
+import { createRazorpayOrder, verifyRazorpayPayment } from "../service/paymentApi";
+import { enrollCourse } from "../service/courseApi";
 
 export default function CourseCheckoutScreen({ route }) {
     const { course } = route.params;
-    const navigation = useNavigation()
+    const navigation = useNavigation();
     const user = useSelector(state => state.auth.user);
-    const address = useSelector(state => state.address.addressItem);
+    const addressList = useSelector(state => state.address.addressItem);
+    const defaultAddress = addressList?.find((a) => a.isDefault) || addressList?.[0];
+
     const [isLoading, setIsLoading] = useState(false);
     const [isAgreed, setIsAgreed] = useState(false);
+    const [razorpayVisible, setRazorpayVisible] = useState(false);
+    const [razorpayOrder, setRazorpayOrder] = useState(null);
     const fadeAnim = useRef(new Animated.Value(0)).current;
-
-    const addresss = `${address?.houseNo || ''}, ${address?.streetName || ''}`.trim();
 
     const {
         control,
@@ -46,10 +50,10 @@ export default function CourseCheckoutScreen({ route }) {
             gender: "",
             dob: "",
             age: "",
-            address: addresss || "",
-            city: address?.city || "",
-            state: address?.state || "",
-            pincode: address?.pincode || "",
+            address: defaultAddress?.address || "",
+            city: defaultAddress?.city || "",
+            state: defaultAddress?.state || "",
+            pincode: defaultAddress?.postalCode || "",
         },
     });
 
@@ -60,9 +64,6 @@ export default function CourseCheckoutScreen({ route }) {
             useNativeDriver: true,
         }).start();
     }, []);
-
-    const dispatch = useDispatch()
-
 
     useEffect(() => {
         const subscription = watch((value, { name }) => {
@@ -81,42 +82,97 @@ export default function CourseCheckoutScreen({ route }) {
         return () => subscription.unsubscribe();
     }, [watch]);
 
-    const myCourses = useSelector(
-        state => state.course.courseItem
-    );
+    const finalizeEnrollment = async (formData, paymentInfo) => {
+        try {
+            const enrollmentData = {
+                userId: user?.id,
+                fullName: formData.name,
+                email: formData.email,
+                mobile: formData.mobile,
+                courseId: course.id,
+                paymentId: paymentInfo?.paymentId || null,
+                paymentReference: paymentInfo?.paymentReference || null,
+                gender: formData.gender,
+                dateOfBirth: formData.dob,
+                age: formData.age,
+                city: formData.city,
+                state: formData.state,
+                pinCode: formData.pincode,
+            };
 
-    const onSubmit = (data) => {
+            const res = await enrollCourse(enrollmentData);
 
-        const alreadyEnrolled = myCourses.some(
-            item => item.id === course.id
-        );
-
-        if (alreadyEnrolled) {
-            Alert.alert(
-                "Already Enrolled",
-                "You have already enrolled in this course."
-            );
-            return;
+            if (res?.success) {
+                reset();
+                Alert.alert("Success", res?.message || "Course enrolled successfully!", [
+                    { text: "View Courses", onPress: () => navigation.navigate("MyCourses") },
+                ]);
+            } else {
+                Alert.alert("Enrollment Failed", res?.message || "Something went wrong while enrolling in the course.");
+            }
+        } catch (error) {
+            Alert.alert("Enrollment Failed", error?.response?.data?.message || "Something went wrong while enrolling in the course.");
+        } finally {
+            setIsLoading(false);
         }
+    };
 
-        dispatch(
-            enrollCourses({
-                ...course,
-                student: data,
-                enrolledAt: new Date().toISOString(),
-            })
-        );
-        reset();
+    const onSubmit = async (formData) => {
+        setIsLoading(true);
+        try {
+            const res = await createRazorpayOrder(course.price || 499, {
+                name: formData.name,
+                email: formData.email,
+                phone: formData.mobile,
+                address: formData.address,
+            });
 
+            if (res?.success) {
+                setRazorpayOrder({ ...res, _formData: formData });
+                setRazorpayVisible(true);
+                setIsLoading(false);
+            } else {
+                setIsLoading(false);
+                Alert.alert("Error", res?.message || "Failed to initiate payment");
+            }
+        } catch (error) {
+            setIsLoading(false);
+            Alert.alert("Error", "Failed to initiate payment. Please try again.");
+        }
+    };
 
-        Alert.alert(
-            "Success",
-            "Course enrolled successfully!",
-            [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'View Courses', onPress: () => navigation.navigate("MyCourses") }
-            ]
-        );
+    const handlePaymentSuccess = async (data) => {
+        setRazorpayVisible(false);
+        setIsLoading(true);
+        try {
+            const verifyRes = await verifyRazorpayPayment({
+                razorpay_order_id: data.razorpay_order_id,
+                razorpay_payment_id: data.razorpay_payment_id,
+                razorpay_signature: data.razorpay_signature,
+            });
+
+            if (verifyRes?.success) {
+                await finalizeEnrollment(razorpayOrder._formData, {
+                    paymentId: data.razorpay_payment_id,
+                    paymentReference: data.razorpay_order_id,
+                });
+            } else {
+                setIsLoading(false);
+                Alert.alert("Payment Verification Failed", "Please contact support if amount was deducted.");
+            }
+        } catch (error) {
+            setIsLoading(false);
+            Alert.alert("Payment Verification Failed", "Please contact support if amount was deducted.");
+        }
+    };
+
+    const handlePaymentFailure = (data) => {
+        setRazorpayVisible(false);
+        Alert.alert("Payment Failed", data?.error?.description || "Your payment could not be processed.");
+    };
+
+    const handlePaymentCancel = () => {
+        setRazorpayVisible(false);
     };
 
     const formatDate = (date) => {
@@ -130,7 +186,7 @@ export default function CourseCheckoutScreen({ route }) {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} >
             <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
             <KeyboardAvoidingView
@@ -142,7 +198,6 @@ export default function CourseCheckoutScreen({ route }) {
                     style={{ opacity: fadeAnim }}
                     contentContainerStyle={styles.scrollContent}
                 >
-                    {/* Header */}
                     <View style={styles.header}>
                         <TouchableOpacity
                             onPress={() => navigation.goBack()}
@@ -155,7 +210,6 @@ export default function CourseCheckoutScreen({ route }) {
                         <View style={styles.headerRight} />
                     </View>
 
-                    {/* Course Summary */}
                     <View style={styles.summaryCard}>
                         <LinearGradient
                             colors={['#eab308', '#eab308']}
@@ -183,11 +237,9 @@ export default function CourseCheckoutScreen({ route }) {
                         </LinearGradient>
                     </View>
 
-                    {/* Form Section */}
                     <View style={styles.formSection}>
                         <Text style={styles.sectionTitle}>📝 Student Details</Text>
 
-                        {/* Name */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.inputLabel}>Full Name *</Text>
                             <Controller
@@ -215,7 +267,6 @@ export default function CourseCheckoutScreen({ route }) {
                             )}
                         </View>
 
-                        {/* Email */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.inputLabel}>Email Address</Text>
                             <Controller
@@ -235,7 +286,6 @@ export default function CourseCheckoutScreen({ route }) {
                             />
                         </View>
 
-                        {/* Mobile */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.inputLabel}>Mobile Number</Text>
                             <Controller
@@ -255,7 +305,6 @@ export default function CourseCheckoutScreen({ route }) {
                             />
                         </View>
 
-                        {/* Gender */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.inputLabel}>Gender *</Text>
                             <Controller
@@ -283,7 +332,6 @@ export default function CourseCheckoutScreen({ route }) {
                             )}
                         </View>
 
-                        {/* DOB */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.inputLabel}>Date of Birth *</Text>
                             <Controller
@@ -311,7 +359,6 @@ export default function CourseCheckoutScreen({ route }) {
                             )}
                         </View>
 
-                        {/* Age (auto-calculated) */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.inputLabel}>Age</Text>
                             <Controller
@@ -332,7 +379,6 @@ export default function CourseCheckoutScreen({ route }) {
                             />
                         </View>
 
-                        {/* Address */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.inputLabel}>Address</Text>
                             <Controller
@@ -356,7 +402,6 @@ export default function CourseCheckoutScreen({ route }) {
                             />
                         </View>
 
-                        {/* City, State, Pincode */}
                         <View style={styles.row}>
                             <View style={[styles.inputGroup, styles.flex1]}>
                                 <Text style={styles.inputLabel}>City</Text>
@@ -416,7 +461,6 @@ export default function CourseCheckoutScreen({ route }) {
                         </View>
                     </View>
 
-                    {/* Terms & Conditions */}
                     <View style={styles.termsContainer}>
                         <TouchableOpacity
                             style={styles.checkboxContainer}
@@ -440,7 +484,6 @@ export default function CourseCheckoutScreen({ route }) {
                     <View style={{ height: 100 }} />
                 </Animated.ScrollView>
 
-                {/* Bottom Action Bar */}
                 <View style={styles.bottomContainer}>
                     <View style={styles.bottomContent}>
                         <View style={styles.priceSummary}>
@@ -472,7 +515,16 @@ export default function CourseCheckoutScreen({ route }) {
                     </View>
                 </View>
             </KeyboardAvoidingView>
-        </SafeAreaView>
+
+            <RazorpayCheckout
+                visible={razorpayVisible}
+                orderData={razorpayOrder}
+                userInfo={{ name: watch("name"), email: watch("email"), mobile: watch("mobile") }}
+                onSuccess={handlePaymentSuccess}
+                onFailure={handlePaymentFailure}
+                onCancel={handlePaymentCancel}
+            />
+        </SafeAreaView >
     );
 }
 
@@ -481,19 +533,16 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: "#F8FAFC",
     },
-
     scrollContent: {
         paddingHorizontal: 20,
         paddingTop: 8,
     },
-
     header: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         marginBottom: 20,
     },
-
     backButton: {
         width: 44,
         height: 44,
@@ -502,17 +551,14 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
     },
-
     headerTitle: {
         fontSize: 20,
         fontWeight: "700",
         color: "#0F172A",
     },
-
     headerRight: {
         width: 44,
     },
-
     summaryCard: {
         borderRadius: 16,
         overflow: "hidden",
@@ -523,16 +569,13 @@ const styles = StyleSheet.create({
         shadowRadius: 8,
         elevation: 4,
     },
-
     summaryGradient: {
         padding: 16,
     },
-
     summaryContent: {
         flexDirection: "row",
         alignItems: "center",
     },
-
     summaryIcon: {
         width: 48,
         height: 48,
@@ -542,41 +585,34 @@ const styles = StyleSheet.create({
         alignItems: "center",
         marginRight: 12,
     },
-
     summaryInfo: {
         flex: 1,
     },
-
     summaryLabel: {
         fontSize: 12,
         color: "rgba(255,255,255,0.7)",
         fontWeight: "500",
     },
-
     summaryTitle: {
         fontSize: 16,
         fontWeight: "700",
         color: "#FFFFFF",
         marginTop: 2,
     },
-
     summaryPrice: {
         alignItems: "flex-end",
     },
-
     summaryPriceLabel: {
         fontSize: 10,
         color: "rgba(255,255,255,0.6)",
         fontWeight: "500",
     },
-
     summaryPriceValue: {
         fontSize: 20,
         fontWeight: "800",
         color: "#FFFFFF",
         marginTop: 2,
     },
-
     formSection: {
         backgroundColor: "#FFFFFF",
         borderRadius: 16,
@@ -584,34 +620,28 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: "#E5E7EB",
     },
-
     sectionTitle: {
         fontSize: 18,
         fontWeight: "700",
         color: "#0F172A",
         marginBottom: 16,
     },
-
     inputGroup: {
         marginBottom: 14,
     },
-
     flex1: {
         flex: 1,
     },
-
     row: {
         flexDirection: "row",
         gap: 12,
     },
-
     inputLabel: {
         fontSize: 13,
         fontWeight: "600",
         color: "#374151",
         marginBottom: 6,
     },
-
     inputWrapper: {
         flexDirection: "row",
         alignItems: "center",
@@ -622,12 +652,10 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         minHeight: 48,
     },
-
     inputWrapperError: {
         borderColor: "#EF4444",
         backgroundColor: "#FEF2F2",
     },
-
     input: {
         flex: 1,
         marginLeft: 10,
@@ -636,38 +664,31 @@ const styles = StyleSheet.create({
         paddingVertical: 0,
         height: 48,
     },
-
     inputDisabled: {
         backgroundColor: "#F3F4F6",
     },
-
     inputDisabledText: {
         color: "#6B7280",
     },
-
     textArea: {
         height: 80,
         textAlignVertical: "top",
         paddingTop: 12,
     },
-
     errorText: {
         fontSize: 12,
         color: "#EF4444",
         marginTop: 4,
     },
-
     termsContainer: {
         marginTop: 16,
         paddingHorizontal: 4,
     },
-
     checkboxContainer: {
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
     },
-
     checkbox: {
         width: 24,
         height: 24,
@@ -678,24 +699,20 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
     },
-
     checkboxActive: {
         backgroundColor: "#eab308",
         borderColor: "#eab308",
     },
-
     termsText: {
         flex: 1,
         fontSize: 14,
         color: "#64748B",
         lineHeight: 20,
     },
-
     termsLink: {
         color: "#eab308",
         fontWeight: "600",
     },
-
     bottomContainer: {
         position: "absolute",
         bottom: 0,
@@ -712,41 +729,34 @@ const styles = StyleSheet.create({
         shadowRadius: 4,
         elevation: 4,
     },
-
     bottomContent: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
     },
-
     priceSummary: {
         flex: 1,
         marginRight: 16,
     },
-
     totalLabel: {
         fontSize: 12,
         color: "#94A3B8",
         fontWeight: "500",
     },
-
     totalPrice: {
         fontSize: 24,
         fontWeight: "800",
         color: "#0F172A",
         marginTop: 2,
     },
-
     payButton: {
         borderRadius: 14,
         overflow: "hidden",
         minWidth: 140,
     },
-
     payButtonDisabled: {
         opacity: 0.5,
     },
-
     payGradient: {
         flexDirection: "row",
         alignItems: "center",
@@ -755,7 +765,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         gap: 8,
     },
-
     payButtonText: {
         color: "#FFFFFF",
         fontSize: 16,

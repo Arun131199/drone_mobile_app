@@ -20,6 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useDispatch } from "react-redux";
 import { loginSuccess } from "../../redux/authSlice";
+import { sendOtp, verifyOtp, registerUser } from "../../service/authApi";
 
 export default function RegisterScreen() {
     const [image, setImage] = useState(null);
@@ -34,6 +35,7 @@ export default function RegisterScreen() {
     const [generatedOtp, setGeneratedOtp] = useState("");
     const [isOtpVerifying, setIsOtpVerifying] = useState(false);
     const navigation = useNavigation();
+    const [isSendingOtp, setIsSendingOtp] = useState(false);
 
     const {
         control,
@@ -76,57 +78,73 @@ export default function RegisterScreen() {
 
     const generateOtp = () => String(Math.floor(100000 + Math.random() * 900000));
 
-    const openOtpModal = (target) => {
-        const otp = generateOtp();
-        setGeneratedOtp(otp);
-        setOtpTarget(target);
-        setOtpInput("");
-        setIsOtpVerifying(false);
-        setOtpModalVisible(true);
-        Alert.alert("OTP Sent", `Use OTP ${otp} to verify your ${target === "email" ? "email" : "mobile number"}.`);
+    const openOtpModal = async (target, value) => {
+        setIsSendingOtp(true);
+        try {
+            const otpType = target === "email" ? "EMAIL" : "MOBILE";
+            const res = await sendOtp(value, otpType);
+            if (res?.success) {
+                setOtpTarget(target);
+                setOtpInput("");
+                setIsOtpVerifying(false);
+                setOtpModalVisible(true);
+            } else {
+                Alert.alert("Error", res?.message || "Failed to send OTP");
+            }
+        } catch (error) {
+            Alert.alert("Error", error?.response?.data?.message || "Failed to send OTP. Please try again.");
+        } finally {
+            setIsSendingOtp(false);
+        }
     };
 
+
     const verifyEmail = async (email) => {
-        if (!email) {
-            Alert.alert("Error", "Please enter an email address first");
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            Alert.alert("Error", "Please enter a valid email address first");
             return;
         }
-
-        openOtpModal("email");
+        await openOtpModal("email", email);
     };
 
     const verifyMobile = async (mobile) => {
-        if (!mobile || mobile.length < 10) {
+        if (!mobile || !/^[6-9]\d{9}$/.test(mobile)) {
             Alert.alert("Error", "Please enter a valid 10-digit mobile number");
             return;
         }
-
-        openOtpModal("mobile");
+        await openOtpModal("mobile", mobile);
     };
 
-    const handleOtpVerify = () => {
+    const handleOtpVerify = async () => {
         if (!otpInput.trim()) {
             Alert.alert("Error", "Please enter the OTP");
             return;
         }
 
         setIsOtpVerifying(true);
+        try {
+            const identifier = otpTarget === "email" ? watch("email") : watch("mobile");
+            const otpType = otpTarget === "email" ? "EMAIL" : "MOBILE";
+            const res = await verifyOtp(identifier, otpInput.trim(), otpType);
 
-        if (otpInput.trim() === generatedOtp) {
-            if (otpTarget === "email") {
-                setIsEmailVerified(true);
-                Alert.alert("Success", "Email verified successfully!");
+            if (res?.success) {
+                if (otpTarget === "email") {
+                    setIsEmailVerified(true);
+                    Alert.alert("Success", "Email verified successfully!");
+                } else {
+                    setIsMobileVerified(true);
+                    Alert.alert("Success", "Mobile number verified successfully!");
+                }
+                setOtpModalVisible(false);
+                setOtpInput("");
             } else {
-                setIsMobileVerified(true);
-                Alert.alert("Success", "Mobile number verified successfully!");
+                Alert.alert("Error", res?.message || "Invalid OTP. Please try again.");
             }
-            setOtpModalVisible(false);
-            setOtpInput("");
-        } else {
-            Alert.alert("Error", "Invalid OTP. Please try again.");
+        } catch (error) {
+            Alert.alert("Error", error?.response?.data?.message || "Invalid OTP. Please try again.");
+        } finally {
+            setIsOtpVerifying(false);
         }
-
-        setIsOtpVerifying(false);
     };
 
     const onSubmit = async (data) => {
@@ -150,27 +168,32 @@ export default function RegisterScreen() {
 
         setIsLoading(true);
         try {
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            const userData = {
-                id: Date.now(),
-                ...data,
-                image,
+            const res = await registerUser({
+                name: data.name,
+                email: data.email,
+                mobile: data.mobile,
+                password: data.password,
+                confirmPassword: data.confirmPassword,
+                profileImage: image || "",
+            });
+
+            if (res?.success) {
+                Alert.alert(
+                    "Success",
+                    "Account created successfully! Please login.",
+                    [{
+                        text: "OK",
+                        onPress: () => {
+                            reset();
+                            navigation.navigate("Login");
+                        }
+                    }]
+                );
+            } else {
+                Alert.alert("Error", res?.message || "Registration failed. Please try again.");
             }
-            
-            dispatch(loginSuccess(userData))
-            Alert.alert(
-                "Success",
-                "Account created successfully!",
-                [{
-                    text: "OK",
-                    onPress: () => {
-                        reset();
-                        navigation.navigate("Login");
-                    }
-                }]
-            );
         } catch (error) {
-            Alert.alert("Error", "Registration failed. Please try again.");
+            Alert.alert("Error", error?.response?.data?.message || "Registration failed. Please try again.");
         } finally {
             setIsLoading(false);
         }

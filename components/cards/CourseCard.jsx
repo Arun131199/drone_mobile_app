@@ -81,7 +81,7 @@ export default function CourseCard({
                 {/* Image Section */}
                 <View style={styles.imageContainer}>
                     <Image
-                        source={cardImage}
+                        source={typeof cardImage === "string" ? { uri: cardImage } : cardImage}
                         style={styles.image}
                         resizeMode="cover"
                     />
