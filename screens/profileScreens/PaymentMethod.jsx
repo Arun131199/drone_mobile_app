@@ -3,7 +3,7 @@ import { ScrollView, Text, View, TouchableOpacity, StyleSheet, Dimensions } from
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { LinearGradient } from 'expo-linear-gradient';
-
+import { useTheme } from "../../contexts/ThemeContext";
 const { width } = Dimensions.get('window');
 
 const paymentMethods = [
@@ -21,7 +21,7 @@ const paymentMethods = [
 
 export default function PaymentMethod() {
     const navigation = useNavigation();
-
+    const { colors } = useTheme();
     const handleBackPress = () => {
         navigation.goBack();
     };
@@ -45,11 +45,8 @@ export default function PaymentMethod() {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
-            <LinearGradient
-                colors={['#f8f9fa', '#e8edf5']}
-                style={styles.gradientBackground}
-            >
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <View style={styles.gradientBackground}>
                 <ScrollView
                     contentContainerStyle={styles.scrollContent}
                     showsVerticalScrollIndicator={false}
@@ -57,15 +54,15 @@ export default function PaymentMethod() {
                     {/* Animated Header */}
                     <View style={styles.header}>
                         <TouchableOpacity
-                            style={styles.backButton}
+                            style={[styles.backButton, { backgroundColor: colors.card }]}
                             onPress={handleBackPress}
                             activeOpacity={0.7}
                         >
-                            <Ionicons name="chevron-back" size={28} color="#1a1a1a" />
+                            <Ionicons name="chevron-back" size={28} color={colors.text} />
                         </TouchableOpacity>
                         <View style={styles.headerTitleContainer}>
-                            <Text style={styles.headerTitle}>Payment Methods</Text>
-                            
+                            <Text style={[styles.headerTitle, { color: colors.text }]}>Payment Methods</Text>
+
                         </View>
                         <View style={{ width: 44 }} />
                     </View>
@@ -95,12 +92,9 @@ export default function PaymentMethod() {
                     {/* Payment Methods Grid - Enhanced */}
                     <View style={styles.methodsGrid}>
                         {paymentMethods.map((method) => (
-                            <LinearGradient
+                            <View
                                 key={method.id}
-                                colors={['#ffffff', '#f8f9fa']}
-                                style={styles.methodCard}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
+                                style={[styles.methodCard, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}
                             >
                                 <View style={[styles.iconWrapper, { backgroundColor: `${method.color}15` }]}>
                                     <Ionicons
@@ -109,7 +103,7 @@ export default function PaymentMethod() {
                                         color={method.color}
                                     />
                                 </View>
-                                <Text style={styles.methodLabel}>{method.label}</Text>
+                                <Text style={[styles.methodLabel, { color: colors.text }]}>{method.label}</Text>
                                 <View style={[styles.typeBadge, { backgroundColor: `${method.color}20` }]}>
                                     <Text style={[styles.typeText, { color: method.color }]}>
                                         {getTypeLabel(method.type)}
@@ -120,7 +114,7 @@ export default function PaymentMethod() {
                                         <Text style={styles.popularText}>Popular</Text>
                                     </View>
                                 )}
-                            </LinearGradient>
+                            </View>
                         ))}
                     </View>
 
@@ -161,39 +155,36 @@ export default function PaymentMethod() {
                     </View>
 
                     {/* Trust & Security - Enhanced */}
-                    <LinearGradient
-                        colors={['#ffffff', '#f5f9ff']}
-                        style={styles.trustCard}
-                    >
+                    <View style={[styles.trustCard, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}>
                         <View style={styles.trustHeader}>
                             <Ionicons name="shield-checkmark" size={28} color="#4CAF50" />
-                            <Text style={styles.trustTitle}>Secure & Trusted</Text>
+                            <Text style={[styles.trustTitle, { color: colors.text }]}>Secure & Trusted</Text>
                         </View>
                         <View style={styles.trustFeatures}>
                             <View style={styles.trustFeature}>
                                 <Ionicons name="lock-closed" size={18} color="#4CAF50" />
-                                <Text style={styles.trustFeatureText}>256-bit Encryption</Text>
+                                <Text style={[styles.trustFeatureText, { color: colors.textSecondary }]}>256-bit Encryption</Text>
                             </View>
                             <View style={styles.trustFeature}>
                                 <Ionicons name="checkmark-circle" size={18} color="#4CAF50" />
-                                <Text style={styles.trustFeatureText}>PCI DSS Compliant</Text>
+                                <Text style={[styles.trustFeatureText, { color: colors.textSecondary }]}>PCI DSS Compliant</Text>
                             </View>
                             <View style={styles.trustFeature}>
                                 <Ionicons name="time" size={18} color="#4CAF50" />
-                                <Text style={styles.trustFeatureText}>24/7 Support</Text>
+                                <Text style={[styles.trustFeatureText, { color: colors.textSecondary }]}>24/7 Support</Text>
                             </View>
                         </View>
-                    </LinearGradient>
+                    </View>
 
                     {/* Footer Note */}
-                    <View style={styles.footerNote}>
+                    <View style={[styles.footerNote, { backgroundColor: colors.card }]}>
                         <Ionicons name="information-circle" size={18} color="#eab308" />
-                        <Text style={styles.footerText}>
+                        <Text style={[styles.footerText, { color: colors.textSecondary }]}>
                             New payment methods added regularly
                         </Text>
                     </View>
                 </ScrollView>
-            </LinearGradient>
+            </View>
         </SafeAreaView>
     );
 }

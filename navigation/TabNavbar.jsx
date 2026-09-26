@@ -9,6 +9,7 @@ import ProfileScreen from "../screens/ProfileScreen";
 import MenuScreen from "../screens/MenuScreen";
 import ServiceScreen from "../screens/ServiceScreen";
 import { useSelector } from "react-redux";
+import { useTheme } from "../contexts/ThemeContext";
 
 const Tab = createBottomTabNavigator();
 
@@ -113,13 +114,21 @@ const TabIcon = ({ focused, color, size, iconName, badgeCount }) => {
 
 export default function TabNavigator() {
   const cartCount = useSelector((state) => state.cart.totalQuantity);
+  const { isDark, colors } = useTheme();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarStyle: styles.tabBarStyle,
+        tabBarStyle: [
+          styles.tabBarStyle,
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+          },
+        ],
         tabBarActiveTintColor: "#eab308",
-        tabBarInactiveTintColor: "#666666",
+        tabBarInactiveTintColor: isDark ? "#94A3B8" : "#666666",
         tabBarLabelStyle: styles.tabBarLabelStyle,
         tabBarItemStyle: styles.tabBarItemStyle,
 
@@ -212,9 +221,7 @@ export default function TabNavigator() {
 
 const styles = StyleSheet.create({
   tabBarStyle: {
-    backgroundColor: "white",
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.05)",
     height: Platform.OS === 'ios' ? 90 : 70,
     paddingBottom: Platform.OS === 'ios' ? 25 : 10,
     paddingTop: 5,

@@ -17,8 +17,15 @@ import { useState } from "react";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 import { loginSuccess } from "../../redux/authSlice";
-import { loginUser } from "../../service/authApi";
+import { googleAuthUser, loginUser } from "../../service/authApi";
 import { persistAuth } from "../../redux/authSlice";
+import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+
+
+GoogleSignin.configure({
+    webClientId: '894512817726-s57lil632pgae4fqf2vhkrccfqpcnhbi.apps.googleusercontent.com',
+    offlineAccess: false,
+});
 
 export default function LoginScreen() {
     const [isLoading, setIsLoading] = useState(false);
@@ -121,8 +128,6 @@ export default function LoginScreen() {
 
         try {
             const res = await loginUser(data.email, data.password);
-            console.log("Login response:", res);
-
             if (res?.success) {
                 const userData = res.data;
                 dispatch(loginSuccess(userData));
@@ -132,6 +137,8 @@ export default function LoginScreen() {
 
                 if (returnTo === "ServiceBooking") {
                     navigation.replace(returnTo, { serviceDetail });
+                } else if (returnTo) {
+                    navigation.replace(returnTo);
                 } else {
                     navigation.replace("MainTabs");
                 }
@@ -149,11 +156,51 @@ export default function LoginScreen() {
     const handleGoogleLogin = async () => {
         setIsGoogleLoading(true);
         try {
-            // Simulate Google OAuth flow
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            Alert.alert("Success", "Google login successful!");
+            await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+            const signInResult = await GoogleSignin.signIn();
+            console.log("SIGN IN RESULT:", JSON.stringify(signInResult, null, 2));
+
+            const tokens = await GoogleSignin.getTokens();
+            const idToken = tokens.idToken;
+            console.log("ID TOKEN:", idToken ? idToken.substring(0, 50) + "..." : "NULL");
+            console.log("FULL ID TOKEN:", idToken);
+
+            if (!idToken) {
+                Alert.alert("Error", "Could not get Google ID token. Please try again.");
+                return;
+            }
+
+            const res = await googleAuthUser(idToken);
+            console.log("BACKEND RESPONSE:", JSON.stringify(res, null, 2));
+
+            if (res?.success) {
+                const userData = res.data;
+                dispatch(loginSuccess(userData));
+                await persistAuth({ user: userData, isLoggedIn: true });
+
+                if (returnTo === "ServiceBooking") {
+                    navigation.replace(returnTo, { serviceDetail });
+                } else if (returnTo) {
+                    navigation.replace(returnTo);
+                } else {
+                    navigation.replace("MainTabs");
+                }
+            } else {
+                Alert.alert("Error", res?.message || "Google login failed");
+            }
         } catch (error) {
-            Alert.alert("Error", "Google login failed. Please try again.");
+            if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+                Toast({
+                    message: "Google Login is cancelled by the user",
+                    visible
+                })
+            } else if (error.code === statusCodes.IN_PROGRESS) {
+                Alert.alert("Please wait", "Sign-in already in progress");
+            } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+                Alert.alert("Error", "Google Play Services not available");
+            } else {
+                Alert.alert("Error", error?.response?.data?.message || "Google login failed. Please try again.");
+            }
         } finally {
             setIsGoogleLoading(false);
         }
@@ -261,7 +308,7 @@ export default function LoginScreen() {
                         )}
                     />
 
-                    <TouchableOpacity style={styles.forgotPasswordContainer} onPress={handleForgotPassword}>
+                    <TouchableOpacity onPress={() => navigation.navigate("ForgotPassword")}>
                         <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
@@ -283,7 +330,7 @@ export default function LoginScreen() {
 
                     <TouchableOpacity
                         style={styles.googleButton}
-                        onPress={handleGoogleLogin}
+                        // onPress={handleGoogleLogin}
                         disabled={isGoogleLoading}
                     >
                         {isGoogleLoading ? (

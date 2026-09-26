@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigation } from "@react-navigation/native";
 import { useState, useEffect, useCallback } from "react";
-import { getCityStateFromPincode } from "../../utils/pincodeData";
+import { useTheme } from "../../contexts/ThemeContext";
 import { setAddresses, addAddress, updateAddress, removeAddress } from "../../redux/addressSlice";
 import {
     getUserAddresses,
@@ -14,6 +14,7 @@ import {
     setDefaultAddress,
 } from "../../service/addressApi";
 import { lookupPincode } from "../../service/pincodeApi";
+import MapPickerModal from "../../components/MapPickerModal";
 
 const { width } = Dimensions.get('window');
 
@@ -37,13 +38,14 @@ export default function AddressScreen() {
     const currentUser = useSelector((state) => state.auth.user);
     const navigation = useNavigation();
     const dispatch = useDispatch();
-
+    const { isDark, colors } = useTheme();
     const [addNewAddress, setAddAddress] = useState(emptyForm);
     const [openModal, setOpenModal] = useState(null);
     const [editingId, setEditingId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [pincodeLoading, setPincodeLoading] = useState(false);
+    const [mapPickerVisible, setMapPickerVisible] = useState(false);
 
     const loadAddresses = useCallback(async () => {
         if (!currentUser?.id) {
@@ -64,6 +66,13 @@ export default function AddressScreen() {
     useEffect(() => {
         loadAddresses();
     }, [loadAddresses]);
+
+    const handleMapConfirm = (addressData) => {
+        handleOnchange("streetName", addressData.address);
+        handleOnchange("pincode", addressData.postalCode);
+        handleOnchange("city", addressData.city);
+        handleOnchange("state", addressData.state);
+    };
 
     const handleOnchange = async (name, value) => {
         if (name === "pincode") {
@@ -244,25 +253,25 @@ export default function AddressScreen() {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                <View style={styles.header}>
+                <View style={[styles.header, { backgroundColor: colors.background }]}>
                     <TouchableOpacity
-                        style={styles.backButton}
+                        style={[styles.backButton, { backgroundColor: colors.card }]}
                         onPress={() => navigation.goBack()}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="chevron-back" size={28} color="#333" />
+                        <Ionicons name="chevron-back" size={28} color={colors.text} />
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle}>My Addresses</Text>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>My Addresses</Text>
                     <View style={{ width: 40 }} />
                 </View>
 
                 <View style={styles.content}>
                     {loading ? (
-                        <Text style={{ textAlign: 'center', marginTop: 40, color: '#6B7280' }}>Loading addresses...</Text>
+                        <Text style={{ textAlign: 'center', marginTop: 40, color: colors.textSecondary }}>Loading addresses...</Text>
                     ) : getAddress?.length === 0 ? (
-                        <EmptyAddressView onAddPress={handleAddAddress} />
+                        <EmptyAddressView onAddPress={handleAddAddress} colors={colors} />
                     ) : (
                         <AddressListView
                             addresses={getAddress}
@@ -272,6 +281,8 @@ export default function AddressScreen() {
                             onSetDefaultPress={handleSetDefault}
                             onAddPress={handleAddAddress}
                             formatAddress={formatAddress}
+                            colors={colors}
+                            isDark={isDark}
                         />
                     )}
                 </View>
@@ -333,6 +344,11 @@ export default function AddressScreen() {
                                 onChangeText={(text) => handleOnchange("mobile", text.replace(/\D/g, ""))}
                             />
 
+                            <TouchableOpacity style={styles.mapPickerButton} onPress={() => setMapPickerVisible(true)}>
+                                <Ionicons name="location" size={18} color="#eab308" />
+                                <Text style={styles.mapPickerButtonText}>Pick Location on Map</Text>
+                            </TouchableOpacity>
+
                             <TextInput
                                 style={styles.input}
                                 value={addNewAddress.houseNo}
@@ -377,7 +393,7 @@ export default function AddressScreen() {
                             <TextInput
                                 style={[styles.input, styles.disabledInput]}
                                 value={addNewAddress.state}
-                                 placeholder={pincodeLoading ? "Fetching..." : "State"}
+                                placeholder={pincodeLoading ? "Fetching..." : "State"}
                                 editable={false}
                             />
 
@@ -417,17 +433,22 @@ export default function AddressScreen() {
                     </View>
                 </View>
             </Modal>
+            <MapPickerModal
+                visible={mapPickerVisible}
+                onClose={() => setMapPickerVisible(false)}
+                onConfirm={handleMapConfirm}
+            />
         </SafeAreaView>
     );
 }
 
-const EmptyAddressView = ({ onAddPress }) => (
+const EmptyAddressView = ({ onAddPress, colors }) => (
     <View style={styles.emptyContainer}>
-        <View style={styles.emptyIconContainer}>
+        <View style={[styles.emptyIconContainer, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
             <Ionicons name="location-outline" size={60} color="#eab308" />
         </View>
-        <Text style={styles.emptyTitle}>No Address Found</Text>
-        <Text style={styles.emptySubtitle}>
+        <Text style={[styles.emptyTitle, { color: colors.text }]}>No Address Found</Text>
+        <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
             Please add your delivery address to continue shopping
         </Text>
         <TouchableOpacity
@@ -440,7 +461,6 @@ const EmptyAddressView = ({ onAddPress }) => (
         </TouchableOpacity>
     </View>
 );
-
 const AddressListView = ({
     addresses,
     onEditPress,
@@ -448,7 +468,9 @@ const AddressListView = ({
     onSelectPress,
     onSetDefaultPress,
     onAddPress,
-    formatAddress
+    formatAddress,
+    colors,
+    isDark,
 }) => (
     <View style={styles.listContainer}>
         {addresses.map((item, index) => {
@@ -457,19 +479,19 @@ const AddressListView = ({
             return (
                 <TouchableOpacity
                     key={item.id || index}
-                    style={styles.addressCard}
+                    style={[styles.addressCard, { backgroundColor: colors.card, borderColor: colors.border }]}
                     onPress={() => onSelectPress(item)}
                     activeOpacity={0.7}
                 >
                     <View style={styles.addressCardHeader}>
                         <View style={styles.addressTypeContainer}>
                             <Ionicons name="home-outline" size={20} color="#eab308" />
-                            <Text style={styles.addressType}>
+                            <Text style={[styles.addressType, { color: colors.text }]}>
                                 {item.addressType ? item.addressType.charAt(0) + item.addressType.slice(1).toLowerCase() : `Address ${index + 1}`}
                             </Text>
                         </View>
                         {item.isDefault ? (
-                            <View style={styles.defaultBadge}>
+                            <View style={[styles.defaultBadge, { backgroundColor: isDark ? 'rgba(16,185,129,0.15)' : '#e8f5e9' }]}>
                                 <Text style={styles.defaultText}>Default</Text>
                             </View>
                         ) : (
@@ -479,16 +501,16 @@ const AddressListView = ({
                         )}
                     </View>
 
-                    <Text style={styles.addressText}>{item.fullName} · {item.mobile}</Text>
-                    <Text style={styles.addressText}>{formattedAddress}</Text>
+                    <Text style={[styles.addressText, { color: colors.textSecondary }]}>{item.fullName} · {item.mobile}</Text>
+                    <Text style={[styles.addressText, { color: colors.textSecondary }]}>{formattedAddress}</Text>
 
-                    <View style={styles.addressCardFooter}>
+                    <View style={[styles.addressCardFooter, { borderTopColor: colors.border }]}>
                         <TouchableOpacity
                             style={styles.actionButton}
                             onPress={() => onEditPress(item)}
                         >
-                            <Ionicons name="create-outline" size={18} color="#555" />
-                            <Text style={styles.actionButtonText}>Edit</Text>
+                            <Ionicons name="create-outline" size={18} color={colors.textSecondary} />
+                            <Text style={[styles.actionButtonText, { color: colors.textSecondary }]}>Edit</Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
@@ -504,7 +526,7 @@ const AddressListView = ({
         })}
 
         <TouchableOpacity
-            style={styles.addNewCard}
+            style={[styles.addNewCard, { backgroundColor: isDark ? 'rgba(234,179,8,0.08)' : '#f9f3e0', borderColor: '#eab308' }]}
             onPress={onAddPress}
             activeOpacity={0.8}
         >
@@ -818,5 +840,21 @@ const styles = StyleSheet.create({
         color: "#fff",
         fontWeight: "700",
         fontSize: 15,
+    },
+
+    mapPickerButton: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        backgroundColor: "#FEF3C7",
+        paddingVertical: 12,
+        borderRadius: 10,
+        marginBottom: 12,
+    },
+    mapPickerButtonText: {
+        color: "#eab308",
+        fontWeight: "700",
+        fontSize: 14,
     },
 });

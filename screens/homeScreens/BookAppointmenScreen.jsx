@@ -14,22 +14,28 @@ import {
     Animated,
     Dimensions,
     StatusBar,
-    Platform
+    Platform,
+    ActivityIndicator
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from 'expo-linear-gradient';
 import Calendar from "../../components/Calendar/Calendar";
+import { useTheme } from "../../contexts/ThemeContext";
+import { bookAppointment } from "../../service/appointmentApi";
+import { useNavigation } from "@react-navigation/native";
 
 const { width } = Dimensions.get('window');
 
 export default function BookAppointmentScreen() {
+    const navigation = useNavigation();
     const [showDropdown, setShowDropdown] = useState(false);
     const [calendarVisible, setCalendarVisible] = useState(false);
     const [timePickerVisible, setTimePickerVisible] = useState(false);
     const [selectedDate, setSelectedDate] = useState(null);
     const [selectedTime, setSelectedTime] = useState(null);
     const [currentStep, setCurrentStep] = useState(0);
-
+    const { isDark, colors } = useTheme();
+    const [isSubmitting, setIsSubmitting] = useState(false);
     // Animation values
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(50)).current;
@@ -130,26 +136,46 @@ export default function BookAppointmentScreen() {
         ]).start();
     };
 
-    const onSubmit = (data) => {
+    const onSubmit = async (data) => {
         animateButton();
-        console.log(data)
-        setTimeout(() => {
-            Alert.alert(
-                "🎉 Booking Confirmed!",
-                "Your appointment has been booked successfully. We'll send you a confirmation email shortly.",
-                [
-                    {
-                        text: "OK",
-                        onPress: () => {
-                            reset();
-                            setCurrentStep(0);
-                            setSelectedDate(null);
-                            setSelectedTime(null);
+        setIsSubmitting(true);
+
+        try {
+            const res = await bookAppointment({
+                fullName: data.name,
+                email: data.email,
+                mobile: data.mobile,
+                service: data.service,
+                address: data.address,
+                appointmentDate: data.date,
+                appointmentTime: data.time,
+            });
+
+            setIsSubmitting(false);
+
+            if (res?.success) {
+                Alert.alert(
+                    "🎉 Booking Confirmed!",
+                    res.message || "Your appointment has been booked successfully. We'll send you a confirmation email shortly.",
+                    [
+                        {
+                            text: "OK",
+                            onPress: () => {
+                                reset();
+                                setCurrentStep(0);
+                                setSelectedDate(null);
+                                setSelectedTime(null);
+                            }
                         }
-                    }
-                ]
-            );
-        }, 300);
+                    ]
+                );
+            } else {
+                Alert.alert("Error", res?.message || "Failed to book appointment. Please try again.");
+            }
+        } catch (error) {
+            setIsSubmitting(false);
+            Alert.alert("Error", error?.response?.data?.message || "Failed to book appointment. Please try again.");
+        }
     };
 
     const getServiceLabel = (value) => {
@@ -216,13 +242,10 @@ export default function BookAppointmentScreen() {
                 transform: [{ translateY: slideAnim }, { scale: scaleAnim }]
             }
         ]}>
-            <LinearGradient
-                colors={['#ffffff', '#f2f2f2']}
-                style={styles.stepCard}
-            >
+            <View style={[styles.stepCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.stepHeader}>
                     <Ionicons name="person-outline" size={24} color="#eab308" />
-                    <Text style={styles.stepHeaderText}>Personal Information</Text>
+                    <Text style={[styles.stepHeaderText, { color: colors.text }]}>Personal Information</Text>
                 </View>
 
                 <Controller
@@ -234,13 +257,17 @@ export default function BookAppointmentScreen() {
                     }}
                     render={({ field: { value, onChange } }) => (
                         <View style={styles.inputContainer}>
-                            <Text style={styles.label}>
+                            <Text style={[styles.label, { color: colors.text }]}>
                                 <Ionicons name="person" size={16} color="#eab308" /> Full Name
                             </Text>
                             <TextInput
-                                style={[styles.input, errors.name && styles.inputError]}
+                                style={[
+                                    styles.input,
+                                    { backgroundColor: colors.background, borderColor: colors.border, color: colors.text },
+                                    errors.name && styles.inputError
+                                ]}
                                 placeholder="Enter your full name"
-                                placeholderTextColor="#9CA3AF"
+                                placeholderTextColor={colors.textSecondary}
                                 onChangeText={onChange}
                                 value={value}
                             />
@@ -266,13 +293,17 @@ export default function BookAppointmentScreen() {
                     }}
                     render={({ field: { value, onChange } }) => (
                         <View style={styles.inputContainer}>
-                            <Text style={styles.label}>
+                            <Text style={[styles.label, { color: colors.text }]}>
                                 <Ionicons name="mail" size={16} color="#eab308" /> Email
                             </Text>
                             <TextInput
-                                style={[styles.input, errors.email && styles.inputError]}
+                                style={[
+                                    styles.input,
+                                    { backgroundColor: colors.background, borderColor: colors.border, color: colors.text },
+                                    errors.email && styles.inputError
+                                ]}
                                 placeholder="Enter your email"
-                                placeholderTextColor="#9CA3AF"
+                                placeholderTextColor={colors.textSecondary}
                                 onChangeText={onChange}
                                 value={value}
                                 keyboardType="email-address"
@@ -300,13 +331,17 @@ export default function BookAppointmentScreen() {
                     }}
                     render={({ field: { value, onChange } }) => (
                         <View style={styles.inputContainer}>
-                            <Text style={styles.label}>
+                            <Text style={[styles.label, { color: colors.text }]}>
                                 <Ionicons name="call" size={16} color="#eab308" /> Mobile Number
                             </Text>
                             <TextInput
-                                style={[styles.input, errors.mobile && styles.inputError]}
+                                style={[
+                                    styles.input,
+                                    { backgroundColor: colors.background, borderColor: colors.border, color: colors.text },
+                                    errors.mobile && styles.inputError
+                                ]}
                                 placeholder="Enter your mobile number"
-                                placeholderTextColor="#9CA3AF"
+                                placeholderTextColor={colors.textSecondary}
                                 onChangeText={onChange}
                                 value={value}
                                 keyboardType="phone-pad"
@@ -328,13 +363,18 @@ export default function BookAppointmentScreen() {
                     rules={{ required: "Address is required" }}
                     render={({ field: { value, onChange } }) => (
                         <View style={styles.inputContainer}>
-                            <Text style={styles.label}>
+                            <Text style={[styles.label, { color: colors.text }]}>
                                 <Ionicons name="location" size={16} color="#eab308" /> Address
                             </Text>
                             <TextInput
-                                style={[styles.input, styles.addressInput, errors.address && styles.inputError]}
+                                style={[
+                                    styles.input,
+                                    styles.addressInput,
+                                    { backgroundColor: colors.background, borderColor: colors.border, color: colors.text },
+                                    errors.address && styles.inputError
+                                ]}
                                 placeholder="Enter your address"
-                                placeholderTextColor="#9CA3AF"
+                                placeholderTextColor={colors.textSecondary}
                                 onChangeText={onChange}
                                 value={value}
                                 multiline
@@ -349,7 +389,7 @@ export default function BookAppointmentScreen() {
                         </View>
                     )}
                 />
-            </LinearGradient>
+            </View>
         </Animated.View>
     );
 
@@ -361,44 +401,44 @@ export default function BookAppointmentScreen() {
                 transform: [{ translateY: slideAnim }, { scale: scaleAnim }]
             }
         ]}>
-            <LinearGradient
-                colors={['#ffffff', '#ffffff']}
-                style={styles.stepCard}
-            >
+            <View style={[styles.stepCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.stepHeader}>
                     <Ionicons name="options-outline" size={24} color="#059669" />
-                    <Text style={styles.stepHeaderText}>Select Service</Text>
+                    <Text style={[styles.stepHeaderText, { color: colors.text }]}>Select Service</Text>
                 </View>
-
                 <Controller
                     name="service"
                     control={control}
                     rules={{ required: "Please select a service" }}
                     render={({ field: { value } }) => (
                         <View>
-                            {serviceOptions.map((option) => (
-                                <TouchableOpacity
-                                    key={option.value}
-                                    style={[
-                                        styles.serviceCard,
-                                        value === option.value && styles.serviceCardSelected
-                                    ]}
-                                    onPress={() => {
-                                        setValue('service', option.value, { shouldValidate: true });
-                                    }}
-                                >
-                                    <View style={[styles.serviceIconContainer, { backgroundColor: option.color + '20' }]}>
-                                        <Ionicons name={option.icon} size={24} color={option.color} />
-                                    </View>
-                                    <View style={styles.serviceInfo}>
-                                        <Text style={styles.serviceCardTitle}>{option.label}</Text>
-                                        <Text style={styles.serviceCardDescription}>{option.description}</Text>
-                                    </View>
-                                    {value === option.value && (
-                                        <Ionicons name="checkmark-circle" size={24} color={option.color} />
-                                    )}
-                                </TouchableOpacity>
-                            ))}
+                            {serviceOptions.map((option) => {
+                                const isSelected = value === option.value;
+                                return (
+                                    <TouchableOpacity
+                                        key={option.value}
+                                        style={[
+                                            styles.serviceCard,
+                                            { backgroundColor: colors.background, borderColor: colors.border },
+                                            isSelected && styles.serviceCardSelected
+                                        ]}
+                                        onPress={() => {
+                                            setValue('service', option.value, { shouldValidate: true });
+                                        }}
+                                    >
+                                        <View style={[styles.serviceIconContainer, { backgroundColor: option.color + '20' }]}>
+                                            <Ionicons name={option.icon} size={24} color={option.color} />
+                                        </View>
+                                        <View style={styles.serviceInfo}>
+                                            <Text style={[styles.serviceCardTitle, { color: isSelected ? '#000000' : colors.text }]}>{option.label}</Text>
+                                            <Text style={[styles.serviceCardDescription, { color: isSelected ? '#374151' : colors.textSecondary }]}>{option.description}</Text>
+                                        </View>
+                                        {isSelected && (
+                                            <Ionicons name="checkmark-circle" size={24} color={option.color} />
+                                        )}
+                                    </TouchableOpacity>
+                                );
+                            })}
                             {errors.service && (
                                 <View style={styles.errorContainer}>
                                     <Ionicons name="alert-circle" size={14} color="#EF4444" />
@@ -408,7 +448,7 @@ export default function BookAppointmentScreen() {
                         </View>
                     )}
                 />
-            </LinearGradient>
+            </View>
         </Animated.View>
     );
 
@@ -420,13 +460,10 @@ export default function BookAppointmentScreen() {
                 transform: [{ translateY: slideAnim }, { scale: scaleAnim }]
             }
         ]}>
-            <LinearGradient
-                colors={['#ffffff', '#ffffff']}
-                style={styles.stepCard}
-            >
+            <View style={[styles.stepCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.stepHeader}>
                     <Ionicons name="calendar-outline" size={24} color="#D97706" />
-                    <Text style={styles.stepHeaderText}>Schedule Appointment</Text>
+                    <Text style={[styles.stepHeaderText, { color: colors.text }]}>Schedule Appointment</Text>
                 </View>
 
                 <Controller
@@ -435,21 +472,26 @@ export default function BookAppointmentScreen() {
                     rules={{ required: "Date is required" }}
                     render={({ field: { value } }) => (
                         <View style={styles.inputContainer}>
-                            <Text style={styles.label}>
+                            <Text style={[styles.label, { color: colors.text }]}>
                                 <Ionicons name="calendar" size={16} color="#D97706" /> Select Date
                             </Text>
                             <TouchableOpacity
-                                style={[styles.scheduleButton, errors.date && styles.inputError]}
+                                style={[
+                                    styles.scheduleButton,
+                                    { backgroundColor: colors.background, borderColor: colors.border },
+                                    errors.date && styles.inputError
+                                ]}
                                 onPress={() => setCalendarVisible(true)}
                             >
                                 <Ionicons name="calendar-outline" size={20} color="#D97706" />
                                 <Text style={[
                                     styles.scheduleButtonText,
+                                    { color: colors.text },
                                     !value && styles.placeholderText
                                 ]}>
                                     {value || "Choose a date"}
                                 </Text>
-                                <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+                                <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
                             </TouchableOpacity>
                             {errors.date && (
                                 <View style={styles.errorContainer}>
@@ -467,21 +509,26 @@ export default function BookAppointmentScreen() {
                     rules={{ required: "Time is required" }}
                     render={({ field: { value } }) => (
                         <View style={styles.inputContainer}>
-                            <Text style={styles.label}>
+                            <Text style={[styles.label, { color: colors.text }]}>
                                 <Ionicons name="time" size={16} color="#D97706" /> Select Time
                             </Text>
                             <TouchableOpacity
-                                style={[styles.scheduleButton, errors.time && styles.inputError]}
+                                style={[
+                                    styles.scheduleButton,
+                                    { backgroundColor: colors.background, borderColor: colors.border },
+                                    errors.time && styles.inputError
+                                ]}
                                 onPress={() => setTimePickerVisible(true)}
                             >
                                 <Ionicons name="time-outline" size={20} color="#D97706" />
                                 <Text style={[
                                     styles.scheduleButtonText,
+                                    { color: colors.text },
                                     !value && styles.placeholderText
                                 ]}>
                                     {value || "Choose a time"}
                                 </Text>
-                                <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+                                <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
                             </TouchableOpacity>
                             {errors.time && (
                                 <View style={styles.errorContainer}>
@@ -492,7 +539,7 @@ export default function BookAppointmentScreen() {
                         </View>
                     )}
                 />
-            </LinearGradient>
+            </View>
         </Animated.View>
     );
 
@@ -508,37 +555,34 @@ export default function BookAppointmentScreen() {
                     transform: [{ translateY: slideAnim }, { scale: scaleAnim }]
                 }
             ]}>
-                <LinearGradient
-                    colors={['#ffffff', '#ffffff']}
-                    style={styles.stepCard}
-                >
+                <View style={[styles.stepCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <View style={styles.stepHeader}>
                         <Ionicons name="checkmark-circle-outline" size={24} color="#eab308" />
-                        <Text style={styles.stepHeaderText}>Confirm Your Booking</Text>
+                        <Text style={[styles.stepHeaderText, { color: colors.text }]}>Confirm Your Booking</Text>
                     </View>
 
-                    <View style={styles.confirmationCard}>
+                    <View style={[styles.confirmationCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
                         <View style={styles.confirmationItem}>
                             <Ionicons name="person" size={20} color="#eab308" />
                             <View style={styles.confirmationInfo}>
-                                <Text style={styles.confirmationLabel}>Name</Text>
-                                <Text style={styles.confirmationValue}>{formData.name}</Text>
+                                <Text style={[styles.confirmationLabel, { color: colors.textSecondary }]}>Name</Text>
+                                <Text style={[styles.confirmationValue, { color: colors.text }]}>{formData.name}</Text>
                             </View>
                         </View>
 
                         <View style={styles.confirmationItem}>
                             <Ionicons name="mail" size={20} color="#eab308" />
                             <View style={styles.confirmationInfo}>
-                                <Text style={styles.confirmationLabel}>Email</Text>
-                                <Text style={styles.confirmationValue}>{formData.email}</Text>
+                                <Text style={[styles.confirmationLabel, { color: colors.textSecondary }]}>Email</Text>
+                                <Text style={[styles.confirmationValue, { color: colors.text }]}>{formData.email}</Text>
                             </View>
                         </View>
 
                         <View style={styles.confirmationItem}>
                             <Ionicons name="call" size={20} color="#eab308" />
                             <View style={styles.confirmationInfo}>
-                                <Text style={styles.confirmationLabel}>Mobile</Text>
-                                <Text style={styles.confirmationValue}>{formData.mobile}</Text>
+                                <Text style={[styles.confirmationLabel, { color: colors.textSecondary }]}>Mobile</Text>
+                                <Text style={[styles.confirmationValue, { color: colors.text }]}>{formData.mobile}</Text>
                             </View>
                         </View>
 
@@ -546,8 +590,8 @@ export default function BookAppointmentScreen() {
                             <View style={styles.confirmationItem}>
                                 <Ionicons name={selectedService.icon} size={20} color="#eab308" />
                                 <View style={styles.confirmationInfo}>
-                                    <Text style={styles.confirmationLabel}>Service</Text>
-                                    <Text style={styles.confirmationValue}>{selectedService.label}</Text>
+                                    <Text style={[styles.confirmationLabel, { color: colors.textSecondary }]}>Service</Text>
+                                    <Text style={[styles.confirmationValue, { color: colors.text }]}>{selectedService.label}</Text>
                                 </View>
                             </View>
                         )}
@@ -555,14 +599,14 @@ export default function BookAppointmentScreen() {
                         <View style={styles.confirmationItem}>
                             <Ionicons name="calendar" size={20} color="#eab308" />
                             <View style={styles.confirmationInfo}>
-                                <Text style={styles.confirmationLabel}>Date & Time</Text>
-                                <Text style={styles.confirmationValue}>
+                                <Text style={[styles.confirmationLabel, { color: colors.textSecondary }]}>Date & Time</Text>
+                                <Text style={[styles.confirmationValue, { color: colors.text }]}>
                                     {formData.date} at {formData.time}
                                 </Text>
                             </View>
                         </View>
                     </View>
-                </LinearGradient>
+                </View>
             </Animated.View>
         );
     };
@@ -606,8 +650,8 @@ export default function BookAppointmentScreen() {
     };
 
     return (
-        <SafeAreaView style={styles.safeArea}>
-            <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+        <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+            <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
             <ScrollView contentContainerStyle={styles.scrollContent}>
                 <LinearGradient
                     colors={['#eab308', '#eab308']}
@@ -616,7 +660,7 @@ export default function BookAppointmentScreen() {
                     style={styles.header}
                 >
                     <View style={styles.container}>
-                        <TouchableOpacity style={styles.backButton}>
+                        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
                             <Ionicons name="chevron-back" size={24} color="#fff" />
                         </TouchableOpacity>
                         <Text style={styles.heading}>Book Your Appointment</Text>
@@ -624,14 +668,14 @@ export default function BookAppointmentScreen() {
                     {renderStepIndicator()}
                 </LinearGradient>
 
-                <View style={styles.formContainer}>
+                <View style={[styles.formContainer, { backgroundColor: colors.background }]}>
                     <View style={{ marginTop: 20 }}>
                         {renderCurrentStep()}
                     </View>
                     <View style={styles.navigationButtons}>
                         {currentStep > 0 && (
                             <TouchableOpacity
-                                style={styles.backNavButton}
+                                style={[styles.backNavButton, { backgroundColor: colors.card, borderColor: colors.border }]}
                                 onPress={() => setCurrentStep(currentStep - 1)}
                             >
                                 <Ionicons name="arrow-back" size={20} color="#eab308" />
@@ -653,8 +697,9 @@ export default function BookAppointmentScreen() {
                                 { transform: [{ scale: buttonScale }] }
                             ]}>
                                 <TouchableOpacity
-                                    style={styles.submitButton}
+                                    style={[styles.submitButton, isSubmitting && { opacity: 0.6 }]}
                                     onPress={handleSubmit(onSubmit)}
+                                    disabled={isSubmitting}
                                 >
                                     <LinearGradient
                                         colors={['#eab308', '#eab308']}
@@ -662,15 +707,20 @@ export default function BookAppointmentScreen() {
                                         end={{ x: 1, y: 0 }}
                                         style={styles.submitGradient}
                                     >
-                                        <Ionicons name="checkmark-circle" size={24} color="#fff" />
-                                        <Text style={styles.submitButtonText}>Confirm Booking</Text>
+                                        {isSubmitting ? (
+                                            <ActivityIndicator color="#fff" size="small" />
+                                        ) : (
+                                            <>
+                                                <Ionicons name="checkmark-circle" size={24} color="#fff" />
+                                                <Text style={styles.submitButtonText}>Confirm Booking</Text>
+                                            </>
+                                        )}
                                     </LinearGradient>
                                 </TouchableOpacity>
                             </Animated.View>
                         )}
                     </View>
                 </View>
-
                 {/* Modals remain the same */}
                 <Modal
                     visible={calendarVisible}
@@ -678,14 +728,14 @@ export default function BookAppointmentScreen() {
                     animationType="slide"
                 >
                     <View style={styles.modalOverlay}>
-                        <View style={styles.modalContent}>
+                        <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
                             <View style={styles.modalHeader}>
-                                <Text style={styles.modalTitle}>Select Date</Text>
+                                <Text style={[styles.modalTitle, { color: colors.text }]}>Select Date</Text>
                                 <TouchableOpacity
                                     onPress={() => setCalendarVisible(false)}
                                     style={styles.modalClose}
                                 >
-                                    <Ionicons name="close" size={24} color="#6B7280" />
+                                    <Ionicons name="close" size={24} color={colors.textSecondary} />
                                 </TouchableOpacity>
                             </View>
                             <Calendar
@@ -702,21 +752,20 @@ export default function BookAppointmentScreen() {
                         </View>
                     </View>
                 </Modal>
-
                 <Modal
                     visible={timePickerVisible}
                     transparent
                     animationType="slide"
                 >
                     <View style={styles.modalOverlay}>
-                        <View style={styles.modalContent}>
+                        <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
                             <View style={styles.modalHeader}>
-                                <Text style={styles.modalTitle}>Select Time</Text>
+                                <Text style={[styles.modalTitle, { color: colors.text }]}>Select Time</Text>
                                 <TouchableOpacity
                                     onPress={() => setTimePickerVisible(false)}
                                     style={styles.modalClose}
                                 >
-                                    <Ionicons name="close" size={24} color="#6B7280" />
+                                    <Ionicons name="close" size={24} color={colors.textSecondary} />
                                 </TouchableOpacity>
                             </View>
                             <FlatList
@@ -727,6 +776,7 @@ export default function BookAppointmentScreen() {
                                     <TouchableOpacity
                                         style={[
                                             styles.timeSlot,
+                                            { backgroundColor: colors.background, borderColor: colors.border },
                                             selectedTime === item && styles.timeSlotSelected
                                         ]}
                                         onPress={() => {
@@ -737,6 +787,7 @@ export default function BookAppointmentScreen() {
                                     >
                                         <Text style={[
                                             styles.timeSlotText,
+                                            { color: colors.text },
                                             selectedTime === item && styles.timeSlotTextSelected
                                         ]}>
                                             {item}
@@ -1014,12 +1065,17 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         marginTop: 20,
+        gap: 12,
     },
     backNavButton: {
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
         paddingVertical: 12,
         paddingHorizontal: 20,
+        borderRadius: 16,
+        borderWidth: 1,
+        minWidth: 100,
     },
     backNavText: {
         fontSize: 16,
@@ -1066,7 +1122,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingVertical: 16,
+        paddingVertical: 12,
     },
     submitButtonText: {
         color: '#fff',

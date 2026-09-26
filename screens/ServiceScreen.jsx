@@ -12,15 +12,16 @@ import {
 } from "react-native";
 import { Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { services } from "../utils/services";
 import VerticalServiceCard from "../components/cards/VerticalServiceCard";
 import { useNavigation } from "@react-navigation/native";
 import { getAllServices } from "../service/serviceApi";
 import { mapServiceToUI } from "../utils/serviceMapper";
+import { useTheme } from "../contexts/ThemeContext";
 
 const { width } = Dimensions.get('window');
 
 export default function ServiceScreen() {
+    const { isDark, colors } = useTheme();
     const [search, setSearch] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("All");
     const [services, setServices] = useState([]);
@@ -91,6 +92,7 @@ export default function ServiceScreen() {
             <TouchableOpacity
                 style={[
                     styles.categoryItem,
+                    { backgroundColor: colors.card, borderColor: colors.border },
                     isSelected && styles.categoryItemActive
                 ]}
                 onPress={() => setSelectedCategory(item.name)}
@@ -99,10 +101,11 @@ export default function ServiceScreen() {
                 <Ionicons
                     name={item.icon}
                     size={18}
-                    color={isSelected ? '#FFFFFF' : '#6B7280'}
+                    color={isSelected ? '#FFFFFF' : colors.textSecondary}
                 />
                 <Text style={[
                     styles.categoryText,
+                    { color: colors.textSecondary },
                     isSelected && styles.categoryTextActive
                 ]}>
                     {item.name}
@@ -140,8 +143,7 @@ export default function ServiceScreen() {
             try {
                 const data = await getAllServices();
                 setServices(data.map(mapServiceToUI));
-            } catch (error) {
-                console.log("Failed to load services", error);
+            } catch {
             } finally {
                 setServicesLoading(false);
             }
@@ -150,7 +152,7 @@ export default function ServiceScreen() {
     }, []);
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
@@ -165,32 +167,31 @@ export default function ServiceScreen() {
                     ]}
                 >
                     <View>
-                        <Text style={styles.headerTitle}>Drone Services</Text>
-                        <Text style={styles.headerSubtitle}>Professional drone solutions</Text>
+                        <Text style={[styles.headerTitle, { color: colors.text }]}>Drone Services</Text>
+                        <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Professional drone solutions</Text>
                     </View>
 
                 </Animated.View>
                 <Animated.View
                     style={[
                         styles.searchContainer,
+                        { backgroundColor: colors.card, borderColor: colors.border },
                         {
                             opacity: fadeAnim,
                             transform: [{ translateY: slideAnim }]
                         }
                     ]}
                 >
-                    <Ionicons name="search" size={22} color="#9CA3AF" />
+                    <Ionicons name="search" size={22} color={colors.textSecondary} />
                     <TextInput
                         placeholder="Search services..."
-                        placeholderTextColor="#9CA3AF"
-                        style={styles.searchInput}
+                        placeholderTextColor={colors.textSecondary}
+                        style={[styles.searchInput, { color: colors.text }]}
                         value={search}
                         onChangeText={setSearch}
                         returnKeyType="search"
                     />
-                    <TouchableOpacity style={styles.voiceButton}>
-                        <Ionicons name="mic-outline" size={22} color="#EAB308" />
-                    </TouchableOpacity>
+
                 </Animated.View>
 
                 <Animated.View
@@ -224,15 +225,15 @@ export default function ServiceScreen() {
                 >
                     <View style={styles.servicesHeader}>
                         <View>
-                            <Text style={styles.servicesTitle}>Popular Services</Text>
-                            <Text style={styles.servicesSubtitle}>
+                            <Text style={[styles.servicesTitle, { color: colors.text }]}>Popular Services</Text>
+                            <Text style={[styles.servicesSubtitle, { color: colors.textSecondary }]}>
                                 {filteredServices.length} services available
                             </Text>
                         </View>
                     </View>
 
                     {servicesLoading && (
-                        <Text style={{ textAlign: 'center', color: '#6B7280', marginVertical: 20 }}>Loading services...</Text>
+                        <Text style={{ textAlign: 'center', color: colors.textSecondary, marginVertical: 20 }}>Loading services...</Text>
                     )}
 
                     {filteredServices.length > 0 ? (
@@ -246,9 +247,9 @@ export default function ServiceScreen() {
                         />
                     ) : (
                         <View style={styles.emptyContainer}>
-                            <Ionicons name="search-outline" size={48} color="#D1D5DB" />
-                            <Text style={styles.emptyText}>No services found</Text>
-                            <Text style={styles.emptySubtext}>Try adjusting your search</Text>
+                            <Ionicons name="search-outline" size={48} color={colors.textSecondary} />
+                            <Text style={[styles.emptyText, { color: colors.text }]}>No services found</Text>
+                            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>Try adjusting your search</Text>
                         </View>
                     )}
                 </Animated.View>

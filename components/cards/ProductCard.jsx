@@ -12,6 +12,7 @@ import { useRef, useState, useEffect } from "react";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from "react-redux";
 import { toggleWishlistItem } from "../../redux/wishlistSlice";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const { width } = Dimensions.get('window');
 
@@ -35,7 +36,8 @@ export default function ProductCard({
     const slideAnim = useRef(new Animated.Value(30)).current;
     const dispatch = useDispatch();
     const wishlistItems = useSelector((state) => state.wishlist.items);
-    const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id);
+    const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id && wishlistItem.type === "product");
+    const { isDark, colors } = useTheme();
 
     useEffect(() => {
         Animated.parallel([
@@ -75,7 +77,7 @@ export default function ProductCard({
 
     const handleWishlistToggle = () => {
         if (item) {
-            dispatch(toggleWishlistItem(item));
+            dispatch(toggleWishlistItem({ ...item, type: "product" }));
         }
     };
 
@@ -138,7 +140,6 @@ export default function ProductCard({
         return colorMap[category] || '#6B7280';
     };
 
-    // Compact mode styles
     const cardWidth = compact ? width - 200 : width - 32;
     const imageHeight = compact ? 120 : 180;
     const paddingSize = compact ? 12 : 16;
@@ -163,7 +164,7 @@ export default function ProductCard({
                 onPressOut={handlePressOut}
                 style={styles.touchable}
             >
-                <View style={[styles.card, featured && styles.featuredCard]}>
+                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, featured && styles.featuredCard]}>
                     {/* Category Badge */}
                     <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(category) }]}>
                         <Text style={styles.categoryText}>{category}</Text>
@@ -184,7 +185,7 @@ export default function ProductCard({
                     )}
 
                     {/* Product Image */}
-                    <View style={[styles.imageContainer, { height: imageHeight }]}>
+                    <View style={[styles.imageContainer, { height: imageHeight, backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
                         <Image source={typeof primaryImage === "string" ? { uri: primaryImage } : primaryImage} style={styles.image} resizeMode="cover" />
                         <LinearGradient
                             colors={['transparent', 'rgba(0,0,0,0.3)']}
@@ -197,16 +198,16 @@ export default function ProductCard({
                         {/* Product Name & Price */}
                         <View style={styles.headerRow}>
                             <View style={styles.nameContainer}>
-                                <Text style={[styles.productName, { fontSize: fontSize }]} numberOfLines={1}>
+                                <Text style={[styles.productName, { fontSize: fontSize, color: colors.text }]} numberOfLines={1}>
                                     {productName}
                                 </Text>
                                 {!compact && (
-                                    <Text style={styles.slug}>{slug}</Text>
+                                    <Text style={[styles.slug, { color: colors.textSecondary }]}>{slug}</Text>
                                 )}
                             </View>
                             <View style={styles.priceContainer}>
                                 {!compact && (
-                                    <Text style={styles.priceLabel}>Price</Text>
+                                    <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Price</Text>
                                 )}
                                 <Text style={[styles.price, { fontSize: compact ? 16 : 18 }]}>
                                     {price}
@@ -219,28 +220,28 @@ export default function ProductCard({
                             <View style={styles.starsContainer}>
                                 {renderStars()}
                             </View>
-                            <Text style={[styles.ratingText, { fontSize: compact ? 12 : 13 }]}>
+                            <Text style={[styles.ratingText, { fontSize: compact ? 12 : 13, color: colors.text }]}>
                                 {rating}
                             </Text>
                         </View>
 
                         {/* Description - Hide in compact mode */}
                         {!compact && description && (
-                            <Text style={styles.description} numberOfLines={2}>
+                            <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>
                                 {description}
                             </Text>
                         )}
 
                         {/* Key Features - Show fewer in compact mode */}
                         {keyFeature && keyFeature.length > 0 && (
-                            <View style={[styles.featuresContainer, compact && styles.compactFeatures]}>
+                            <View style={[styles.featuresContainer, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC' }, compact && styles.compactFeatures]}>
                                 {!compact && (
-                                    <Text style={styles.featuresTitle}>Key Features</Text>
+                                    <Text style={[styles.featuresTitle, { color: colors.textSecondary }]}>Key Features</Text>
                                 )}
                                 <View style={styles.featuresGrid}>
                                     {(compact ? keyFeature.slice(0, 2) : keyFeature.slice(0, 3)).map((feature) => (
-                                        <View key={feature.id} style={[styles.featureItem, compact && styles.compactFeatureItem]}>
-                                            <View style={[styles.featureIconContainer, compact && styles.compactIcon]}>
+                                        <View key={feature.id} style={[styles.featureItem, { backgroundColor: colors.card }, compact && styles.compactFeatureItem]}>
+                                            <View style={[styles.featureIconContainer, { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#EEF2FF' }, compact && styles.compactIcon]}>
                                                 <Ionicons
                                                     name={getFeatureIcon(feature.title)}
                                                     size={compact ? 12 : 16}
@@ -249,11 +250,11 @@ export default function ProductCard({
                                             </View>
                                             <View style={styles.featureTextContainer}>
                                                 {!compact && (
-                                                    <Text style={styles.featureTitle} numberOfLines={1}>
+                                                    <Text style={[styles.featureTitle, { color: colors.textSecondary }]} numberOfLines={1}>
                                                         {feature.title}
                                                     </Text>
                                                 )}
-                                                <Text style={[styles.featureValue, { fontSize: compact ? 9 : 10 }]} numberOfLines={1}>
+                                                <Text style={[styles.featureValue, { fontSize: compact ? 9 : 10, color: colors.text }]} numberOfLines={1}>
                                                     {feature.value}
                                                 </Text>
                                             </View>
@@ -266,7 +267,7 @@ export default function ProductCard({
                         {/* Action Buttons */}
                         <View style={styles.actionContainer}>
                             <TouchableOpacity
-                                style={[styles.detailsButton, compact && styles.compactButton]}
+                                style={[styles.detailsButton, { backgroundColor: isDark ? 'rgba(234,179,8,0.12)' : '#EEF2FF' }, compact && styles.compactButton]}
                                 activeOpacity={0.8}
                             >
                                 <Text style={[styles.detailsButtonText, { fontSize: compact ? 12 : 14 }]}>
@@ -276,7 +277,7 @@ export default function ProductCard({
                             </TouchableOpacity>
 
                             <TouchableOpacity
-                                style={[styles.wishlistButton, compact && styles.compactWishlist]}
+                                style={[styles.wishlistButton, { backgroundColor: isDark ? 'rgba(239,68,68,0.12)' : '#FEF2F2', borderColor: isDark ? 'rgba(239,68,68,0.25)' : '#FEE2E2' }, compact && styles.compactWishlist]}
                                 activeOpacity={0.8}
                                 onPress={handleWishlistToggle}
                             >

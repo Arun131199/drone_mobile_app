@@ -125,7 +125,7 @@ export default function NewArrivalsBanner({
                         <View style={styles.bannerRight}>
                             <View style={styles.imageContainer}>
                                 <Image
-                                    source={item.primaryImage}
+                                    source={typeof item.primaryImage === "string" ? { uri: item.primaryImage } : item.primaryImage}
                                     style={styles.bannerImage}
                                     resizeMode="contain"
                                 />
@@ -139,7 +139,7 @@ export default function NewArrivalsBanner({
                     </View>
 
                     {/* Rating Badge */}
-                    {item.rating && (
+                    {item.rating > 0 && (
                         <View style={styles.ratingBadge}>
                             <Ionicons name="star" size={14} color="#FBBF24" />
                             <Text style={styles.ratingText}>{item.rating}</Text>

@@ -4,6 +4,7 @@ import { View, Text, StyleSheet } from "react-native";
 import CalendarHeader from "./CalendarHeader";
 import CalendarDay from "./CalendarDay";
 import { generateCalendar } from "./calendarUtils";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -13,11 +14,12 @@ export default function Calendar({
     minDate,
     primaryColor = "#eab308",
 }) {
+    const { colors } = useTheme();
     const [currentDate, setCurrentDate] = useState(
         value || new Date()
     );
 
-    
+
     const calendarDays = useMemo(() => {
         return generateCalendar(
             currentDate.getFullYear(),
@@ -46,7 +48,7 @@ export default function Calendar({
     };
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { backgroundColor: colors.card }]}>
 
             <CalendarHeader
                 currentDate={currentDate}
@@ -61,7 +63,7 @@ export default function Calendar({
                 {weekDays.map((day) => (
                     <Text
                         key={day}
-                        style={styles.weekText}
+                        style={[styles.weekText, { color: colors.textSecondary }]}
                     >
                         {day}
                     </Text>

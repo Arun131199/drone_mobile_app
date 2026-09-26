@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
     View,
     Text,
@@ -13,17 +13,27 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from "@react-navigation/native";
+import { useTheme } from "../../contexts/ThemeContext";
+import { useSelector } from "react-redux";
+import NotificationModal from "../../components/NotificationModal";
+import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../../service/notificationCenter";
 
 const { width } = Dimensions.get('window');
 
-export default function SupportScreen() {
 
+export default function SupportScreen() {
+    const { colors } = useTheme();
     const navigation = useNavigation()
+    const currentUser = useSelector((state) => state.auth.user);
+    const [notificationModalVisible, setNotificationModalVisible] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [notificationsLoading, setNotificationsLoading] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
     const supportItems = [
         {
             id: 1,
             title: "Call Support",
-            subtitle: "+91 73053 39126",
+            subtitle: "+91 93848 06205",
             icon: "call-outline",
             color: "#4CAF50",
             action: "call",
@@ -49,24 +59,6 @@ export default function SupportScreen() {
         },
         {
             id: 4,
-            title: "Frequently Asked Questions",
-            subtitle: "Find answers quickly",
-            icon: "help-circle-outline",
-            color: "#eab308",
-            action: "faq",
-            gradient: ['#eab308', '#764ba2']
-        },
-        {
-            id: 5,
-            title: "Report an Issue",
-            subtitle: "Tell us about your problem",
-            icon: "bug-outline",
-            color: "#FF6B6B",
-            action: "report",
-            gradient: ['#FF6B6B', '#ee5a24']
-        },
-        {
-            id: 6,
             title: "User Guide",
             subtitle: "Learn how to use the app",
             icon: "book-outline",
@@ -81,10 +73,10 @@ export default function SupportScreen() {
             case 'call':
                 Alert.alert(
                     'Call Support',
-                    'Do you want to call +91 73053 39126?',
+                    'Do you want to call +91 93848 06205?',
                     [
                         { text: 'Cancel', style: 'cancel' },
-                        { text: 'Call', onPress: () => Linking.openURL('tel:++917305339126') }
+                        { text: 'Call', onPress: () => Linking.openURL('tel:++919384806205') }
                     ]
                 );
                 break;
@@ -94,7 +86,7 @@ export default function SupportScreen() {
                     'Open WhatsApp to chat with our support team?',
                     [
                         { text: 'Cancel', style: 'cancel' },
-                        { text: 'Open', onPress: () => Linking.openURL('https://wa.me/917305339126') }
+                        { text: 'Open', onPress: () => Linking.openURL('https://wa.me/919384806205') }
                     ]
                 );
                 break;
@@ -114,33 +106,86 @@ export default function SupportScreen() {
             case 'report':
                 Alert.alert('Report Issue', 'Opening issue reporting form...');
                 break;
-            case 'guide':
-                Alert.alert('User Guide', 'Opening user guide...');
+            case "guide":
+                navigation.navigate("UserGuide");
                 break;
             default:
                 break;
         }
     };
 
+    const handleLiveChat = () => {
+        const phoneNumber = "919384806205"; // country code + number, no + or spaces
+        const message = "Hi, I need help with my Vayuratha account.";
+        const url = `whatsapp://send?phone=${phoneNumber}&text=${encodeURIComponent(message)}`;
+
+        Linking.canOpenURL(url)
+            .then((supported) => {
+                if (supported) {
+                    return Linking.openURL(url);
+                } else {
+                    // WhatsApp not installed — fallback to wa.me web link
+                    return Linking.openURL(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`);
+                }
+            })
+            .catch(() => {
+                Alert.alert("Error", "Could not open WhatsApp. Please make sure it's installed.");
+            });
+    };
+
+    const handleOpenNotifications = async () => {
+        setNotificationModalVisible(true);
+        setNotificationsLoading(true);
+        try {
+            await syncNotifications(currentUser?.id);
+            const list = await getNotifications();
+            setNotifications(list);
+            await markAllAsRead();
+            setUnreadCount(0);
+        } catch (error) {
+            console.log("Failed to load notifications", error);
+        } finally {
+            setNotificationsLoading(false);
+        }
+    };
+
+    const handleClearNotifications = async () => {
+        await clearNotifications();
+        setNotifications([]);
+    };
+
+    useEffect(() => {
+        const loadUnreadCount = async () => {
+            if (!currentUser?.id) return;
+            await syncNotifications(currentUser.id);
+            const count = await getUnreadCount();
+            setUnreadCount(count);
+        };
+        loadUnreadCount();
+    }, [currentUser?.id]);
+
     return (
-        <SafeAreaView style={styles.container}>
-            <LinearGradient
-                colors={['#f8f9fa', '#e8edf5']}
-                style={styles.gradientBackground}
-            >
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <View style={styles.gradientBackground}>
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.scrollContent}
                 >
 
                     <View style={styles.headerRow}>
-                        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-                            <Ionicons name="chevron-back" size={28} color="#1a1a1a" />
+                        <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.card }]} onPress={() => navigation.goBack()}>
+                            <Ionicons name="chevron-back" size={28} color={colors.text} />
                         </TouchableOpacity>
-                        <Text style={styles.headerTitle}>Support</Text>
-                        <TouchableOpacity style={styles.notificationButton}>
-                            <Ionicons name="notifications-outline" size={24} color="#1a1a1a" />
-                            <View style={styles.notificationBadge} />
+                        <Text style={[styles.headerTitle, { color: colors.text }]}>Support</Text>
+                        <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]} onPress={handleOpenNotifications}>
+                            <Ionicons name="notifications-outline" size={24} color={colors.text} />
+                            {unreadCount > 0 && (
+                                <View style={styles.notificationBadge}>
+                                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>
+                                        {unreadCount > 9 ? "9+" : unreadCount}
+                                    </Text>
+                                </View>
+                            )}
                         </TouchableOpacity>
                     </View>
 
@@ -159,29 +204,21 @@ export default function SupportScreen() {
                             <Text style={styles.heroSubtitle}>
                                 Choose from the options below to get in touch with our support team
                             </Text>
-                            <View style={styles.heroBadge}>
-                                <Ionicons name="time-outline" size={16} color="#fff" />
-                                <Text style={styles.heroBadgeText}>Available 9 AM - 6 PM</Text>
-                            </View>
                         </View>
                     </LinearGradient>
 
                     {/* Quick Stats */}
-                    <View style={styles.quickStats}>
+                    <View style={[styles.quickStats, { backgroundColor: colors.card, borderColor: colors.border }]}>
                         <View style={styles.statItem}>
-                            <Text style={styles.statNumber}>24/7</Text>
-                            <Text style={styles.statLabel}>Support</Text>
+                            <Text style={[styles.statNumber, { color: colors.text }]}>24/7</Text>
+                            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Support</Text>
                         </View>
-                        <View style={styles.statDivider} />
+                        <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
                         <View style={styles.statItem}>
-                            <Text style={styles.statNumber}>30min</Text>
-                            <Text style={styles.statLabel}>Avg Response</Text>
+                            <Text style={[styles.statNumber, { color: colors.text }]}>30min</Text>
+                            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Avg Response</Text>
                         </View>
-                        <View style={styles.statDivider} />
-                        <View style={styles.statItem}>
-                            <Text style={styles.statNumber}>98%</Text>
-                            <Text style={styles.statLabel}>Satisfaction</Text>
-                        </View>
+                        <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
                     </View>
 
                     {/* Support Cards with Gradient */}
@@ -193,34 +230,29 @@ export default function SupportScreen() {
                                 activeOpacity={0.85}
                                 onPress={() => handleSupportAction(item.action)}
                             >
-                                <LinearGradient
-                                    colors={['#ffffff', '#f8f9fa']}
-                                    style={styles.card}
-                                    start={{ x: 0, y: 0 }}
-                                    end={{ x: 1, y: 1 }}
-                                >
+                                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}>
                                     <View style={styles.cardContent}>
                                         <View style={styles.leftSection}>
                                             <View style={[styles.cardIcon, { backgroundColor: `${item.color}15` }]}>
                                                 <Ionicons name={item.icon} size={24} color={item.color} />
                                             </View>
                                             <View style={{ flex: 1 }}>
-                                                <Text style={styles.cardTitle}>{item.title}</Text>
-                                                <Text style={styles.cardSubtitle}>{item.subtitle}</Text>
+                                                <Text style={[styles.cardTitle, { color: colors.text }]}>{item.title}</Text>
+                                                <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>{item.subtitle}</Text>
                                             </View>
                                         </View>
                                         <View style={styles.arrowContainer}>
-                                            <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+                                            <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
                                         </View>
                                     </View>
                                     <View style={[styles.cardAccent, { backgroundColor: item.color }]} />
-                                </LinearGradient>
+                                </View>
                             </TouchableOpacity>
                         ))}
                     </View>
 
                     {/* Live Chat Card */}
-                    <TouchableOpacity style={styles.liveChatCard} activeOpacity={0.8}>
+                    <TouchableOpacity style={styles.liveChatCard} activeOpacity={0.8} onPress={handleLiveChat}>
                         <LinearGradient
                             colors={['green', 'green']}
                             style={styles.liveChatGradient}
@@ -244,66 +276,22 @@ export default function SupportScreen() {
                     </TouchableOpacity>
 
                     {/* Support Hours - Enhanced */}
-                    <View style={styles.infoCard}>
-                        <LinearGradient
-                            colors={['#ffffff', '#f5f9ff']}
-                            style={styles.infoGradient}
-                        >
-                            <View style={styles.infoHeader}>
-                                <View style={styles.infoIconContainer}>
-                                    <Ionicons name="time-outline" size={24} color="#eab308" />
-                                </View>
-                                <Text style={styles.infoTitle}>Support Hours</Text>
-                            </View>
-
-                            <View style={styles.hoursGrid}>
-                                <View style={styles.hourItem}>
-                                    <Text style={styles.dayText}>Monday - Friday</Text>
-                                    <Text style={styles.timeText}>9:00 AM - 8:00 PM</Text>
-                                </View>
-                                <View style={styles.hourItem}>
-                                    <Text style={styles.dayText}>Saturday</Text>
-                                    <Text style={styles.timeText}>10:00 AM - 6:00 PM</Text>
-                                </View>
-                                <View style={styles.hourItem}>
-                                    <Text style={styles.dayText}>Sunday</Text>
-                                    <Text style={[styles.timeText, { color: '#4CAF50' }]}>Closed</Text>
-                                </View>
-                            </View>
-                        </LinearGradient>
-                    </View>
-
-                    {/* Quick Help Section */}
-                    <View style={styles.quickHelpSection}>
-                        <Text style={styles.quickHelpTitle}>Quick Help</Text>
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.quickHelpScroll}>
-                            <TouchableOpacity style={styles.quickHelpChip}>
-                                <Ionicons name="key-outline" size={16} color="#eab308" />
-                                <Text style={styles.quickHelpText}>Password Reset</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={styles.quickHelpChip}>
-                                <Ionicons name="card-outline" size={16} color="#eab308" />
-                                <Text style={styles.quickHelpText}>Payment Issues</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={styles.quickHelpChip}>
-                                <Ionicons name="location-outline" size={16} color="#eab308" />
-                                <Text style={styles.quickHelpText}>Delivery Status</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={styles.quickHelpChip}>
-                                <Ionicons name="sync-outline" size={16} color="#eab308" />
-                                <Text style={styles.quickHelpText}>Refund</Text>
-                            </TouchableOpacity>
-                        </ScrollView>
-                    </View>
 
                     {/* Version */}
                     <View style={styles.versionContainer}>
-                        <Text style={styles.version}>Version 1.0.0</Text>
-                        <View style={styles.versionDivider} />
-                        <Text style={styles.version}>Made with ❤️</Text>
+                        <Text style={[styles.version, { color: colors.textSecondary }]}>Version 1.0.0</Text>
+                        <View style={[styles.versionDivider, { backgroundColor: colors.border }]} />
+                        <Text style={[styles.version, { color: colors.textSecondary }]}>Made with ❤️</Text>
                     </View>
                 </ScrollView>
-            </LinearGradient>
+            </View>
+            <NotificationModal
+                visible={notificationModalVisible}
+                onClose={() => setNotificationModalVisible(false)}
+                notifications={notifications}
+                loading={notificationsLoading}
+                onClear={handleClearNotifications}
+            />
         </SafeAreaView>
     );
 }

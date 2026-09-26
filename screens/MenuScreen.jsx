@@ -8,6 +8,8 @@ import { useDispatch } from "react-redux";
 import { addToCart } from "../redux/cartSlice";
 import { getAllProducts } from "../service/productApi";
 
+import { useTheme } from "../contexts/ThemeContext";
+
 const mapProduct = (p) => {
     const hasDiscount = p.discountPrice != null && p.discountPrice < p.price;
     return {
@@ -29,8 +31,6 @@ const mapProduct = (p) => {
     };
 };
 
-
-
 export default function MenuScreen({ navigation }) {
     const [selectedCategory, setSelectedCategory] = useState("ALL");
     const [searchText, setSearchText] = useState("");
@@ -38,6 +38,7 @@ export default function MenuScreen({ navigation }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const dispatch = useDispatch();
+    const { colors } = useTheme();
 
     const loadProducts = useCallback(async () => {
         setLoading(true);
@@ -62,7 +63,7 @@ export default function MenuScreen({ navigation }) {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <SearchBar value={searchText} onChangeText={setSearchText} />
             {error && (
                 <View style={styles.errorBanner}>

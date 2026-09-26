@@ -8,9 +8,12 @@ import { useState } from "react";
 import { addToCart } from "../redux/cartSlice";
 import Toast from "../components/Toast";
 
+import { useTheme } from "../contexts/ThemeContext";
+
 const { width } = Dimensions.get('window');
 
 export default function ServiceDetailScreens({ route }) {
+    const { isDark, colors } = useTheme();
     const { service } = route.params;
     const navigation = useNavigation();
     const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
@@ -43,25 +46,22 @@ export default function ServiceDetailScreens({ route }) {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
             >
-                <View style={styles.headerContainer}>
+                <View style={[styles.headerContainer, { backgroundColor: colors.background }]}>
                     <TouchableOpacity
                         onPress={() => navigation.goBack()}
-                        style={styles.backButton}
+                        style={[styles.backButton, { backgroundColor: colors.card }]}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="chevron-back" size={24} color="#1a1a2e" />
+                        <Ionicons name="chevron-back" size={24} color={colors.text} />
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle} numberOfLines={1}>
+                    <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
                         {service.service_name}
                     </Text>
-                    <TouchableOpacity style={styles.shareButton}>
-                        <Ionicons name="share-outline" size={24} color="#1a1a2e" />
-                    </TouchableOpacity>
                 </View>
 
                 {/* Image Section */}
@@ -78,22 +78,22 @@ export default function ServiceDetailScreens({ route }) {
 
                 {/* Description Section */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>About</Text>
-                    <Text style={styles.descriptionText}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>About</Text>
+                    <Text style={[styles.descriptionText, { backgroundColor: colors.card, color: colors.textSecondary }]}>
                         {service.description}
                     </Text>
                 </View>
 
                 {/* Use Cases Section */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>Use Cases</Text>
-                    <View style={styles.useCasesGrid}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Use Cases</Text>
+                    <View style={[styles.useCasesGrid, { backgroundColor: colors.card }]}>
                         {service.useCases.map((item) => (
-                            <View key={item.id} style={styles.useCaseItem}>
-                                <View style={styles.useCaseIcon}>
+                            <View key={item.id} style={[styles.useCaseItem, { borderBottomColor: colors.border }]}>
+                                <View style={[styles.useCaseIcon, { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#eef2ff' }]}>
                                     <Ionicons name="checkmark-circle" size={20} color="#eab308" />
                                 </View>
-                                <Text style={styles.useCaseText}>{item.describe}</Text>
+                                <Text style={[styles.useCaseText, { color: colors.text }]}>{item.describe}</Text>
                             </View>
                         ))}
                     </View>
@@ -102,20 +102,20 @@ export default function ServiceDetailScreens({ route }) {
                 {/* Comparison Section */}
                 {service.Comparison && service.Comparison.length > 0 && (
                     <View style={styles.sectionContainer}>
-                        <Text style={styles.sectionTitle}>Specifications</Text>
+                        <Text style={[styles.sectionTitle, { color: colors.text }]}>Specifications</Text>
                         {service.Comparison.map((comparison) => (
-                            <View key={comparison.id} style={styles.comparisonCard}>
+                            <View key={comparison.id} style={[styles.comparisonCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                                 <View style={styles.comparisonHeader}>
                                     <Ionicons name="options-outline" size={22} color="#eab308" />
-                                    <Text style={styles.comparisonTitle}>
+                                    <Text style={[styles.comparisonTitle, { color: colors.text }]}>
                                         {comparison.catregory}
                                     </Text>
                                 </View>
                                 <View style={styles.comparisonList}>
                                     {comparison.value.map((item, index) => (
                                         <View key={index} style={styles.comparisonItem}>
-                                            <View style={styles.bulletPoint} />
-                                            <Text style={styles.comparisonText}>{item}</Text>
+                                            <View style={[styles.bulletPoint, { backgroundColor: '#eab308' }]} />
+                                            <Text style={[styles.comparisonText, { color: colors.textSecondary }]}>{item}</Text>
                                         </View>
                                     ))}
                                 </View>
@@ -129,13 +129,13 @@ export default function ServiceDetailScreens({ route }) {
             </ScrollView>
 
             {/* Bottom Action Bar */}
-            <View style={styles.bottomBar}>
+            <View style={[styles.bottomBar, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
                 <TouchableOpacity
-                    style={styles.cartButton}
+                    style={[styles.cartButton, { backgroundColor: colors.background, borderColor: colors.border }]}
                     onPress={handleAddToCart}
                     activeOpacity={0.7}
                 >
-                    <Ionicons name="cart-outline" size={24} color="#1a1a2e" />
+                    <Ionicons name="cart-outline" size={24} color={colors.text} />
                 </TouchableOpacity>
 
                 <TouchableOpacity

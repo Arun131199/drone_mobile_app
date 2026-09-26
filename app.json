@@ -1,20 +1,38 @@
 {
   "expo": {
-    "name": "vayuratha-ecom",
+    "name": "Vcom",
     "slug": "vayuratha-ecom",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.arun1311.vayurathaecom",
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Allow Vayuratha to use speech recognition for voice search.",
+        "NSMicrophoneUsageDescription": "Allow Vayuratha to use the microphone for voice search.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.arun1311.vayurathaecom"
+      "package": "com.arun1311.vayurathaecom",
+      "googleServicesFile": "./google-services.json",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyDvDJAEUMRTAsa95PNDa8baXYIBUHqf27E"
+        }
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -31,7 +49,30 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow Vayuratha to use the microphone for voice search.",
+          "speechRecognitionPermission": "Allow Vayuratha to use speech recognition for voice search."
+        }
+      ],
+            "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#eab308"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {

@@ -4,11 +4,13 @@ import { useDispatch, useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { removeFromCart, updateCartQuantity } from "../redux/cartSlice";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function CardScreen() {
     const dispatch = useDispatch();
     const navigation = useNavigation();
     const { items, totalQuantity, totalAmount } = useSelector((state) => state.cart);
+    const { isDark, colors } = useTheme();
 
     const handleQuantityChange = (id, delta) => {
         const item = items.find((cartItem) => cartItem.id === id);
@@ -19,22 +21,22 @@ export default function CardScreen() {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
-            <View style={styles.header}>
-                <Text style={styles.title}>My Cart</Text>
-                <Text style={styles.subtitle}>{totalQuantity} items</Text>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <View style={[styles.header, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.title, { color: colors.text }]}>My Cart</Text>
+                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{totalQuantity} items</Text>
             </View>
 
             {items.length === 0 ? (
                 <View style={styles.emptyState}>
-                    <Ionicons name="cart-outline" size={48} color="#D1D5DB" />
-                    <Text style={styles.emptyText}>Your cart is empty</Text>
-                    <Text style={styles.emptySubtext}>Add products from the store to see them here.</Text>
+                    <Ionicons name="cart-outline" size={48} color={colors.textSecondary} />
+                    <Text style={[styles.emptyText, { color: colors.text }]}>Your cart is empty</Text>
+                    <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>Add products from the store to see them here.</Text>
                 </View>
             ) : (
                 <ScrollView contentContainerStyle={styles.content}>
                     {items.map((item) => (
-                        <View key={item.id} style={styles.card}>
+                        <View key={item.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <Image
                                 source={typeof item.images?.[0] === "string" ? { uri: item.images[0] } : item.images?.[0]}
                                 style={styles.image}
@@ -43,7 +45,7 @@ export default function CardScreen() {
 
                             <View style={styles.info}>
                                 <View style={styles.nameRow}>
-                                    <Text style={styles.name}>{item.name}</Text>
+                                    <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
                                     <TouchableOpacity
                                         style={styles.removeButton}
                                         onPress={() => dispatch(removeFromCart(item.id))}
@@ -52,24 +54,24 @@ export default function CardScreen() {
                                     </TouchableOpacity>
                                 </View>
 
-                                <Text style={styles.price}>₹{item.price.toFixed(2)} each</Text>
-                                <Text style={styles.totalText}>Total: ₹{(item.price * item.quantity).toFixed(2)}</Text>
+                                <Text style={[styles.price, { color: colors.textSecondary }]}>₹{item.price.toFixed(2)} each</Text>
+                                <Text style={[styles.totalText, { color: colors.text }]}>Total: ₹{(item.price * item.quantity).toFixed(2)}</Text>
 
                                 <View style={styles.quantityRow}>
                                     <TouchableOpacity
-                                        style={styles.qtyButton}
+                                        style={[styles.qtyButton, { backgroundColor: colors.background, borderColor: colors.border }]}
                                         onPress={() => handleQuantityChange(item.id, -1)}
                                     >
-                                        <Ionicons name="remove" size={16} color="#374151" />
+                                        <Ionicons name="remove" size={16} color={colors.text} />
                                     </TouchableOpacity>
 
-                                    <Text style={styles.qtyText}>{item.quantity}</Text>
+                                    <Text style={[styles.qtyText, { color: colors.text }]}>{item.quantity}</Text>
 
                                     <TouchableOpacity
-                                        style={styles.qtyButton}
+                                        style={[styles.qtyButton, { backgroundColor: colors.background, borderColor: colors.border }]}
                                         onPress={() => handleQuantityChange(item.id, 1)}
                                     >
-                                        <Ionicons name="add" size={16} color="#374151" />
+                                        <Ionicons name="add" size={16} color={colors.text} />
                                     </TouchableOpacity>
                                 </View>
                             </View>
@@ -79,10 +81,10 @@ export default function CardScreen() {
             )}
 
             {items.length > 0 && (
-                <View style={styles.footer}>
+                <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
                     <View>
-                        <Text style={styles.footerLabel}>Total</Text>
-                        <Text style={styles.footerAmount}>₹{totalAmount.toFixed(2)}</Text>
+                        <Text style={[styles.footerLabel, { color: colors.textSecondary }]}>Total</Text>
+                        <Text style={[styles.footerAmount, { color: colors.text }]}>₹{totalAmount.toFixed(2)}</Text>
                     </View>
                     <TouchableOpacity
                         style={styles.checkoutButton}

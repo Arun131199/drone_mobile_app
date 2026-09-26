@@ -61,7 +61,7 @@ export const persistCart = async (cartState) => {
     try {
         await AsyncStorage.setItem("cartState", JSON.stringify(cartState));
     } catch (error) {
-        console.log("Failed to persist cart state", error);
+        throw new Error(error)
     }
 };
 
@@ -70,7 +70,7 @@ export const restoreCart = async () => {
         const storedCart = await AsyncStorage.getItem("cartState");
         return storedCart ? JSON.parse(storedCart) : null;
     } catch (error) {
-        console.log("Failed to restore cart state", error);
+       throw new Error(error)
         return null;
     }
 };

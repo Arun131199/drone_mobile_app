@@ -19,12 +19,17 @@ import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { submitRpcEnrollment } from "../service/rpcApi";
 import Toast from "../components/Toast";
+import { useSelector } from "react-redux";
+import { useTheme } from "../contexts/ThemeContext";
 
 export default function RpcBooking({ navigation }) {
     const [isLoading, setIsLoading] = useState(false);
     const [isAgreed, setIsAgreed] = useState(false);
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const [toast, setToast] = useState({ visible: false, message: "", type: "success" });
+    const [bookingFor, setBookingFor] = useState(null);
+    const currentUser = useSelector((state) => state.auth.user);
+    const { isDark, colors } = useTheme();
 
     const {
         control,
@@ -32,6 +37,7 @@ export default function RpcBooking({ navigation }) {
         formState: { errors },
         reset,
         watch,
+        setValue,
     } = useForm({
         defaultValues: {
             name: "",
@@ -55,7 +61,24 @@ export default function RpcBooking({ navigation }) {
         }).start();
     }, []);
 
+    const handleBookingForSelect = (value) => {
+        setBookingFor(value);
+        if (value === "me" && currentUser) {
+            setValue("name", currentUser.name || "", { shouldValidate: true });
+            setValue("email", currentUser.email || "", { shouldValidate: true });
+            setValue("mobile", currentUser.mobile || "", { shouldValidate: true });
+        } else {
+            setValue("name", "");
+            setValue("email", "");
+            setValue("mobile", "");
+        }
+    };
+
     const onSubmit = async (data) => {
+        if (!bookingFor) {
+            Alert.alert("Selection Required", "Please select whether this booking is for you or someone else.");
+            return;
+        }
         if (!isAgreed) {
             setToast({ visible: true, message: "Please agree to the terms and conditions", type: "error" });
             return;
@@ -78,8 +101,6 @@ export default function RpcBooking({ navigation }) {
 
             setIsLoading(false);
 
-            console.log(res.data)
-
             if (res?.success) {
                 setToast({ visible: true, message: "Booking submitted successfully! We'll contact you shortly.", type: "success" });
                 reset();
@@ -91,7 +112,6 @@ export default function RpcBooking({ navigation }) {
             }
         } catch (error) {
             setIsLoading(false);
-            console.log(error)
             setToast({ visible: true, message: error?.response?.data?.message || "Failed to submit booking. Please try again.", type: "error" });
         }
     };
@@ -107,8 +127,8 @@ export default function RpcBooking({ navigation }) {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
 
             <KeyboardAvoidingView
                 style={{ flex: 1 }}
@@ -120,18 +140,17 @@ export default function RpcBooking({ navigation }) {
                     contentContainerStyle={styles.scrollContent}
                 >
                     {/* Header */}
-                    <View style={styles.header}>
+                    <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
                         <TouchableOpacity
                             onPress={() => navigation.goBack()}
-                            style={styles.backButton}
+                            style={[styles.backButton, { backgroundColor: colors.card }]}
                             activeOpacity={0.7}
                         >
-                            <Ionicons name="chevron-back" size={24} color="#1E293B" />
+                            <Ionicons name="chevron-back" size={24} color={colors.text} />
                         </TouchableOpacity>
-                        <Text style={styles.headerTitle}>RPC Resgistration</Text>
+                        <Text style={[styles.headerTitle, { color: colors.text }]}>RPC Resgistration</Text>
                         <View style={styles.headerRight} />
                     </View>
-
                     {/* Hero Banner */}
                     <View style={styles.heroBanner}>
                         <LinearGradient
@@ -151,30 +170,64 @@ export default function RpcBooking({ navigation }) {
                             </View>
                         </LinearGradient>
                     </View>
+                    <View style={styles.bookingForSection}>
+                        <Text style={[styles.bookingForLabel, { color: colors.text }]}>Who is this booking for?</Text>
+                        <View style={styles.bookingForRow}>
+                            <TouchableOpacity
+                                style={[styles.bookingForOption, { backgroundColor: colors.card, borderColor: colors.border }, bookingFor === "me" && styles.bookingForOptionActive]}
+                                onPress={() => handleBookingForSelect("me")}
+                            >
+                                <Ionicons
+                                    name="person"
+                                    size={20}
+                                    color={bookingFor === "me" ? "#FFFFFF" : "#eab308"}
+                                />
+                                <Text style={[styles.bookingForText, { color: colors.text }, bookingFor === "me" && styles.bookingForTextActive]}>
+                                    For Me
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                style={[styles.bookingForOption, { backgroundColor: colors.card, borderColor: colors.border }, bookingFor === "other" && styles.bookingForOptionActive]}
+                                onPress={() => handleBookingForSelect("other")}
+                            >
+                                <Ionicons
+                                    name="people"
+                                    size={20}
+                                    color={bookingFor === "other" ? "#FFFFFF" : "#eab308"}
+                                />
+                                <Text style={[styles.bookingForText, { color: colors.text }, bookingFor === "other" && styles.bookingForTextActive]}>
+                                    For Other
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
 
                     {/* Form Section */}
-                    <View style={styles.formSection}>
-                        <Text style={styles.sectionTitle}>📋 Personal Information</Text>
+                    <View style={[styles.formSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <Text style={[styles.sectionTitle, { color: colors.text }]}>📋 Personal Information</Text>
 
                         {/* Name */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Full Name *</Text>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>Full Name *</Text>
                             <Controller
                                 control={control}
                                 name="name"
                                 rules={{ required: "Full name is required" }}
-                                render={({ field: { onChange, value } }) => (
+                                render={({ field: { value, onChange } }) => (
                                     <View style={[
                                         styles.inputWrapper,
-                                        errors.name && styles.inputWrapperError
+                                        { backgroundColor: colors.background, borderColor: colors.border },
+                                        errors.name && styles.inputError
                                     ]}>
-                                        <Ionicons name="person-outline" size={20} color="#94A3B8" />
+                                        <Ionicons name="person-outline" size={20} color={colors.textSecondary} />
                                         <TextInput
-                                            style={styles.input}
+                                            style={[styles.input, { color: colors.text }]}
+                                            placeholder="Enter your full name"
+                                            placeholderTextColor={colors.textSecondary}
                                             value={value}
                                             onChangeText={onChange}
-                                            placeholder="Enter your full name"
-                                            placeholderTextColor="#94A3B8"
+                                            editable={bookingFor !== "me"}
                                         />
                                     </View>
                                 )}
@@ -186,7 +239,7 @@ export default function RpcBooking({ navigation }) {
 
                         {/* Email */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Email Address *</Text>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>Email Address *</Text>
                             <Controller
                                 control={control}
                                 name="email"
@@ -197,15 +250,16 @@ export default function RpcBooking({ navigation }) {
                                 render={({ field: { onChange, value } }) => (
                                     <View style={[
                                         styles.inputWrapper,
+                                        { backgroundColor: colors.background, borderColor: colors.border },
                                         errors.email && styles.inputWrapperError
                                     ]}>
-                                        <Ionicons name="mail-outline" size={20} color="#94A3B8" />
+                                        <Ionicons name="mail-outline" size={20} color={colors.textSecondary} />
                                         <TextInput
-                                            style={styles.input}
+                                            style={[styles.input, { color: colors.text }]}
                                             value={value}
                                             onChangeText={onChange}
                                             placeholder="Enter your email"
-                                            placeholderTextColor="#94A3B8"
+                                            placeholderTextColor={colors.textSecondary}
                                             keyboardType="email-address"
                                             autoCapitalize="none"
                                         />
@@ -219,7 +273,7 @@ export default function RpcBooking({ navigation }) {
 
                         {/* Mobile */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Mobile Number *</Text>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>Mobile Number *</Text>
                             <Controller
                                 control={control}
                                 name="mobile"
@@ -230,15 +284,16 @@ export default function RpcBooking({ navigation }) {
                                 render={({ field: { onChange, value } }) => (
                                     <View style={[
                                         styles.inputWrapper,
+                                        { backgroundColor: colors.background, borderColor: colors.border },
                                         errors.mobile && styles.inputWrapperError
                                     ]}>
-                                        <Ionicons name="call-outline" size={20} color="#94A3B8" />
+                                        <Ionicons name="call-outline" size={20} color={colors.textSecondary} />
                                         <TextInput
-                                            style={styles.input}
+                                            style={[styles.input, { color: colors.text }]}
                                             value={value}
                                             onChangeText={onChange}
                                             placeholder="Enter 10-digit mobile number"
-                                            placeholderTextColor="#94A3B8"
+                                            placeholderTextColor={colors.textSecondary}
                                             keyboardType="phone-pad"
                                             maxLength={10}
                                         />
@@ -253,27 +308,28 @@ export default function RpcBooking({ navigation }) {
                         {/* Row: Age & Gender */}
                         <View style={styles.row}>
                             <View style={[styles.inputGroup, styles.flex1]}>
-                                <Text style={styles.inputLabel}>Age *</Text>
+                                <Text style={[styles.inputLabel, { color: colors.text }]}>Age *</Text>
                                 <Controller
                                     control={control}
                                     name="age"
                                     rules={{
                                         required: "Age is required",
-                                        min: { value: 16, message: "Minimum age is 16" },
+                                        min: { value: 18, message: "Minimum age is 18" },
                                         max: { value: 65, message: "Maximum age is 65" },
                                     }}
                                     render={({ field: { onChange, value } }) => (
                                         <View style={[
                                             styles.inputWrapper,
+                                            { backgroundColor: colors.background, borderColor: colors.border },
                                             errors.age && styles.inputWrapperError
                                         ]}>
-                                            <Ionicons name="calendar-outline" size={20} color="#94A3B8" />
+                                            <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
                                             <TextInput
-                                                style={styles.input}
+                                                style={[styles.input, { color: colors.text }]}
                                                 value={value}
                                                 onChangeText={onChange}
                                                 placeholder="Age"
-                                                placeholderTextColor="#94A3B8"
+                                                placeholderTextColor={colors.textSecondary}
                                                 keyboardType="numeric"
                                             />
                                         </View>
@@ -285,7 +341,7 @@ export default function RpcBooking({ navigation }) {
                             </View>
 
                             <View style={[styles.inputGroup, styles.flex1]}>
-                                <Text style={styles.inputLabel}>Gender *</Text>
+                                <Text style={[styles.inputLabel, { color: colors.text }]}>Gender *</Text>
                                 <Controller
                                     control={control}
                                     name="gender"
@@ -293,15 +349,16 @@ export default function RpcBooking({ navigation }) {
                                     render={({ field: { onChange, value } }) => (
                                         <View style={[
                                             styles.inputWrapper,
+                                            { backgroundColor: colors.background, borderColor: colors.border },
                                             errors.gender && styles.inputWrapperError
                                         ]}>
-                                            <Ionicons name="person-outline" size={20} color="#94A3B8" />
+                                            <Ionicons name="person-outline" size={20} color={colors.textSecondary} />
                                             <TextInput
-                                                style={styles.input}
+                                                style={[styles.input, { color: colors.text }]}
                                                 value={value}
                                                 onChangeText={onChange}
                                                 placeholder="Gender"
-                                                placeholderTextColor="#94A3B8"
+                                                placeholderTextColor={colors.textSecondary}
                                             />
                                         </View>
                                     )}
@@ -314,7 +371,7 @@ export default function RpcBooking({ navigation }) {
 
                         {/* Address */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Address *</Text>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>Address *</Text>
                             <Controller
                                 control={control}
                                 name="address"
@@ -322,15 +379,16 @@ export default function RpcBooking({ navigation }) {
                                 render={({ field: { onChange, value } }) => (
                                     <View style={[
                                         styles.inputWrapper,
+                                        { backgroundColor: colors.background, borderColor: colors.border },
                                         errors.address && styles.inputWrapperError
                                     ]}>
-                                        <Ionicons name="location-outline" size={20} color="#94A3B8" />
+                                        <Ionicons name="location-outline" size={20} color={colors.textSecondary} />
                                         <TextInput
-                                            style={[styles.input, styles.textArea]}
+                                            style={[styles.input, styles.textArea, { color: colors.text }]}
                                             value={value}
                                             onChangeText={onChange}
                                             placeholder="Enter your full address"
-                                            placeholderTextColor="#94A3B8"
+                                            placeholderTextColor={colors.textSecondary}
                                             multiline
                                             numberOfLines={3}
                                             textAlignVertical="top"
@@ -346,54 +404,54 @@ export default function RpcBooking({ navigation }) {
                         {/* City, State, Pincode */}
                         <View style={styles.row}>
                             <View style={[styles.inputGroup, styles.flex1]}>
-                                <Text style={styles.inputLabel}>City</Text>
+                                <Text style={[styles.inputLabel, { color: colors.text }]}>City</Text>
                                 <Controller
                                     control={control}
                                     name="city"
                                     render={({ field: { onChange, value } }) => (
-                                        <View style={styles.inputWrapper}>
+                                        <View style={[styles.inputWrapper, { backgroundColor: colors.background, borderColor: colors.border }]}>
                                             <TextInput
-                                                style={styles.input}
+                                                style={[styles.input, { color: colors.text }]}
                                                 value={value}
                                                 onChangeText={onChange}
                                                 placeholder="City"
-                                                placeholderTextColor="#94A3B8"
+                                                placeholderTextColor={colors.textSecondary}
                                             />
                                         </View>
                                     )}
                                 />
                             </View>
                             <View style={[styles.inputGroup, styles.flex1]}>
-                                <Text style={styles.inputLabel}>State</Text>
+                                <Text style={[styles.inputLabel, { color: colors.text }]}>State</Text>
                                 <Controller
                                     control={control}
                                     name="state"
                                     render={({ field: { onChange, value } }) => (
-                                        <View style={styles.inputWrapper}>
+                                        <View style={[styles.inputWrapper, { backgroundColor: colors.background, borderColor: colors.border }]}>
                                             <TextInput
-                                                style={styles.input}
+                                                style={[styles.input, { color: colors.text }]}
                                                 value={value}
                                                 onChangeText={onChange}
                                                 placeholder="State"
-                                                placeholderTextColor="#94A3B8"
+                                                placeholderTextColor={colors.textSecondary}
                                             />
                                         </View>
                                     )}
                                 />
                             </View>
                             <View style={[styles.inputGroup, styles.flex1]}>
-                                <Text style={styles.inputLabel}>Pincode</Text>
+                                <Text style={[styles.inputLabel, { color: colors.text }]}>Pincode</Text>
                                 <Controller
                                     control={control}
                                     name="pincode"
                                     render={({ field: { onChange, value } }) => (
-                                        <View style={styles.inputWrapper}>
+                                        <View style={[styles.inputWrapper, { backgroundColor: colors.background, borderColor: colors.border }]}>
                                             <TextInput
-                                                style={styles.input}
+                                                style={[styles.input, { color: colors.text }]}
                                                 value={value}
                                                 onChangeText={onChange}
                                                 placeholder="Pincode"
-                                                placeholderTextColor="#94A3B8"
+                                                placeholderTextColor={colors.textSecondary}
                                                 keyboardType="numeric"
                                                 maxLength={6}
                                             />
@@ -405,19 +463,19 @@ export default function RpcBooking({ navigation }) {
 
                         {/* Message */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Message (Optional)</Text>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>Message (Optional)</Text>
                             <Controller
                                 control={control}
                                 name="message"
                                 render={({ field: { onChange, value } }) => (
-                                    <View style={styles.inputWrapper}>
-                                        <Ionicons name="chatbubble-outline" size={20} color="#94A3B8" />
+                                    <View style={[styles.inputWrapper, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                                        <Ionicons name="chatbubble-outline" size={20} color={colors.textSecondary} />
                                         <TextInput
-                                            style={[styles.input, styles.textArea]}
+                                            style={[styles.input, styles.textArea, { color: colors.text }]}
                                             value={value}
                                             onChangeText={onChange}
                                             placeholder="Any additional message or requirements"
-                                            placeholderTextColor="#94A3B8"
+                                            placeholderTextColor={colors.textSecondary}
                                             multiline
                                             numberOfLines={3}
                                             textAlignVertical="top"
@@ -437,14 +495,22 @@ export default function RpcBooking({ navigation }) {
                         >
                             <View style={[
                                 styles.checkbox,
+                                { borderColor: colors.border },
                                 isAgreed && styles.checkboxActive,
                             ]}>
                                 {isAgreed && (
                                     <Ionicons name="checkmark" size={16} color="#FFFFFF" />
                                 )}
                             </View>
-                            <Text style={styles.termsText}>
-                                I agree to the <Text style={styles.termsLink}>Terms & Conditions</Text> and <Text style={styles.termsLink}>Privacy Policy</Text>
+                            <Text style={[styles.termsText, { color: colors.textSecondary }]}>
+                                I agree to the{" "}
+                                <Text style={styles.termsLink} onPress={() => navigation.navigate("PrivacyPolicy")}>
+                                    Terms & Conditions
+                                </Text>
+                                {" "}and{" "}
+                                <Text style={styles.termsLink} onPress={() => navigation.navigate("TermsAndCondition")}>
+                                    Privacy Policy
+                                </Text>
                             </Text>
                         </TouchableOpacity>
                     </View>
@@ -453,7 +519,7 @@ export default function RpcBooking({ navigation }) {
                 </Animated.ScrollView>
 
                 {/* Bottom Action Bar */}
-                <View style={styles.bottomContainer}>
+                <View style={[styles.bottomContainer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
                     <View style={styles.bottomContent}>
                         <TouchableOpacity
                             style={[styles.submitButton, (!isAgreed || isLoading) && styles.submitButtonDisabled]}
@@ -725,5 +791,42 @@ const styles = StyleSheet.create({
         color: "#FFFFFF",
         fontSize: 16,
         fontWeight: "700",
+    },
+
+    bookingForSection: {
+        marginBottom: 20,
+    },
+    bookingForLabel: {
+        fontSize: 14,
+        fontWeight: "600",
+        color: "#1E293B",
+        marginBottom: 10,
+    },
+    bookingForRow: {
+        flexDirection: "row",
+        gap: 12,
+    },
+    bookingForOption: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        paddingVertical: 14,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        borderColor: "#eab308",
+        backgroundColor: "#FFFFFF",
+    },
+    bookingForOptionActive: {
+        backgroundColor: "#eab308",
+    },
+    bookingForText: {
+        fontSize: 14,
+        fontWeight: "600",
+        color: "#eab308",
+    },
+    bookingForTextActive: {
+        color: "#FFFFFF",
     },
 });

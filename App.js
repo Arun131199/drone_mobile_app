@@ -1,7 +1,7 @@
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 import TabNavigator from "./navigation/TabNavbar";
@@ -26,6 +26,7 @@ import SupportScreen from "./screens/profileScreens/SupportScreen";
 import AboutScreen from "./screens/profileScreens/AboutScreen";
 import SettingsScreen from "./screens/profileScreens/SettingsScreen";
 import LanguageScreen from "./screens/settingScreen/LanguageScreen";
+import UserGuideScreen from "./screens/settingScreen/UserGuideScreen";
 
 import "./localization/i18n";
 import PrivacyPolicyScreen from "./screens/settingScreen/PrivacyPolicyScreen";
@@ -39,15 +40,23 @@ import BookAppointmentScreen from "./screens/homeScreens/BookAppointmenScreen";
 import TrackOrdersScreen from "./screens/homeScreens/TrackOrderScreen";
 // import {GoogleSingin} from "@react-native-google-signin/google-signin"
 import { setCart, persistCart, restoreCart } from "./redux/cartSlice";
+import MyCourseDetailScreen from "./screens/MyCourseDetailScreen";
+import ForgotPasswordScreen from "./screens/authScreens/ForgotPasswordScreen";
 
 import Constants from "expo-constants";
 
-import { AppState } from "react-native";
+import {AppState,Platform,TouchableOpacity,View,Text,StyleSheet,} from "react-native";
 import { checkForOrderUpdates } from "./utils/orderStatusChecker";
 import OrderStatusBanner from "./components/OrderStatusBanner";
 
 import { registerForPushNotificationsAsync } from "./utils/registerForPushNotifications";
 import { updatePushToken } from "./service/notificationApi";
+import { ThemeProvider } from "./contexts/ThemeContext";
+
+import { authenticateWithBiometrics } from "./utils/biometricAuth";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Ionicons } from "@expo/vector-icons";
+import OrderConfirmationScreen from "./screens/storeScreens/OrderConfirmationScreen";
 
 
 const Stack = createNativeStackNavigator();
@@ -58,12 +67,18 @@ const Stack = createNativeStackNavigator();
 // })
 
 function AppContent() {
+  const [appLockEnabled, setAppLockEnabled] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
+  const [authenticating, setAuthenticating] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const dispatch = useDispatch();
   const [orderUpdateQueue, setOrderUpdateQueue] = useState([]);
   const currentUser = useSelector((state) => state.auth.user);
+  const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
+  const [wasLoggedIn, setWasLoggedIn] = useState(false);
+  const navigationRef = useRef(null);
 
-   const runOrderCheck = async () => {
+  const runOrderCheck = async () => {
     if (!currentUser?.id) return;
     const updates = await checkForOrderUpdates(currentUser.id);
     if (updates.length > 0) {
@@ -88,49 +103,95 @@ function AppContent() {
     };
   }, [currentUser?.id]);
 
-  useEffect(() => {
-    const setupNotifications = async () => {
-      if (!currentUser?.id) return;
-      if (Constants.appOwnership === "expo") {
-        console.log("Running in Expo Go - push notifications skipped.");
-        return;
-      }
+useEffect(() => {
+  if (
+    !currentUser?.id ||
+    Platform.OS === "web" ||
+    Constants.appOwnership === "expo"
+  ) {
+    return;
+  }
 
-      const Notifications = require("expo-notifications");
-      Notifications.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldShowAlert: true,
-          shouldPlaySound: true,
-          shouldSetBadge: false,
-        }),
-      });
+  const Notifications = require("expo-notifications");
+
+  let disposed = false;
+  let inFlight = false;
+  let registeredToken = null;
+
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+
+  const setupNotifications = async () => {
+    if (disposed || inFlight) return;
+
+    inFlight = true;
+
+    try {
+      const enabled = await AsyncStorage.getItem("notificationsEnabled");
+
+      if (enabled === "false") return;
 
       const token = await registerForPushNotificationsAsync();
-      if (token) {
-        try {
-          await updatePushToken(currentUser.id, token);
-          console.log("Push token registered:", token);
-        } catch (error) {
-          console.log("Failed to register push token", error);
-        }
-      }
-    };
 
+      if (
+        !disposed &&
+        token &&
+        token !== registeredToken &&
+        (await AsyncStorage.getItem("notificationsEnabled")) !== "false"
+      ) {
+        await updatePushToken(currentUser.id, token);
+        registeredToken = token;
+      }
+    } catch (error) {
+      console.warn(
+        "Push registration failed; will retry when app resumes:",
+        error.message
+      );
+    } finally {
+      inFlight = false;
+    }
+  };
+
+  setupNotifications();
+
+  const appStateSubscription = AppState.addEventListener(
+    "change",
+    (state) => {
+      if (state === "active") {
+        setupNotifications();
+      }
+    }
+  );
+
+  const tokenSubscription = Notifications.addPushTokenListener(() => {
+    registeredToken = null;
     setupNotifications();
-  }, [currentUser?.id]);
+  });
+
+  return () => {
+    disposed = true;
+    appStateSubscription.remove();
+    tokenSubscription.remove();
+  };
+}, [currentUser?.id]);
 
   useEffect(() => {
     if (Constants.appOwnership === "expo") return;
 
     const Notifications = require("expo-notifications");
 
-    const receivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
-      console.log("Notification received:", notification.request.content);
+      const receivedSubscription = Notifications.addNotificationReceivedListener(() => {
     });
 
     const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data;
-      console.log("Notification tapped:", data);
+      return data;
     });
 
     return () => {
@@ -188,12 +249,91 @@ function AppContent() {
     return unsubscribe;
   }, []);
 
+  useEffect(() => {
+    const loadLockPref = async () => {
+      const stored = await AsyncStorage.getItem("appLockEnabled");
+      const enabled = stored !== null ? JSON.parse(stored) : false;
+      setAppLockEnabled(enabled);
+      if (enabled) {
+        setIsLocked(true);
+      }
+    };
+    loadLockPref();
+  }, []);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active" && appLockEnabled) {
+        setIsLocked(true);
+      }
+    });
+
+    return () => subscription.remove();
+  }, [appLockEnabled]);
+
+  useEffect(() => {
+    const tryUnlock = async () => {
+      if (isLocked && !authenticating) {
+        setAuthenticating(true);
+        const success = await authenticateWithBiometrics();
+        setAuthenticating(false);
+        if (success) {
+          setIsLocked(false);
+        }
+      }
+    };
+    tryUnlock();
+  }, [isLocked]);
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      setWasLoggedIn(true);
+    } else if (wasLoggedIn && !isLoggedIn) {
+      // Session was active, now logged out (likely due to expired/invalid session)
+      setWasLoggedIn(false);
+      if (navigationRef.current) {
+        navigationRef.current.reset({
+          index: 0,
+          routes: [{ name: "Login" }],
+        });
+      }
+    }
+  }, [isLoggedIn]);
+
+  if (isLocked) {
+    return (
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: "#0F172A", justifyContent: "center", alignItems: "center" }}>
+          <Ionicons name="lock-closed" size={64} color="#eab308" />
+          <Text style={{ color: "#fff", fontSize: 18, fontWeight: "700", marginTop: 20 }}>
+            Vayuratha is Locked
+          </Text>
+          <Text style={{ color: "#94A3B8", fontSize: 14, marginTop: 8 }}>
+            {authenticating ? "Authenticating..." : "Verify your identity to continue"}
+          </Text>
+          <TouchableOpacity
+            style={{ marginTop: 24, backgroundColor: "#eab308", paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}
+            onPress={async () => {
+              setAuthenticating(true);
+              const success = await authenticateWithBiometrics();
+              setAuthenticating(false);
+              if (success) setIsLocked(false);
+            }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "700" }}>Try Again</Text>
+          </TouchableOpacity>
+        </View>
+      </GestureHandlerRootView>
+    );
+  }
+
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {showSplash ? (
-        <SplashScreen />
+        <SplashScreen onFinish={() => setShowSplash(false)}/>
       ) : (
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef}>
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen
               name="MainTabs"
@@ -243,6 +383,10 @@ function AppContent() {
             <Stack.Screen
               name="Checkout"
               component={CheckoutScreen}
+            />
+            <Stack.Screen
+              name="OrderConfirmation"
+              component={OrderConfirmationScreen}
             />
             <Stack.Screen
             name="PaymentMethods"
@@ -304,6 +448,19 @@ function AppContent() {
             name="TrackOrders"
             component={TrackOrdersScreen}
             />
+           <Stack.Screen
+            name="MyCourseDetail"
+            component={MyCourseDetailScreen}
+            />
+            <Stack.Screen
+            name="ForgotPassword"
+            component={ForgotPasswordScreen}
+            />
+            <Stack.Screen
+            name="UserGuide"
+            component={UserGuideScreen}
+            />
+            
           </Stack.Navigator>
         </NavigationContainer>
       )}
@@ -319,11 +476,12 @@ function AppContent() {
     </GestureHandlerRootView>
   );
 }
-
 export default function App() {
   return (
     <Provider store={store}>
-      <AppContent />
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </Provider>
   );
 }

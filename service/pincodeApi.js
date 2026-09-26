@@ -13,8 +13,7 @@ export const lookupPincode = async (pincode) => {
       };
     }
     return null;
-  } catch (error) {
-    console.log("Pincode lookup failed", error);
+    } catch {
     return null;
   }
 };

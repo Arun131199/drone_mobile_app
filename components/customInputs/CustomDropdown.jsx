@@ -8,6 +8,7 @@ import {
     StyleSheet,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "../../contexts/ThemeContext";
 
 export default function CustomDropdown({
     data,
@@ -16,20 +17,21 @@ export default function CustomDropdown({
     onSelect,
 }) {
     const [visible, setVisible] = useState(false);
-
+    const { colors } = useTheme();
     const selectedItem = data.find((item) => item.value === value);
 
     return (
         <View>
             {/* Dropdown Button */}
             <TouchableOpacity
-                style={styles.dropdown}
+                style={[styles.dropdown, { backgroundColor: colors.background, borderColor: colors.border }]}
                 onPress={() => setVisible(true)}
             >
                 <Text
                     style={[
                         styles.text,
-                        !selectedItem && { color: "#999" },
+                        { color: colors.text },
+                        !selectedItem && { color: colors.textSecondary },
                     ]}
                 >
                     {selectedItem ? selectedItem.label : placeholder}
@@ -38,7 +40,7 @@ export default function CustomDropdown({
                 <Ionicons
                     name={visible ? "chevron-up" : "chevron-down"}
                     size={20}
-                    color="#666"
+                    color={colors.textSecondary}
                 />
             </TouchableOpacity>
 
@@ -53,19 +55,19 @@ export default function CustomDropdown({
                     activeOpacity={1}
                     onPress={() => setVisible(false)}
                 >
-                    <View style={styles.modal}>
+                    <View style={[styles.modal, { backgroundColor: colors.card }]}>
                         <FlatList
                             data={data}
                             keyExtractor={(item) => item.value.toString()}
                             renderItem={({ item }) => (
                                 <TouchableOpacity
-                                    style={styles.item}
+                                    style={[styles.item, { borderBottomColor: colors.border }]}
                                     onPress={() => {
                                         onSelect(item.value);
                                         setVisible(false);
                                     }}
                                 >
-                                    <Text style={styles.itemText}>
+                                    <Text style={[styles.itemText, { color: colors.text }]}>
                                         {item.label}
                                     </Text>
                                 </TouchableOpacity>

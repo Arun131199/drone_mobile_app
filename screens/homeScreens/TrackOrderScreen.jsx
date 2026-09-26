@@ -13,7 +13,8 @@ import {
     TextInput,
     Modal,
     FlatList,
-    Image
+    Image,
+    Alert
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,11 +22,17 @@ import { useNavigation } from "@react-navigation/native";
 
 import { useSelector } from "react-redux";
 import { getUserOrders } from "../../service/productApi";
+import { useTheme } from "../../contexts/ThemeContext";
+
+import { cancelOrder } from "../../service/productApi";
+import ReplacementRequestModal from "../../components/ReplacementRequestModal";
 
 const { width } = Dimensions.get('window');
+;
 
 export default function TrackOrdersScreen() {
     const [orderId, setOrderId] = useState("");
+    const { isDark, colors } = useTheme();
     const [trackingResult, setTrackingResult] = useState(null);
     const [isTracking, setIsTracking] = useState(false);
     const [selectedOrder, setSelectedOrder] = useState(null);
@@ -35,6 +42,8 @@ export default function TrackOrdersScreen() {
     const pulseAnim = useRef(new Animated.Value(1)).current;
     const cardScale = useRef(new Animated.Value(1)).current;
     const navigation = useNavigation()
+    const [replacementModalVisible, setReplacementModalVisible] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
 
     const currentUser = useSelector((state) => state.auth.user);
     const [productOrders, setProductOrders] = useState([]);
@@ -68,7 +77,7 @@ export default function TrackOrdersScreen() {
         const trackingByStatus = {};
         (order.tracking || []).forEach((t) => { trackingByStatus[t.status] = t; });
 
-        const timeline = TRACKING_STEPS.map((step) => {
+        let timeline = TRACKING_STEPS.map((step) => {
             const entry = trackingByStatus[step.key];
             return {
                 status: step.status,
@@ -78,6 +87,25 @@ export default function TrackOrdersScreen() {
                 description: entry?.description || `Your order will be ${step.status.toLowerCase()}`,
             };
         });
+
+        if (order.orderStatus === "CANCELLED") {
+            const cancelledEntry = trackingByStatus["CANCELLED"];
+            const lastCompletedIndex = timeline.reduce(
+                (lastIdx, step, idx) => (step.completed ? idx : lastIdx), -1
+            );
+
+            timeline = [
+                ...timeline.slice(0, lastCompletedIndex + 1),
+                {
+                    status: "Cancelled",
+                    time: cancelledEntry ? new Date(cancelledEntry.updatedAt).toLocaleString() : "-",
+                    completed: true,
+                    icon: "close-circle",
+                    description: cancelledEntry?.description || "Order was cancelled",
+                    isCancelled: true,
+                },
+            ];
+        }
 
         return {
             id: order.orderId,
@@ -94,6 +122,7 @@ export default function TrackOrdersScreen() {
             trackingNumber: order.paymentReference || order.orderId,
             courier: "Vayuratha Logistics",
             timeline,
+            raw: order,
         };
     };
 
@@ -107,8 +136,7 @@ export default function TrackOrdersScreen() {
             try {
                 const orders = await getUserOrders(currentUser.id);
                 setProductOrders(orders.map(mapOrderToUI));
-            } catch (error) {
-                console.log("Failed to load orders", error);
+            } catch {
             } finally {
                 setOrdersLoading(false);
             }
@@ -252,14 +280,14 @@ export default function TrackOrdersScreen() {
                     Enter your order ID to track your drone parts delivery
                 </Text>
 
-                <View style={styles.inputWrapper}>
-                    <View style={styles.inputIconContainer}>
+                <View style={[styles.inputWrapper, { backgroundColor: colors.card }]}>
+                    <View style={[styles.inputIconContainer]}>
                         <Ionicons name="barcode" size={20} color="#eab308" />
                     </View>
                     <TextInput
-                        style={styles.orderInput}
+                        style={[styles.orderInput, { color: colors.text }]}
                         placeholder="Enter Order ID "
-                        placeholderTextColor="#9CA3AF"
+                        placeholderTextColor={colors.textSecondary}
                         value={orderId}
                         onChangeText={setOrderId}
                         autoCapitalize="characters"
@@ -303,7 +331,7 @@ export default function TrackOrdersScreen() {
                 }
             ]}
         >
-            <View style={styles.orderSummaryCard}>
+            <View style={[styles.orderSummaryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <LinearGradient
                     colors={[getStatusColor(order.status) + '15', getStatusColor(order.status) + '05']}
                     style={styles.orderSummaryGradient}
@@ -326,9 +354,9 @@ export default function TrackOrdersScreen() {
                                 )}
                             </View>
                             <View style={styles.productDetails}>
-                                <Text style={styles.productName}>{order.product}</Text>
-                                <Text style={styles.productCategory}>{order.category}</Text>
-                                <Text style={styles.productQuantity}>Qty: {order.quantity}</Text>
+                                <Text style={[styles.productName, { color: colors.text }]}>{order.product}</Text>
+                                <Text style={[styles.productCategory, { color: colors.textSecondary }]}>{order.category}</Text>
+                                <Text style={[styles.productQuantity, { color: colors.textSecondary }]}>Qty: {order.quantity}</Text>
                             </View>
                         </View>
 
@@ -343,42 +371,42 @@ export default function TrackOrdersScreen() {
 
                     <View style={styles.orderMetaInfo}>
                         <View style={styles.metaItem}>
-                            <Ionicons name="document-text" size={16} color="#6B7280" />
-                            <Text style={styles.metaLabel}>Order ID:</Text>
-                            <Text style={styles.metaValue}>{order.id}</Text>
+                            <Ionicons name="document-text" size={16} color={colors.textSecondary} />
+                            <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Order ID:</Text>
+                            <Text style={[styles.metaValue, { color: colors.text }]}>{order.id}</Text>
                         </View>
                         <View style={styles.metaItem}>
-                            <Ionicons name="calendar" size={16} color="#6B7280" />
-                            <Text style={styles.metaLabel}>Ordered:</Text>
-                            <Text style={styles.metaValue}>{order.orderDate}</Text>
+                            <Ionicons name="calendar" size={16} color={colors.textSecondary} />
+                            <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Ordered:</Text>
+                            <Text style={[styles.metaValue, { color: colors.text }]}>{order.orderDate}</Text>
                         </View>
                         <View style={styles.metaItem}>
-                            <Ionicons name="calendar-outline" size={16} color="#6B7280" />
-                            <Text style={styles.metaLabel}>Expected:</Text>
-                            <Text style={styles.metaValue}>{order.estimatedDelivery}</Text>
+                            <Ionicons name="calendar-outline" size={16} color={colors.textSecondary} />
+                            <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Expected:</Text>
+                            <Text style={[styles.metaValue, { color: colors.text }]}>{order.estimatedDelivery}</Text>
                         </View>
                         <View style={styles.metaItem}>
-                            <Ionicons name="pricetag" size={16} color="#6B7280" />
-                            <Text style={styles.metaLabel}>Price:</Text>
-                            <Text style={styles.metaValue}>{order.price}</Text>
+                            <Ionicons name="pricetag" size={16} color={colors.textSecondary} />
+                            <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Price:</Text>
+                            <Text style={[styles.metaValue, { color: colors.text }]}>{order.price}</Text>
                         </View>
                         {order.status !== 'confirmed' && (
                             <View style={styles.metaItem}>
-                                <Ionicons name="bus" size={16} color="#6B7280" />
-                                <Text style={styles.metaLabel}>Courier:</Text>
-                                <Text style={styles.metaValue}>{order.courier}</Text>
+                                <Ionicons name="bus" size={16} color={colors.textSecondary} />
+                                <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Courier:</Text>
+                                <Text style={[styles.metaValue, { color: colors.text }]}>{order.courier}</Text>
                             </View>
                         )}
                         <View style={styles.metaItem}>
-                            <Ionicons name="barcode" size={16} color="#6B7280" />
-                            <Text style={styles.metaLabel}>Tracking:</Text>
-                            <Text style={styles.metaValue}>{order.trackingNumber}</Text>
+                            <Ionicons name="barcode" size={16} color={colors.textSecondary} />
+                            <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Tracking:</Text>
+                            <Text style={[styles.metaValue, { color: colors.text }]}>{order.trackingNumber}</Text>
                         </View>
                     </View>
 
                     {/* Progress Bar */}
                     <View style={styles.progressSection}>
-                        <View style={styles.progressBarBackground}>
+                        <View style={[styles.progressBarBackground, { backgroundColor: colors.border }]}>
                             <Animated.View
                                 style={[
                                     styles.progressBarFill,
@@ -389,33 +417,35 @@ export default function TrackOrdersScreen() {
                                 ]}
                             />
                         </View>
-                        <Text style={styles.progressText}>{order.progress}% Complete</Text>
+                        <Text style={[styles.progressText, { color: colors.textSecondary }]}>{order.progress}% Complete</Text>
                     </View>
                 </LinearGradient>
             </View>
 
             {/* Timeline */}
-            <View style={styles.timelineContainer}>
-                <Text style={styles.timelineTitle}>Order Timeline</Text>
+            <View style={[styles.timelineContainer, { backgroundColor: colors.background }]}>
+                <Text style={[styles.timelineTitle, { color: colors.text }]}>Order Timeline</Text>
                 <View style={styles.timeline}>
                     {order.timeline.map((item, index) => (
                         <View key={index} style={styles.timelineItem}>
                             <View style={styles.timelineLeft}>
                                 <View style={[
                                     styles.timelineDot,
-                                    item.completed && { backgroundColor: getStatusColor(order.status) },
-                                    { borderColor: item.completed ? getStatusColor(order.status) : '#D1D5DB' }
+                                    { backgroundColor: colors.card },
+                                    item.completed && { backgroundColor: item.isCancelled ? '#EF4444' : getStatusColor(order.status) },
+                                    { borderColor: item.completed ? (item.isCancelled ? '#EF4444' : getStatusColor(order.status)) : colors.border }
                                 ]}>
                                     {item.completed ? (
                                         <Ionicons name="checkmark" size={12} color="#fff" />
                                     ) : (
-                                        <Ionicons name={item.icon} size={12} color="#9CA3AF" />
+                                        <Ionicons name={item.icon} size={12} color={colors.textSecondary} />
                                     )}
                                 </View>
                                 {index < order.timeline.length - 1 && (
                                     <View style={[
                                         styles.timelineLine,
-                                        item.completed && { backgroundColor: getStatusColor(order.status) }
+                                        { backgroundColor: colors.border },
+                                        item.completed && { backgroundColor: item.isCancelled ? '#EF4444' : getStatusColor(order.status) }
                                     ]} />
                                 )}
                             </View>
@@ -425,17 +455,39 @@ export default function TrackOrdersScreen() {
                             ]}>
                                 <Text style={[
                                     styles.timelineStatus,
-                                    item.completed && { color: '#1F2937' }
+                                    { color: colors.textSecondary },
+                                    item.completed && { color: colors.text }
                                 ]}>
                                     {item.status}
                                 </Text>
-                                <Text style={styles.timelineDescription}>{item.description}</Text>
-                                <Text style={styles.timelineTime}>{item.time}</Text>
+                                <Text style={[styles.timelineDescription, { color: colors.textSecondary }]}>{item.description}</Text>
+                                <Text style={[styles.timelineTime, { color: colors.textSecondary }]}>{item.time}</Text>
                             </View>
                         </View>
                     ))}
                 </View>
             </View>
+            {order.raw?.orderStatus && !['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'RETURNED', 'REFUNDED'].includes(order.raw.orderStatus) && (
+                <TouchableOpacity
+                    style={{ backgroundColor: '#FEE2E2', paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginTop: 16, marginHorizontal: 16 }}
+                    onPress={() => handleCancelOrder(order)}
+                    disabled={cancelling}
+                >
+                    <Text style={{ color: '#DC2626', fontWeight: '700' }}>
+                        {cancelling ? "Cancelling..." : "Cancel Order"}
+                    </Text>
+                </TouchableOpacity>
+            )}
+
+            {order.raw?.orderStatus === 'DELIVERED' && (
+                <TouchableOpacity
+                    style={{ backgroundColor: '#FEF3C7', paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginTop: 16, marginHorizontal: 16 }}
+                    onPress={() => setReplacementModalVisible(true)}
+                >
+                    <Text style={{ color: '#B45309', fontWeight: '700' }}>Request Replacement</Text>
+                </TouchableOpacity>
+            )}
+
         </Animated.View>
     );
 
@@ -451,13 +503,13 @@ export default function TrackOrdersScreen() {
         >
             <View style={styles.sectionHeader}>
                 <Ionicons name="list" size={24} color="#eab308" />
-                <Text style={styles.sectionTitle}>Your Product Orders</Text>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Your Product Orders</Text>
             </View>
             {ordersLoading && (
-                <Text style={{ textAlign: 'center', color: '#6B7280', marginVertical: 20 }}>Loading your orders...</Text>
+                <Text style={{ textAlign: 'center', color: colors.textSecondary, marginVertical: 20 }}>Loading your orders...</Text>
             )}
             {!ordersLoading && productOrders.length === 0 && (
-                <Text style={{ textAlign: 'center', color: '#6B7280', marginVertical: 20 }}>No orders yet</Text>
+                <Text style={{ textAlign: 'center', color: colors.textSecondary, marginVertical: 20 }}>No orders yet</Text>
             )}
 
             <FlatList
@@ -466,7 +518,7 @@ export default function TrackOrdersScreen() {
                 scrollEnabled={false}
                 renderItem={({ item }) => (
                     <TouchableOpacity
-                        style={styles.productCard}
+                        style={[styles.productCard, { backgroundColor: colors.card, borderColor: colors.border }]}
                         onPress={() => handleOrderPress(item)}
                         activeOpacity={0.9}
                     >
@@ -488,10 +540,10 @@ export default function TrackOrdersScreen() {
                                     )}
                                 </View>
                                 <View style={styles.productCardDetails}>
-                                    <Text style={styles.productCardName} numberOfLines={2}>
+                                    <Text style={[styles.productCardName, { color: colors.text }]} numberOfLines={2}>
                                         {item.product}
                                     </Text>
-                                    <Text style={styles.productCardCategory}>{item.category}</Text>
+                                    <Text style={[styles.productCardCategory, { color: colors.textSecondary }]}>{item.category}</Text>
                                 </View>
                             </View>
                             <LinearGradient
@@ -504,16 +556,16 @@ export default function TrackOrdersScreen() {
 
                         <View style={styles.productCardFooter}>
                             <View style={styles.productCardMeta}>
-                                <Text style={styles.productCardId}>{item.id}</Text>
-                                <Text style={styles.productCardDate}>{item.orderDate}</Text>
+                                <Text style={[styles.productCardId, { color: colors.textSecondary }]}>{item.id}</Text>
+                                <Text style={[styles.productCardDate, { color: colors.textSecondary }]}>{item.orderDate}</Text>
                             </View>
                             <View style={styles.productCardPrice}>
-                                <Text style={styles.productCardPriceText}>{item.price}</Text>
-                                <Text style={styles.productCardQuantity}>Qty: {item.quantity}</Text>
+                                <Text style={[styles.productCardPriceText, { color: colors.text }]}>{item.price}</Text>
+                                <Text style={[styles.productCardQuantity, { color: colors.textSecondary }]}>Qty: {item.quantity}</Text>
                             </View>
                         </View>
 
-                        <View style={styles.miniProgressBar}>
+                        <View style={[styles.miniProgressBar, { backgroundColor: colors.border }]}>
                             <View style={[
                                 styles.miniProgressFill,
                                 {
@@ -528,6 +580,46 @@ export default function TrackOrdersScreen() {
         </Animated.View>
     );
 
+    const handleCancelOrder = (order) => {
+        Alert.alert(
+            "Cancel Order",
+            `Are you sure you want to cancel order ${order.id}? This action cannot be undone.`,
+            [
+                { text: "No", style: "cancel" },
+                {
+                    text: "Yes, Cancel",
+                    style: "destructive",
+                    onPress: async () => {
+                        setCancelling(true);
+                        try {
+                            const res = await cancelOrder(order.raw?.id || order.id, currentUser.id, "Cancelled by customer");
+                            setCancelling(false);
+
+                            if (res?.success) {
+                                Alert.alert("Order Cancelled", "Your order has been cancelled successfully.");
+                                setSelectedOrder(mapOrderToUI(res.data));
+                            } else if (res?.message === "This order can no longer be cancelled") {
+                                // Backend already processed an earlier attempt successfully
+                                Alert.alert("Order Cancelled", "Your order has already been cancelled.");
+                            } else {
+                                Alert.alert("Error", res?.message || "Failed to cancel order");
+                            }
+                            await loadOrders();
+                        } catch (error) {
+                            setCancelling(false);
+                            // Network/timeout error — backend may have still processed it, so refresh to check ground truth
+                            await loadOrders();
+                            Alert.alert(
+                                "Please Check",
+                                "We couldn't confirm the cancellation due to a network issue. Please pull down to refresh and check your order status."
+                            );
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
     const renderOrderDetailModal = () => (
         <Modal
             visible={modalVisible}
@@ -536,16 +628,16 @@ export default function TrackOrdersScreen() {
             onRequestClose={() => setModalVisible(false)}
         >
             <View style={styles.modalContainer}>
-                <View style={styles.modalContent}>
-                    <View style={styles.modalHandle} />
+                <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
+                    <View style={[styles.modalHandle, { backgroundColor: colors.border }]} />
 
                     <View style={styles.modalHeader}>
-                        <Text style={styles.modalTitle}>Order Details</Text>
+                        <Text style={[styles.modalTitle, { color: colors.text }]}>Order Details</Text>
                         <TouchableOpacity
                             onPress={() => setModalVisible(false)}
                             style={styles.modalCloseButton}
                         >
-                            <Ionicons name="close" size={24} color="#6B7280" />
+                            <Ionicons name="close" size={24} color={colors.textSecondary} />
                         </TouchableOpacity>
                     </View>
 
@@ -558,26 +650,21 @@ export default function TrackOrdersScreen() {
     );
 
     return (
-        <SafeAreaView style={styles.safeArea}>
-            <StatusBar barStyle="dark-content" backgroundColor="#F9FAFB" />
+        <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+            <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                <LinearGradient
-                    colors={['#fff', '#fff']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.header}
-                >
+                <View style={[styles.header, { backgroundColor: colors.background }]}>
                     <View style={styles.headerContent}>
-                        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-                            <Ionicons name="chevron-back" size={24} />
+                        <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.card }]} onPress={() => navigation.goBack()}>
+                            <Ionicons name="chevron-back" size={24} color={colors.text} />
                         </TouchableOpacity>
-                        <Text style={styles.heading}>Track My Order</Text>
+                        <Text style={[styles.heading, { color: colors.text }]}>Track My Order</Text>
                     </View>
 
-                </LinearGradient>
+                </View>
 
                 {renderTrackingInput()}
 
@@ -590,6 +677,13 @@ export default function TrackOrdersScreen() {
                 {renderProductOrders()}
                 {renderOrderDetailModal()}
             </ScrollView>
+            <ReplacementRequestModal
+                visible={replacementModalVisible}
+                onClose={() => setReplacementModalVisible(false)}
+                order={{ id: selectedOrder?.raw?.id }}
+                userId={currentUser?.id}
+                onSuccess={() => setModalVisible(false)}
+            />
         </SafeAreaView>
     );
 }

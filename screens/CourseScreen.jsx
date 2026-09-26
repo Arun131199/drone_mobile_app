@@ -93,7 +93,7 @@ export default function CourseScreen() {
         }
 
         setFilteredData(filtered);
-        
+
     }, [selectedCategory, debouncedSearchQuery, getData]);
 
     // Handle refresh
@@ -117,7 +117,7 @@ export default function CourseScreen() {
                 setData(mapped);
                 setFilteredData(mapped);
             } catch (error) {
-                console.log("Failed to load courses", error);
+                throw new Error(error)
             } finally {
                 setCoursesLoading(false);
             }
@@ -228,7 +228,7 @@ export default function CourseScreen() {
                             isWishlisted={isInWishlist(item)}
                             onWishList={handleWishlistToggle}
                             onPress={() => navigation.navigate("CourseView", { data: item })}
-                            isHorizontal={viewMode === "grid" ? "false" : "true"}
+                            isHorizontal={viewMode !== "grid"}
                         />
                     </View>
                 )}
@@ -502,8 +502,7 @@ const styles = StyleSheet.create({
     },
 
     gridItem: {
-        flex: 1,
-        maxWidth: "50%",
+        width: "50%",
         paddingHorizontal: 4,
         marginBottom: 8,
     },

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "917171195138",
+    "project_id": "vayu-mobile-app",
+    "storage_bucket": "vayu-mobile-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:917171195138:android:f54416ba8ab39adf80461b",
+        "android_client_info": {
+          "package_name": "com.arun1311.vayurathaecom"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmgyXt_zaUXJ0WzDoJrC-ZEE8geSEDXi8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

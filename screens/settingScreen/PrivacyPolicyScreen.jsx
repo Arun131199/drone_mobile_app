@@ -11,11 +11,12 @@ import {
     Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useTheme } from "@react-navigation/native";
 
 const { width } = Dimensions.get("window");
 
 const Section = ({ title, children, icon }) => {
+    const { colors } = useTheme();
     const [expanded, setExpanded] = useState(true);
     const rotateAnim = useRef(new Animated.Value(0)).current;
 
@@ -34,7 +35,7 @@ const Section = ({ title, children, icon }) => {
     });
 
     return (
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <TouchableOpacity
                 onPress={toggleExpand}
                 style={styles.sectionHeader}
@@ -42,10 +43,10 @@ const Section = ({ title, children, icon }) => {
             >
                 <View style={styles.sectionHeaderLeft}>
                     {icon && <Text style={styles.sectionIcon}>{icon}</Text>}
-                    <Text style={styles.sectionTitle}>{title}</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
                 </View>
                 <Animated.View style={{ transform: [{ rotate }] }}>
-                    <Ionicons name="chevron-down" size={22} color="#64748B" />
+                    <Ionicons name="chevron-down" size={22} color={colors.textSecondary} />
                 </Animated.View>
             </TouchableOpacity>
 
@@ -57,21 +58,23 @@ const Section = ({ title, children, icon }) => {
         </View>
     );
 };
-
-const Bullet = ({ text, icon = "•" }) => (
-    <View style={styles.bulletRow}>
-        <View style={styles.bulletIcon}>
-            <Text style={styles.bulletDot}>{icon}</Text>
+const Bullet = ({ text, icon = "•" }) => {
+    const { colors } = useTheme();
+    return (
+        <View style={[styles.bulletRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.bulletIcon}>
+                <Text style={styles.bulletDot}>{icon}</Text>
+            </View>
+            <Text style={[styles.bulletText, { color: colors.text }]}>{text}</Text>
         </View>
-        <Text style={styles.bulletText}>{text}</Text>
-    </View>
-);
+    );
+};
 
 export default function PrivacyPolicyScreen() {
     const navigation = useNavigation();
     const scrollY = useRef(new Animated.Value(0)).current;
     const [_showBackToTop, setShowBackToTop] = useState(false);
-
+    const { isDark, colors } = useTheme();
     const handleScroll = (event) => {
         const offsetY = event.nativeEvent.contentOffset.y;
         setShowBackToTop(offsetY > 500);
@@ -84,12 +87,12 @@ export default function PrivacyPolicyScreen() {
     const scrollViewRef = useRef(null);
 
     return (
-        <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
-
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
             {/* Animated Header */}
             <Animated.View style={[
                 styles.header,
+                { backgroundColor: colors.background, borderBottomColor: colors.border },
                 {
                     opacity: scrollY.interpolate({
                         inputRange: [0, 100],
@@ -110,12 +113,12 @@ export default function PrivacyPolicyScreen() {
                     style={styles.backButton}
                     activeOpacity={0.7}
                 >
-                    <Ionicons name="chevron-back" size={24} color="#1E293B" />
-                    <Text style={styles.title}>Privacy Policy</Text>
+                    <Ionicons name="chevron-back" size={24} color={colors.text} />
+                    <Text style={[styles.title, { color: colors.text }]}>Privacy Policy</Text>
                 </TouchableOpacity>
 
 
-                <View style={styles.headerBadge}>
+                <View style={[styles.headerBadge, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
                     <Text style={styles.headerBadgeText}>Updated June 2026</Text>
                 </View>
             </Animated.View>
@@ -129,25 +132,25 @@ export default function PrivacyPolicyScreen() {
             >
                 {/* Hero Section */}
                 <View style={styles.heroSection}>
-                    <View style={styles.heroIconContainer}>
+                    <View style={[styles.heroIconContainer, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
                         <Ionicons name="shield-checkmark" size={40} color="#eab308" />
                     </View>
-                    <Text style={styles.heroTitle}>Your Privacy Matters</Text>
-                    <Text style={styles.heroDescription}>
+                    <Text style={[styles.heroTitle, { color: colors.text }]}>Your Privacy Matters</Text>
+                    <Text style={[styles.heroDescription, { color: colors.textSecondary }]}>
                         We are committed to protecting your personal information and
                         ensuring transparency in how we handle your data.
                     </Text>
                 </View>
 
                 <Section title="Introduction" icon="📋">
-                    <Text style={styles.paragraph}>
+                    <Text style={[styles.paragraph, { color: colors.textSecondary }]}>
                         Vayuratha Private Limited ("Vayuratha", "we", "our", or "us")
                         respects your privacy and is committed to protecting your personal
                         information.
                     </Text>
-                    <View style={styles.highlightBox}>
+                    <View style={[styles.highlightBox, { backgroundColor: 'rgba(234,179,8,0.1)' }]}>
                         <Ionicons name="information-circle" size={20} color="#eab308" />
-                        <Text style={styles.highlightText}>
+                        <Text style={[styles.highlightText, { color: colors.text }]}>
                             By accessing our website or using our services, you agree to the
                             terms of this Privacy Policy.
                         </Text>
@@ -155,8 +158,8 @@ export default function PrivacyPolicyScreen() {
                 </Section>
 
                 <Section title="Information We Collect" icon="📊">
-                    <View style={styles.categoryBadge}>
-                        <Text style={styles.categoryBadgeText}>Personal Information</Text>
+                    <View style={[styles.categoryBadge, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
+                        <Text style={[styles.categoryBadgeText, { color: colors.text }]}>Personal Information</Text>
                     </View>
                     <View style={styles.bulletGrid}>
                         <Bullet text="Full Name" icon="👤" />
@@ -172,8 +175,8 @@ export default function PrivacyPolicyScreen() {
                         <Bullet text="Photos & Videos" icon="📸" />
                     </View>
 
-                    <View style={styles.categoryBadge}>
-                        <Text style={styles.categoryBadgeText}>Technical Information</Text>
+                    <View style={[styles.categoryBadge, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
+                        <Text style={[styles.categoryBadgeText, { color: colors.text }]}>Technical Information</Text>
                     </View>
                     <View style={styles.bulletGrid}>
                         <Bullet text="IP Address" icon="🌐" />
@@ -184,8 +187,8 @@ export default function PrivacyPolicyScreen() {
                         <Bullet text="Cookies & Analytics" icon="🍪" />
                     </View>
 
-                    <View style={styles.categoryBadge}>
-                        <Text style={styles.categoryBadgeText}>Course & Service Information</Text>
+                    <View style={[styles.categoryBadge, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
+                        <Text style={[styles.categoryBadgeText, { color: colors.text }]}>Course & Service Information</Text>
                     </View>
                     <View style={styles.bulletGrid}>
                         <Bullet text="Course Enrollment Details" icon="📝" />
@@ -215,9 +218,9 @@ export default function PrivacyPolicyScreen() {
                 </Section>
 
                 <Section title="Sharing of Information" icon="🤝">
-                    <View style={styles.highlightBox}>
+                    <View style={[styles.highlightBox, { backgroundColor: 'rgba(234,179,8,0.1)' }]}>
                         <Ionicons name="shield-outline" size={20} color="#eab308" />
-                        <Text style={styles.highlightText}>
+                        <Text style={[styles.highlightText, { color: colors.text }]}>
                             Vayuratha does not sell, rent, or trade your personal information.
                             Information may only be shared where necessary.
                         </Text>
@@ -245,9 +248,9 @@ export default function PrivacyPolicyScreen() {
                 </Section>
 
                 <Section title="Payment Information" icon="💳">
-                    <View style={styles.securityCard}>
+                    <View style={[styles.securityCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                         <Ionicons name="lock-closed" size={24} color="#10B981" />
-                        <Text style={styles.securityText}>
+                        <Text style={[styles.securityText, { color: colors.textSecondary }]}>
                             Payments are processed through authorized payment gateways.
                             Vayuratha does not store complete credit card, debit card, UPI PIN,
                             or banking credentials.
@@ -257,35 +260,35 @@ export default function PrivacyPolicyScreen() {
 
                 <Section title="Data Security" icon="🔒">
                     <View style={styles.securityGrid}>
-                        <View style={styles.securityItem}>
+                        <View style={[styles.securityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                            <Text style={styles.securityItemText}>Unauthorized Access Protection</Text>
+                            <Text style={[styles.securityItemText, { color: colors.text }]}>Unauthorized Access Protection</Text>
                         </View>
-                        <View style={styles.securityItem}>
+                        <View style={[styles.securityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                            <Text style={styles.securityItemText}>Loss Prevention</Text>
+                            <Text style={[styles.securityItemText, { color: colors.text }]}>Loss Prevention</Text>
                         </View>
-                        <View style={styles.securityItem}>
+                        <View style={[styles.securityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                            <Text style={styles.securityItemText}>Misuse Prevention</Text>
+                            <Text style={[styles.securityItemText, { color: colors.text }]}>Misuse Prevention</Text>
                         </View>
-                        <View style={styles.securityItem}>
+                        <View style={[styles.securityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                            <Text style={styles.securityItemText}>Alteration Protection</Text>
+                            <Text style={[styles.securityItemText, { color: colors.text }]}>Alteration Protection</Text>
                         </View>
-                        <View style={styles.securityItem}>
+                        <View style={[styles.securityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                            <Text style={styles.securityItemText}>Disclosure Prevention</Text>
+                            <Text style={[styles.securityItemText, { color: colors.text }]}>Disclosure Prevention</Text>
                         </View>
-                        <View style={styles.securityItem}>
+                        <View style={[styles.securityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-                            <Text style={styles.securityItemText}>Data Destruction Protection</Text>
+                            <Text style={[styles.securityItemText, { color: colors.text }]}>Data Destruction Protection</Text>
                         </View>
                     </View>
                 </Section>
 
                 <Section title="Training Media Consent" icon="🎥">
-                    <Text style={styles.paragraph}>
+                    <Text style={[styles.paragraph, { color: colors.textSecondary }]}>
                         Participants may be photographed or recorded during training,
                         workshops, seminars, certification events, and demonstrations.
                     </Text>
@@ -309,9 +312,9 @@ export default function PrivacyPolicyScreen() {
                 </Section>
 
                 <Section title="Third-Party Links" icon="🔗">
-                    <View style={styles.highlightBox}>
+                    <View style={[styles.highlightBox, { backgroundColor: 'rgba(234,179,8,0.1)' }]}>
                         <Ionicons name="link" size={20} color="#eab308" />
-                        <Text style={styles.highlightText}>
+                        <Text style={[styles.highlightText, { color: colors.text }]}>
                             Our website may contain links to external websites. We are not
                             responsible for their privacy practices or content.
                         </Text>
@@ -319,7 +322,7 @@ export default function PrivacyPolicyScreen() {
                 </Section>
 
                 <Section title="Children's Privacy" icon="🧒">
-                    <Text style={styles.paragraph}>
+                    <Text style={[styles.paragraph, { color: colors.textSecondary }]}>
                         Our services are intended for individuals meeting course
                         eligibility requirements. Parents or guardians are responsible for
                         supervising minors.
@@ -345,7 +348,7 @@ export default function PrivacyPolicyScreen() {
                 </Section>
 
                 <Section title="Changes to this Policy" icon="🔄">
-                    <Text style={styles.paragraph}>
+                    <Text style={[styles.paragraph, { color: colors.textSecondary }]}>
                         Vayuratha Private Limited reserves the right to modify or update
                         this Privacy Policy at any time. Changes become effective
                         immediately after publication.
@@ -353,45 +356,45 @@ export default function PrivacyPolicyScreen() {
                 </Section>
 
                 {/* Contact Section - Enhanced */}
-                <View style={styles.contactCard}>
-                    <Text style={styles.contactTitle}>📞 Get in Touch</Text>
-                    <Text style={styles.contactSubtitle}>
+                <View style={[styles.contactCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.contactTitle, { color: colors.text }]}>📞 Get in Touch</Text>
+                    <Text style={[styles.contactSubtitle, { color: colors.textSecondary }]}>
                         Have questions about our privacy policy? We're here to help!
                     </Text>
 
                     <View style={styles.contactItem}>
-                        <View style={styles.contactIconContainer}>
+                        <View style={[styles.contactIconContainer, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
                             <Ionicons name="business" size={22} color="#eab308" />
                         </View>
                         <View>
-                            <Text style={styles.contactLabel}>Company</Text>
-                            <Text style={styles.contactValue}>Vayuratha Private Limited</Text>
+                            <Text style={[styles.contactLabel, { color: colors.textSecondary }]}>Company</Text>
+                            <Text style={[styles.contactValue, { color: colors.text }]}>Vayuratha Private Limited</Text>
                         </View>
                     </View>
 
                     <View style={styles.contactItem}>
-                        <View style={styles.contactIconContainer}>
+                        <View style={[styles.contactIconContainer, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
                             <Ionicons name="mail" size={22} color="#eab308" />
                         </View>
                         <View>
-                            <Text style={styles.contactLabel}>Email</Text>
-                            <Text style={styles.contactValue}>vayurathaexpotainment@gmail.com</Text>
+                            <Text style={[styles.contactLabel, { color: colors.textSecondary }]}>Email</Text>
+                            <Text style={[styles.contactValue, { color: colors.text }]}>vayurathaexpotainment@gmail.com</Text>
                         </View>
                     </View>
 
                     <View style={styles.contactItem}>
-                        <View style={styles.contactIconContainer}>
+                        <View style={[styles.contactIconContainer, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
                             <Ionicons name="globe" size={22} color="#eab308" />
                         </View>
                         <View>
-                            <Text style={styles.contactLabel}>Website</Text>
-                            <Text style={styles.contactValue}>www.vayuratha.com</Text>
+                            <Text style={[styles.contactLabel, { color: colors.textSecondary }]}>Website</Text>
+                            <Text style={[styles.contactValue, { color: colors.text }]}>www.vayuratha.com</Text>
                         </View>
                     </View>
 
-                    <View style={styles.agreementBox}>
+                    <View style={[styles.agreementBox, { backgroundColor: 'rgba(16,185,129,0.1)' }]}>
                         <Ionicons name="checkmark-circle" size={24} color="#10B981" />
-                        <Text style={styles.agreementText}>
+                        <Text style={[styles.agreementText, { color: colors.text }]}>
                             By accessing our website, enrolling in courses, purchasing
                             products, or using our services, you acknowledge that you have
                             read, understood, and agreed to this Privacy Policy.
@@ -712,5 +715,5 @@ const styles = StyleSheet.create({
         lineHeight: 20,
     },
 
-  
+
 });

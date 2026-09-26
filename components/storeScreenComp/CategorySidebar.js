@@ -10,16 +10,18 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { categories } from "../../utils/data/categories.js";
 
-// Icon mapping removed - now using icons from categories data
+import { useTheme } from "../../contexts/ThemeContext";
 
 export default function CategorySidebar({
   selectedCategory,
   onSelectCategory,
+  
 }) {
+      const { isDark, colors } = useTheme();
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>CATEGORIES</Text>
+     <View style={[styles.container, { backgroundColor: colors.card, borderRightColor: colors.border }]}>
+      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.headerTitle, { color: colors.textSecondary,backgroundColor:colors.background }]}>CATEGORIES</Text>
       </View>
       
       <FlatList
@@ -41,17 +43,19 @@ export default function CategorySidebar({
               <View style={styles.itemContent}>
                 <View style={[
                   styles.iconContainer,
+                  { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F3F4F6' },
                   isActive && styles.activeIconContainer
                 ]}>
                   <Ionicons 
                     name={iconName} 
                     size={18} 
-                    color={isActive ? '#eab308' : '#6B7280'} 
+                    color={isActive ? '#eab308' : colors.textSecondary} 
                   />
                 </View>
                 <Text
                   style={[
                     styles.text,
+                    { color: colors.textSecondary },
                     isActive && styles.activeText,
                   ]}
                   numberOfLines={2}

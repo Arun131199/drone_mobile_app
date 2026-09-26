@@ -7,6 +7,7 @@ import CustomDropdown from "../../components/customInputs/CustomDropdown";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { getUserOrders } from "../../service/productApi";
 import { getMyServiceBookings } from "../../service/serviceEnrollmentApi";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const { width } = Dimensions.get('window');
 
@@ -17,6 +18,7 @@ export default function MyBookingsScreen() {
     const navigation = useNavigation();
     const [openFilter, setOpenFilter] = useState(false);
     const [service, setService] = useState(null);
+    const { isDark, colors } = useTheme();
 
     // Animation values
     const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -90,8 +92,7 @@ export default function MyBookingsScreen() {
             );
 
             setBookings(combined);
-        } catch (error) {
-            console.log("Failed to load bookings", error);
+        } catch {
         } finally {
             setLoadingBookings(false);
         }
@@ -211,49 +212,48 @@ export default function MyBookingsScreen() {
 
     if (!loadingBookings && bookings.length === 0) {
         return (
-            <SafeAreaView style={styles.container}>
-                <View style={styles.header}>
+            <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+                <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
                     <TouchableOpacity
                         onPress={() => navigation.goBack()}
-                        style={styles.backButton}
+                        style={[styles.backButton, { backgroundColor: colors.card }]}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="chevron-back" size={24} color="#1a1a2e" />
+                        <Ionicons name="chevron-back" size={24} color={colors.text} />
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle}>My Orders</Text>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>My Orders</Text>
                     <View style={styles.headerRight} />
                 </View>
 
                 <View style={styles.emptyState}>
-                    <View style={styles.emptyIconContainer}>
+                    <View style={[styles.emptyIconContainer, { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#EEF2FF' }]}>
                         <Ionicons name="calendar-outline" size={64} color="#eab308" />
                     </View>
-                    <Text style={styles.emptyTitle}>No orders Yet</Text>
-                    <Text style={styles.emptySubtitle}>
+                    <Text style={[styles.emptyTitle, { color: colors.text }]}>No orders Yet</Text>
+                    <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
                         You haven't made any orders yet. Start exploring services or Products and Place Your Order!
                     </Text>
                 </View>
             </SafeAreaView>
         );
     }
-
     return (
-        <SafeAreaView style={styles.container}>
-            <View style={styles.header}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
                 <TouchableOpacity
                     onPress={() => navigation.goBack()}
-                    style={styles.backButton}
+                    style={[styles.backButton, { backgroundColor: colors.card }]}
                     activeOpacity={0.7}
                 >
-                    <Ionicons name="chevron-back" size={24} color="#1a1a2e" />
+                    <Ionicons name="chevron-back" size={24} color={colors.text} />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>My Orders</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>My Orders</Text>
                 <TouchableOpacity
-                    style={styles.filterButton}
+                    style={[styles.filterButton, { backgroundColor: colors.card }]}
                     onPress={() => setOpenFilter(true)}
                     activeOpacity={0.7}
                 >
-                    <Ionicons name="options-outline" size={24} color="#1a1a2e" />
+                    <Ionicons name="options-outline" size={24} color={colors.text} />
                     {service && (
                         <View style={styles.filterBadge} />
                     )}
@@ -261,45 +261,45 @@ export default function MyBookingsScreen() {
             </View>
 
             {/* Stats Summary */}
-            <View style={styles.statsContainer}>
+            <View style={[styles.statsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.statItem}>
-                    <Text style={styles.statNumber}>{bookings.length}</Text>
-                    <Text style={styles.statLabel}>Total</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>{bookings.length}</Text>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Total</Text>
                 </View>
-                <View style={styles.statDivider} />
+                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
                 <View style={styles.statItem}>
                     <Text style={[styles.statNumber, { color: '#10B981' }]}>
                         {bookings.filter(b => b.status === 'Confirmed').length}
                     </Text>
-                    <Text style={styles.statLabel}>Confirmed</Text>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Confirmed</Text>
                 </View>
-                <View style={styles.statDivider} />
+                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
                 <View style={styles.statItem}>
                     <Text style={[styles.statNumber, { color: '#F59E0B' }]}>
                         {bookings.filter(b => b.status === 'Pending').length}
                     </Text>
-                    <Text style={styles.statLabel}>Pending</Text>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Pending</Text>
                 </View>
-                <View style={styles.statDivider} />
+                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
                 <View style={styles.statItem}>
                     <Text style={[styles.statNumber, { color: '#eab308' }]}>
                         {bookings.filter(b => b.status === 'Completed').length}
                     </Text>
-                    <Text style={styles.statLabel}>Completed</Text>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Completed</Text>
                 </View>
             </View>
 
             {/* Active Filter Indicator */}
             {service && (
-                <View style={styles.activeFilterContainer}>
-                    <Text style={styles.activeFilterText}>
+                <View style={[styles.activeFilterContainer, { backgroundColor: colors.card }]}>
+                    <Text style={[styles.activeFilterText, { color: colors.textSecondary }]}>
                         Filtered by: <Text style={styles.activeFilterValue}>
                             {services.find(s => s.value === service)?.label || service}
                         </Text>
                     </Text>
                     <TouchableOpacity onPress={handleResetFilter} style={styles.clearFilterButton}>
-                        <Ionicons name="close-circle" size={18} color="#6B7280" />
-                        <Text style={styles.clearFilterText}>Clear</Text>
+                        <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+                        <Text style={[styles.clearFilterText, { color: colors.textSecondary }]}>Clear</Text>
                     </TouchableOpacity>
                 </View>
             )}
@@ -310,14 +310,14 @@ export default function MyBookingsScreen() {
                     contentContainerStyle={styles.scrollContent}
                 >
                     {loadingBookings && (
-                        <Text style={{ textAlign: 'center', color: '#6B7280', marginVertical: 20 }}>Loading your orders...</Text>
+                        <Text style={{ textAlign: 'center', color: colors.textSecondary, marginVertical: 20 }}>Loading your orders...</Text>
                     )}
 
                     {filteredBookings.length > 0 ? (
                         filteredBookings.map((item) => {
                             const statusConfig = getStatusConfig(item.status);
                             return (
-                                <View key={item.id} style={styles.bookingCard}>
+                                <View key={item.id} style={[styles.bookingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                                     {/* Service Image */}
                                     {item.serviceImage && (
                                         <Image
@@ -328,7 +328,12 @@ export default function MyBookingsScreen() {
                                     )}
 
                                     {/* Status Badge */}
-                                    <View style={[styles.statusBadge, { backgroundColor: statusConfig.bg }]}>
+                                    {/* Status Badge */}
+                                    <View style={[
+                                        styles.statusBadge,
+                                        { backgroundColor: statusConfig.bg },
+                                        !item.serviceImage && styles.statusBadgeInline
+                                    ]}>
                                         <Ionicons name={statusConfig.icon} size={14} color={statusConfig.color} />
                                         <Text style={[styles.statusText, { color: statusConfig.color }]}>
                                             {statusConfig.label}
@@ -338,7 +343,7 @@ export default function MyBookingsScreen() {
                                     <View style={styles.cardContent}>
                                         {/* Service Name + Type Badge */}
                                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
-                                            <Text style={[styles.serviceName, { marginBottom: 0 }]}>{item.service}</Text>
+                                            <Text style={[styles.serviceName, { marginBottom: 0, color: colors.text }]}>{item.service}</Text>
                                             <View style={{ backgroundColor: item.type === 'product' ? '#DBEAFE' : '#FEF3C7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
                                                 <Text style={{ fontSize: 10, fontWeight: '700', color: item.type === 'product' ? '#1D4ED8' : '#B45309' }}>
                                                     {item.type === 'product' ? 'PRODUCT' : 'SERVICE'}
@@ -347,32 +352,32 @@ export default function MyBookingsScreen() {
                                         </View>
 
                                         <View style={styles.infoRow}>
-                                            <Ionicons name="person-outline" size={16} color="#6B7280" />
-                                            <Text style={styles.infoText}>{item.name}</Text>
+                                            <Ionicons name="person-outline" size={16} color={colors.textSecondary} />
+                                            <Text style={[styles.infoText, { color: colors.textSecondary }]}>{item.name}</Text>
                                         </View>
 
                                         <View style={styles.infoRow}>
-                                            <Ionicons name="call-outline" size={16} color="#6B7280" />
-                                            <Text style={styles.infoText}>{item.mobile}</Text>
+                                            <Ionicons name="call-outline" size={16} color={colors.textSecondary} />
+                                            <Text style={[styles.infoText, { color: colors.textSecondary }]}>{item.mobile}</Text>
                                         </View>
 
                                         <View style={styles.infoRow}>
-                                            <Ionicons name="mail-outline" size={16} color="#6B7280" />
-                                            <Text style={styles.infoText}>{item.email}</Text>
+                                            <Ionicons name="mail-outline" size={16} color={colors.textSecondary} />
+                                            <Text style={[styles.infoText, { color: colors.textSecondary }]}>{item.email}</Text>
                                         </View>
 
                                         {/* Date & Time */}
-                                        <View style={styles.dateTimeContainer}>
+                                        <View style={[styles.dateTimeContainer, { backgroundColor: colors.background }]}>
                                             <View style={styles.dateTimeItem}>
                                                 <Ionicons name="calendar-outline" size={18} color="#eab308" />
-                                                <Text style={styles.dateTimeText}>
+                                                <Text style={[styles.dateTimeText, { color: colors.text }]}>
                                                     {item.date}
                                                 </Text>
                                             </View>
-                                            <View style={styles.dateTimeDivider} />
+                                            <View style={[styles.dateTimeDivider, { backgroundColor: colors.border }]} />
                                             <View style={styles.dateTimeItem}>
                                                 <Ionicons name={item.type === 'product' ? 'cash-outline' : 'time-outline'} size={18} color="#eab308" />
-                                                <Text style={styles.dateTimeText}>{item.time}</Text>
+                                                <Text style={[styles.dateTimeText, { color: colors.text }]}>{item.time}</Text>
                                             </View>
                                         </View>
                                     </View>
@@ -382,9 +387,9 @@ export default function MyBookingsScreen() {
                     ) : (
                         !loadingBookings && (
                             <View style={styles.noResultsContainer}>
-                                <Ionicons name="search-outline" size={64} color="#D1D5DB" />
-                                <Text style={styles.noResultsTitle}>No matching orders</Text>
-                                <Text style={styles.noResultsSubtitle}>
+                                <Ionicons name="search-outline" size={64} color={colors.textSecondary} />
+                                <Text style={[styles.noResultsTitle, { color: colors.text }]}>No matching orders</Text>
+                                <Text style={[styles.noResultsSubtitle, { color: colors.textSecondary }]}>
                                     Try adjusting your filter criteria
                                 </Text>
                                 <TouchableOpacity
@@ -421,6 +426,7 @@ export default function MyBookingsScreen() {
                                 <Animated.View
                                     style={[
                                         styles.modalContent,
+                                        { backgroundColor: colors.card },
                                         {
                                             transform: [
                                                 { scale: scaleAnim },
@@ -431,22 +437,22 @@ export default function MyBookingsScreen() {
                                 >
                                     {/* Modal Header */}
                                     <View style={styles.modalHeader}>
-                                        <Text style={styles.modalTitle}>Filter Orders</Text>
+                                        <Text style={[styles.modalTitle, { color: colors.text }]}>Filter Orders</Text>
                                         <TouchableOpacity
                                             onPress={handleCloseFilter}
-                                            style={styles.modalCloseButton}
+                                            style={[styles.modalCloseButton, { backgroundColor: colors.background }]}
                                             activeOpacity={0.7}
                                         >
-                                            <Ionicons name="close" size={24} color="#6B7280" />
+                                            <Ionicons name="close" size={24} color={colors.textSecondary} />
                                         </TouchableOpacity>
                                     </View>
 
                                     {/* Divider */}
-                                    <View style={styles.modalDivider} />
+                                    <View style={[styles.modalDivider, { backgroundColor: colors.border }]} />
 
                                     {/* Dropdown Section */}
                                     <View style={styles.modalDropdownSection}>
-                                        <Text style={styles.modalDropdownLabel}>
+                                        <Text style={[styles.modalDropdownLabel, { color: colors.text }]}>
                                             Select Status
                                         </Text>
                                         <CustomDropdown
@@ -454,10 +460,10 @@ export default function MyBookingsScreen() {
                                             value={service}
                                             onSelect={setService}
                                             placeholder="All Orders"
-                                            containerStyle={styles.customDropdownContainer}
-                                            textStyle={styles.customDropdownText}
-                                            placeholderStyle={styles.customDropdownPlaceholder}
-                                            dropdownStyle={styles.customDropdownList}
+                                            containerStyle={[styles.customDropdownContainer, { backgroundColor: colors.background, borderColor: colors.border }]}
+                                            textStyle={[styles.customDropdownText, { color: colors.text }]}
+                                            placeholderStyle={[styles.customDropdownPlaceholder, { color: colors.textSecondary }]}
+                                            dropdownStyle={[styles.customDropdownList, { backgroundColor: colors.card, borderColor: colors.border }]}
                                         />
                                     </View>
 
@@ -465,7 +471,7 @@ export default function MyBookingsScreen() {
                                     {service && (
                                         <View style={styles.selectedFilterContainer}>
                                             <Ionicons name="checkmark-circle" size={18} color="#10B981" />
-                                            <Text style={styles.selectedFilterText}>
+                                            <Text style={[styles.selectedFilterText, { color: colors.textSecondary }]}>
                                                 Filtering by: <Text style={styles.selectedFilterValue}>
                                                     {services.find(s => s.value === service)?.label}
                                                 </Text>
@@ -474,14 +480,14 @@ export default function MyBookingsScreen() {
                                     )}
 
                                     {/* Action Buttons */}
-                                    <View style={styles.modalActions}>
+                                    <View style={[styles.modalActions, { borderTopColor: colors.border }]}>
                                         <TouchableOpacity
                                             onPress={handleResetFilter}
-                                            style={styles.modalResetButton}
+                                            style={[styles.modalResetButton, { backgroundColor: colors.background }]}
                                             activeOpacity={0.7}
                                         >
-                                            <Ionicons name="refresh-outline" size={18} color="#6B7280" />
-                                            <Text style={styles.modalResetButtonText}>Reset</Text>
+                                            <Ionicons name="refresh-outline" size={18} color={colors.textSecondary} />
+                                            <Text style={[styles.modalResetButtonText, { color: colors.textSecondary }]}>Reset</Text>
                                         </TouchableOpacity>
 
                                         <View style={styles.modalActionButtons}>
@@ -596,6 +602,14 @@ const styles = StyleSheet.create({
         shadowRadius: 8,
         elevation: 2,
     },
+    statusBadgeInline: {
+        position: 'relative',
+        top: 0,
+        right: 0,
+        alignSelf: 'flex-end',
+        margin: 12,
+        marginBottom: 0,
+    },
     statItem: {
         flex: 1,
         alignItems: 'center',
@@ -697,9 +711,10 @@ const styles = StyleSheet.create({
         marginHorizontal: 12,
     },
     dateTimeText: {
-        fontSize: 14,
+        fontSize: 13,
         color: '#1A1A2E',
         fontWeight: '500',
+        flexShrink: 1,
     },
     actionContainer: {
         flexDirection: 'row',

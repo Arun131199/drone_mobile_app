@@ -10,26 +10,35 @@ import {
     Animated,
     Dimensions,
     Image,
-    ActivityIndicator
+    ActivityIndicator,
+    Alert
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef, useEffect } from "react";
 import ServiceCard from "../components/cards/ServiceCard";
-import { getAllCourses } from "../service/courseApi";
+import { getAllCourses, getCourseById } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 import ProductCard from "../components/cards/ProductCard";
 import NewArrivalsBanner from "../components/banner/NewArrivalsBanner";
-import { newArrivalsData } from "../utils/newArrivalsData";
 import { useNavigation } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
-import { courseData } from "../utils/data/courseDatas";
 import CourseCard from "../components/cards/CourseCard";
 import { toggleWishlistItem } from "../redux/wishlistSlice";
-
-const { width } = Dimensions.get('window');
+import { useTheme } from "../contexts/ThemeContext";
+import { globalSearch } from "../service/searchApi";
+import { getProductById } from "../service/productApi";
+import { getServiceById } from "../service/serviceApi";
 import { getAllServices } from "../service/serviceApi";
 import { mapServiceToUI } from "../utils/serviceMapper";
-import { getAllProducts } from "../service/productApi";
+import { getAllProducts, getNewArrivals } from "../service/productApi";
+
+
+import { useSpeechRecognitionEvent } from "expo-speech-recognition";
+import { requestSpeechPermissions, startListening, stopListening } from "../utils/voiceSearch";
+import NotificationModal from "../components/NotificationModal";
+import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../service/notificationCenter";
+
+const { width } = Dimensions.get('window');
 
 const mapProduct = (p) => {
     const hasDiscount = p.discountPrice != null && p.discountPrice < p.price;
@@ -53,6 +62,8 @@ const mapProduct = (p) => {
     };
 };
 
+
+
 export default function HomeScreen() {
     const [search, setSearch] = useState("");
     const [_showCategories, setShowCategories] = useState(false);
@@ -62,16 +73,76 @@ export default function HomeScreen() {
     const [productsLoading, setProductsLoading] = useState(true);
     const navigation = useNavigation()
     const [getCourseData, setCourseData] = useState([])
-    const [coursesLoading, setCoursesLoading] = useState(true);
+    const [_coursesLoading, setCoursesLoading] = useState(true);
     const [services, setServices] = useState([]);
     const [servicesLoading, setServicesLoading] = useState(true);
+    const [newArrivals, setNewArrivals] = useState([]);
+    const [newArrivalsLoading, setNewArrivalsLoading] = useState(true);
+    const [isListening, setIsListening] = useState(false);
+    const { isDark, colors } = useTheme();
+    const [notificationModalVisible, setNotificationModalVisible] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [notificationsLoading, setNotificationsLoading] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
 
+    const [searchResults, setSearchResults] = useState([]);
+    const [searchLoading, setSearchLoading] = useState(false);
+    const [showSearchResults, setShowSearchResults] = useState(false);
 
     const user = useSelector(
         state => state.auth.user
     )
+    const wishlistItems = useSelector((state) => state.wishlist.items || []);
+    useSpeechRecognitionEvent("start", () => {
+        setIsListening(true);
+        setTimeout(() => {
+            stopListening();
+        }, 12000);
+    });
+
+    useSpeechRecognitionEvent("end", () => setIsListening(false));
+
+    useSpeechRecognitionEvent("result", (event) => {
+        const transcript = event.results?.[0]?.transcript;
+        if (transcript && event.isFinal) {
+            setSearch(transcript);
+        }
+    });
+
+    useSpeechRecognitionEvent("error", (event) => {
+        setIsListening(false);
+    });
 
     const dispatch = useDispatch()
+
+    const handleVoiceSearch = async () => {
+        if (isListening) {
+            stopListening();
+            setIsListening(false);
+            return;
+        }
+
+        const granted = await requestSpeechPermissions();
+        if (!granted) {
+            Alert.alert(
+                "Not Available",
+                "Voice search needs the app's development build. It'll work once that's installed — for now please type your search."
+            );
+            return;
+        }
+        startListening();
+    };
+
+    useEffect(() => {
+        const loadUnreadCount = async () => {
+            if (!user?.id) return;
+            await syncNotifications(user.id);
+            const count = await getUnreadCount();
+            setUnreadCount(count);
+        };
+        loadUnreadCount();
+    }, [user?.id]);
+
     useEffect(() => {
         Animated.parallel([
             Animated.timing(fadeAnim, {
@@ -89,13 +160,80 @@ export default function HomeScreen() {
     }, []);
 
     useEffect(() => {
+        if (!search || search.trim().length < 2) {
+            setSearchResults([]);
+            setShowSearchResults(false);
+            return;
+        }
+
+        const timer = setTimeout(async () => {
+            setSearchLoading(true);
+            try {
+                const results = await globalSearch(search.trim());
+                setSearchResults(results);
+                setShowSearchResults(true);
+            } catch {
+            } finally {
+                setSearchLoading(false);
+            }
+        }, 500);
+
+        return () => clearTimeout(timer);
+    }, [search]);
+
+    const handleSearchResultPress = async (item) => {
+        setShowSearchResults(false);
+        setSearch("");
+
+        try {
+            if (item.type === "PRODUCT") {
+                const product = await getProductById(item.id, user?.id);
+                if (product) {
+                    navigation.navigate("StoreDetail", { product: mapProduct(product) });
+                }
+            } else if (item.type === "SERVICE") {
+                const service = await getServiceById(item.id);
+                if (service) {
+                    navigation.navigate("ServiceDetail", { service: mapServiceToUI(service) });
+                }
+            } else if (item.type === "COURSE") {
+                const course = await getCourseById(item.id, user?.id);
+                if (course) {
+                    navigation.navigate("CourseView", { data: mapCourseToUI(course) });
+                }
+            }
+        } catch (error) {
+            console.log(error)
+        }
+    };
+
+    const handleOpenNotifications = async () => {
+        setNotificationModalVisible(true);
+        setNotificationsLoading(true);
+        try {
+            await syncNotifications(user?.id);
+            const list = await getNotifications();
+            setNotifications(list);
+            await markAllAsRead();
+            setUnreadCount(0);
+        } catch {
+        } finally {
+            setNotificationsLoading(false);
+        }
+    };
+
+    const handleClearNotifications = async () => {
+        await clearNotifications();
+        setNotifications([]);
+    };
+
+    useEffect(() => {
         const loadServices = async () => {
             setServicesLoading(true);
             try {
                 const data = await getAllServices();
                 setServices(data.map(mapServiceToUI));
-            } catch (error) {
-                console.log("Failed to load services", error);
+            } catch {
             } finally {
                 setServicesLoading(false);
             }
@@ -109,8 +247,7 @@ export default function HomeScreen() {
             try {
                 const data = await getAllProducts();
                 setServiceData(data.map(mapProduct));
-            } catch (error) {
-                console.log("Failed to load products", error);
+            } catch {
             } finally {
                 setProductsLoading(false);
             }
@@ -124,8 +261,7 @@ export default function HomeScreen() {
             try {
                 const data = await getAllCourses(user?.id);
                 setCourseData(data.map(mapCourseToUI));
-            } catch (error) {
-                console.log("Failed to load courses", error);
+            } catch {
             } finally {
                 setCoursesLoading(false);
             }
@@ -133,9 +269,31 @@ export default function HomeScreen() {
         loadCourses();
     }, [user?.id]);
 
+    useEffect(() => {
+        const loadNewArrivals = async () => {
+            setNewArrivalsLoading(true);
+            try {
+                const data = await getNewArrivals(user?.id);
+                setNewArrivals(data.map((p) => ({
+                    id: p.id,
+                    productName: p.productName,
+                    category: p.category,
+                    price: `₹${Number(p.discountPrice ?? p.price).toLocaleString("en-IN")}`,
+                    primaryImage: p.mainImage,
+                    rating: p.averageRating || 0,
+                    raw: p,
+                })));
+            } catch {
+            } finally {
+                setNewArrivalsLoading(false);
+            }
+        };
+        loadNewArrivals();
+    }, [user?.id]);
+
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
@@ -151,34 +309,38 @@ export default function HomeScreen() {
                     ]}
                 >
                     <View>
-                        <Text style={styles.greeting}>Hello, 👋</Text>
-                        <Text style={styles.userName}>{user?.name || `User`}</Text>
+                        <Text style={[styles.greeting, { color: colors.textSecondary }]}>Hello, 👋</Text>
+                        <Text style={[styles.userName, { color: colors.text }]}>{user?.name || `User`}</Text>
                     </View>
                     <View style={styles.headerActions}>
-                        <TouchableOpacity style={styles.notificationButton}>
-                            <View style={styles.notificationBadge}>
-                                <Text style={styles.badgeText}>3</Text>
-                            </View>
-                            <Ionicons name="notifications-outline" size={24} color="#1F2937" />
+                        <TouchableOpacity style={styles.notificationButton} onPress={handleOpenNotifications}>
+                            {unreadCount > 0 && (
+                                <View style={[styles.notificationBadge, { borderColor: colors.background }]}>
+                                    <Text style={styles.notificationBadgeText}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
+                                </View>
+                            )}
+                            <Ionicons name="notifications-outline" size={24} color={colors.text} />
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.profileButton} onPress={() => {
-                            navigation.navigate("Profile")
+                            navigation.navigate(user ? "Profile" : "Login")
                         }}>
                             <View style={styles.profilePlaceholder}>
                                 {
-                                    user?.image ? (
+                                    user?.profileImage ? (
                                         <Image
-                                            source={{ uri: user.image }}
+                                            source={{ uri: user.profileImage }}
                                             style={{
                                                 width: 40,
                                                 height: 40,
                                                 borderRadius: 100
                                             }}
                                         />
-                                    ) : (
-                                        <Text>
-                                            {user?.name?.slice(0, 2)}
+                                    ) : user?.name ? (
+                                        <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
+                                            {user.name.slice(0, 2)}
                                         </Text>
+                                    ) : (
+                                        <Ionicons name="person" size={20} color="#FFFFFF" />
                                     )
                                 }
                             </View>
@@ -190,25 +352,66 @@ export default function HomeScreen() {
                 <Animated.View
                     style={[
                         styles.searchContainer,
+                        { backgroundColor: colors.card, borderColor: colors.border },
                         {
                             opacity: fadeAnim,
                             transform: [{ translateY: slideAnim }]
                         }
                     ]}
                 >
-                    <Ionicons name="search" size={22} color="#9CA3AF" />
+                    <Ionicons name="search" size={22} color={colors.textSecondary} />
                     <TextInput
                         placeholder="Search products, services..."
-                        placeholderTextColor="#9CA3AF"
-                        style={styles.searchInput}
+                        placeholderTextColor={colors.textSecondary}
+                        style={[styles.searchInput, { color: colors.text }]}
                         value={search}
                         onChangeText={setSearch}
                         returnKeyType="search"
                     />
-                    <TouchableOpacity style={styles.voiceButton}>
-                        <Ionicons name="mic-outline" size={22} color="#eab308" />
+                    <TouchableOpacity style={styles.voiceButton} onPress={handleVoiceSearch}>
+                        <Ionicons
+                            name={isListening ? "mic" : "mic-outline"}
+                            size={22}
+                            color={isListening ? "#EF4444" : "#eab308"}
+                        />
                     </TouchableOpacity>
                 </Animated.View>
+
+                {showSearchResults && (
+                    <View style={[styles.searchResultsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        {searchLoading ? (
+                            <ActivityIndicator size="small" color="#eab308" style={{ paddingVertical: 20 }} />
+                        ) : searchResults.length > 0 ? (
+                            searchResults.map((item, index) => (
+                                <TouchableOpacity
+                                    key={`${item.type}-${item.id}-${index}`}
+                                    style={[styles.searchResultItem, { borderBottomColor: colors.border }]}
+                                    onPress={() => handleSearchResultPress(item)}
+                                >
+                                    <Image
+                                        source={item.image ? { uri: item.image } : undefined}
+                                        style={styles.searchResultImage}
+                                    />
+                                    <View style={{ flex: 1, marginLeft: 12 }}>
+                                        <Text style={[styles.searchResultTitle, { color: colors.text }]} numberOfLines={1}>
+                                            {item.title}
+                                        </Text>
+                                        <Text style={[styles.searchResultSubtitle, { color: colors.textSecondary }]}>
+                                            {item.type} {item.subtitle ? `· ${item.subtitle}` : ""}
+                                        </Text>
+                                    </View>
+                                    {item.price && (
+                                        <Text style={styles.searchResultPrice}>{item.price}</Text>
+                                    )}
+                                </TouchableOpacity>
+                            ))
+                        ) : (
+                            <Text style={{ textAlign: 'center', padding: 20, color: colors.textSecondary }}>
+                                No results found
+                            </Text>
+                        )}
+                    </View>
+                )}
 
 
                 {/* Hero Card */}
@@ -221,20 +424,20 @@ export default function HomeScreen() {
                         }
                     ]}
                 >
-                    <View style={styles.heroCard}>
+                    <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                         <View style={styles.heroBackground}>
-                            <View style={styles.heroGradient} />
+                            <View style={[styles.heroGradient, isDark && { opacity: 0.15 }]} />
                         </View>
 
                         <View style={styles.heroContent}>
                             <View style={styles.textContainer}>
-                                <View style={styles.badgeContainer}>
-                                    <Text style={styles.badgeText}>🚀 New Program</Text>
+                                <View style={styles.heroBadge}>
+                                    <Text style={styles.heroBadgeText}>🚀 New Program</Text>
                                 </View>
-                                <Text style={styles.cardTitle}>
+                                <Text style={[styles.cardTitle, { color: colors.text }]}>
                                     Become a Certified Drone Pilot
                                 </Text>
-                                <Text style={styles.cardDescription}>
+                                <Text style={[styles.cardDescription, { color: colors.textSecondary }]}>
                                     Join our comprehensive training program and start your career in the drone industry today.
                                 </Text>
                                 <TouchableOpacity style={styles.registerButton} activeOpacity={0.8} onPress={() => navigation.navigate("RpcBooking")}>
@@ -243,7 +446,7 @@ export default function HomeScreen() {
                                 </TouchableOpacity>
                             </View>
                             <View style={styles.imageContainer}>
-                                <View style={styles.iconCircle}>
+                                <View style={[styles.iconCircle, isDark && { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
                                     <Ionicons name="airplane" size={60} color="#eab308" />
                                 </View>
                             </View>
@@ -263,8 +466,8 @@ export default function HomeScreen() {
                 >
                     <View style={styles.sectionHeader}>
                         <View>
-                            <Text style={styles.sectionTitle}>Popular Services</Text>
-                            <Text style={styles.sectionSubtitle}>Find the best services for you</Text>
+                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Popular Services</Text>
+                            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>Find the best services for you</Text>
                         </View>
                         <TouchableOpacity style={styles.seeAllButton} onPress={() => navigation.navigate("Service")}>
                             <Text style={styles.seeAllText}>See All</Text>
@@ -307,11 +510,11 @@ export default function HomeScreen() {
                     {/* Header Section */}
                     <View style={styles.headerContainer}>
                         <View>
-                            <Text style={styles.sectionTitle}>Popular Products</Text>
-                            <Text style={styles.sectionSubtitle}>Find the best products for you</Text>
+                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Popular Products</Text>
+                            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>Find the best products for you</Text>
                         </View>
                         <TouchableOpacity
-                            style={styles.viewAllButton}
+                            style={[styles.viewAllButton, isDark && { backgroundColor: 'rgba(234,179,8,0.12)' }]}
                             onPress={() => navigation.navigate("Store")}
                             activeOpacity={0.7}
                         >
@@ -358,11 +561,11 @@ export default function HomeScreen() {
                 <Animated.View style={styles.sectionContainer}>
                     <View style={styles.headerContainer}>
                         <View>
-                            <Text style={styles.sectionTitle}>Popular Courses</Text>
-                            <Text style={styles.sectionSubtitle}>Find the best courses for you</Text>
+                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Popular Courses</Text>
+                            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>Find the best courses for you</Text>
                         </View>
                         <TouchableOpacity
-                            style={styles.viewAllButton}
+                            style={[styles.viewAllButton, isDark && { backgroundColor: 'rgba(234,179,8,0.12)' }]}
                             onPress={() => navigation.navigate("Courses")}
                             activeOpacity={0.7}
                         >
@@ -381,10 +584,17 @@ export default function HomeScreen() {
                                     item={item}
                                     courseName={item?.courseName}
                                     cardImage={item?.cardImage}
-                                    primaryTitle={item?.primaryTitile}
+                                    primaryTitle={item?.primaryTitle}
+                                    price={`₹${item?.price}`}
+                                    rating={item?.ratings || 4.5}
+                                    students={item?.students}
+                                    duration={item?.duration || "4 weeks"}
+                                    isFeatured={item?.isFeatured || false}
+                                    isWishlisted={wishlistItems.some((w) => w.id === item.id && w.type === "course")}
+                                    isHorizontal={true}
                                     onWishList={(selectedItem) => {
                                         if (selectedItem) {
-                                            dispatch(toggleWishlistItem(selectedItem));
+                                            dispatch(toggleWishlistItem({ ...selectedItem, type: "course" }));
                                         }
                                     }}
                                     onPress={() => navigation.navigate("CourseView", { data: item })}
@@ -394,19 +604,20 @@ export default function HomeScreen() {
                     </View>
                 </Animated.View>
 
-                <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-                    <NewArrivalsBanner
-                        data={newArrivalsData}
-                        onProductPress={(item) => {
-                            console.log('Product clicked:', item.productName);
-                            // Navigate to product detail
-                        }}
-                        autoPlay={true}
-                        autoPlayInterval={3000}
-                        showDots={true}
-                        showArrow={true}
-                    />
-                </View>
+                {!newArrivalsLoading && newArrivals.length > 0 && (
+                    <View style={{ flex: 1, backgroundColor: colors.background }}>
+                        <NewArrivalsBanner
+                            data={newArrivals}
+                            onProductPress={(item) => {
+                                navigation.navigate("StoreDetail", { product: mapProduct(item.raw) });
+                            }}
+                            autoPlay={true}
+                            autoPlayInterval={3000}
+                            showDots={true}
+                            showArrow={true}
+                        />
+                    </View>
+                )}
                 <Animated.View
                     style={[
                         styles.quickActions,
@@ -417,29 +628,36 @@ export default function HomeScreen() {
                     ]}
                 >
                     <View style={styles.quickActionsHeader}>
-                        <Text style={styles.sectionTitle}>Quick Actions</Text>
+                        <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick Actions</Text>
                     </View>
                     <View style={styles.quickActionsGrid}>
                         <TouchableOpacity style={styles.quickActionItem} onPress={() => navigation.navigate("BookAppointment")}>
-                            <View style={[styles.quickActionIcon, { backgroundColor: '#EEF2FF' }]}>
+                            <View style={[styles.quickActionIcon, { backgroundColor: isDark ? 'rgba(99,102,241,0.15)' : '#EEF2FF' }]}>
                                 <Ionicons name="calendar" size={24} color="#eab308" />
                             </View>
-                            <Text style={styles.quickActionText}>Book Appointment</Text>
+                            <Text style={[styles.quickActionText, { color: colors.textSecondary }]}>Book Appointment</Text>
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.quickActionItem} onPress={() => navigation.navigate("TrackOrders")}>
-                            <View style={[styles.quickActionIcon, { backgroundColor: '#FEF3C7' }]}>
+                            <View style={[styles.quickActionIcon, { backgroundColor: isDark ? 'rgba(245,158,11,0.15)' : '#FEF3C7' }]}>
                                 <Ionicons name="time" size={24} color="#F59E0B" />
                             </View>
-                            <Text style={styles.quickActionText}>Track Order</Text>
+                            <Text style={[styles.quickActionText, { color: colors.textSecondary }]}>Track Order</Text>
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.quickActionItem} onPress={() => navigation.navigate("Support")}>
-                            <View style={[styles.quickActionIcon, { backgroundColor: '#D1FAE5' }]}>
+                            <View style={[styles.quickActionIcon, { backgroundColor: isDark ? 'rgba(16,185,129,0.15)' : '#D1FAE5' }]}>
                                 <Ionicons name="chatbubbles" size={24} color="#10B981" />
                             </View>
-                            <Text style={styles.quickActionText}>Support</Text>
+                            <Text style={[styles.quickActionText, { color: colors.textSecondary }]}>Support</Text>
                         </TouchableOpacity>
                     </View>
                 </Animated.View>
+                <NotificationModal
+                    visible={notificationModalVisible}
+                    onClose={() => setNotificationModalVisible(false)}
+                    notifications={notifications}
+                    loading={notificationsLoading}
+                    onClear={handleClearNotifications}
+                />
             </ScrollView>
         </SafeAreaView>
     );
@@ -503,7 +721,7 @@ const styles = StyleSheet.create({
         borderColor: '#F8FAFC',
     },
 
-    badgeText: {
+    notificationBadgeText: {
         color: '#FFFFFF',
         fontSize: 10,
         fontWeight: '700',
@@ -561,43 +779,6 @@ const styles = StyleSheet.create({
         padding: 8,
     },
 
-    categoriesContainer: {
-        marginTop: 20,
-        paddingHorizontal: 20,
-    },
-
-    categoriesList: {
-        gap: 10,
-        paddingRight: 20,
-    },
-
-    categoryItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 30,
-        backgroundColor: '#F1F5F9',
-        gap: 8,
-        borderWidth: 1,
-        borderColor: 'transparent',
-    },
-
-    categoryItemActive: {
-        backgroundColor: '#eab308',
-        borderColor: '#eab308',
-    },
-
-    categoryText: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: '#6B7280',
-    },
-
-    categoryTextActive: {
-        color: '#FFFFFF',
-    },
-
     registerNow: {
         marginTop: 20,
         paddingHorizontal: 20,
@@ -651,7 +832,7 @@ const styles = StyleSheet.create({
         marginRight: 15,
     },
 
-    badgeContainer: {
+    heroBadge: {
         alignSelf: 'flex-start',
         backgroundColor: '#FEF3C7',
         paddingHorizontal: 12,
@@ -660,7 +841,7 @@ const styles = StyleSheet.create({
         marginBottom: 10,
     },
 
-    badgeText: {
+    heroBadgeText: {
         fontSize: 12,
         fontWeight: '600',
         color: '#F59E0B',
@@ -817,19 +998,6 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
 
-    sectionTitle: {
-        fontSize: 22,
-        fontWeight: "700",
-        color: "#1F2937",
-        lineHeight: 28,
-    },
-
-    sectionSubtitle: {
-        fontSize: 14,
-        color: "#6B7280",
-        marginTop: 2,
-    },
-
     viewAllButton: {
         flexDirection: "row",
         alignItems: "center",
@@ -847,12 +1015,51 @@ const styles = StyleSheet.create({
     },
 
     listWrapper: {
-        marginHorizontal: -16, // To align with screen edges
+        marginHorizontal: -16,
         paddingHorizontal: 16,
     },
 
     listContent: {
         paddingRight: 16,
         gap: 12,
+    },
+
+    searchResultsContainer: {
+        marginHorizontal: 20,
+        marginTop: 4,
+        borderRadius: 14,
+        borderWidth: 1,
+        maxHeight: 320,
+        overflow: 'hidden',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.1,
+        shadowRadius: 10,
+        elevation: 4,
+    },
+    searchResultItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 12,
+        borderBottomWidth: 1,
+    },
+    searchResultImage: {
+        width: 44,
+        height: 44,
+        borderRadius: 8,
+        backgroundColor: '#F3F4F6',
+    },
+    searchResultTitle: {
+        fontSize: 14,
+        fontWeight: '600',
+    },
+    searchResultSubtitle: {
+        fontSize: 12,
+        marginTop: 2,
+    },
+    searchResultPrice: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#eab308',
     },
 });

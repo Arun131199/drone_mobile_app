@@ -21,6 +21,11 @@ import { Controller, useForm } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
 import { getCityStateFromPincode } from "../../utils/pincodeData";
 import { addAddress, updateAddress } from "../../redux/addressSlice";
+import { useTheme } from "../../contexts/ThemeContext";
+import { getUserAddresses } from "../../service/addressApi";
+import { setAddresses } from "../../redux/addressSlice";
+import NotificationModal from "../../components/NotificationModal";
+import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../../service/notificationCenter";
 
 const { width, height } = Dimensions.get('window');
 
@@ -255,6 +260,7 @@ const Sparkle = ({ x, y, color, size }) => {
 
 export default function ProductBuyScreen({ route }) {
     const { product, quantity, products } = route.params || {};
+    const { _isDark, colors } = useTheme();
     const navigation = useNavigation();
     const items = products || (product ? [{ ...product, quantity: quantity || 1 }] : []);
     const [productQuantity, setProductQuantity] = useState(quantity || (items[0]?.quantity || 1));
@@ -267,7 +273,7 @@ export default function ProductBuyScreen({ route }) {
     const [sparkles, setSparkles] = useState([]);
     const [confettiPieces, setConfettiPieces] = useState([]);
     const [bursts, setBursts] = useState([]);
-
+    const [addressLoading, setAddressLoading] = useState(true)
     const productPrice = product?.price || 0;
     const subtotal = items.reduce((sum, item) => sum + (item.price * (item.quantity || 1)), 0);
     const finalPrice = products ? subtotal : productQuantity * productPrice;
@@ -277,6 +283,10 @@ export default function ProductBuyScreen({ route }) {
     const [openModel, setOpenModel] = useState(false)
     const [isEditingAddress, setIsEditingAddress] = useState(false)
     const [selectedAddressId, setSelectedAddressId] = useState(null)
+    const [notificationModalVisible, setNotificationModalVisible] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [notificationsLoading, setNotificationsLoading] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
 
     const currentUser = useSelector((state) => state.auth.user)
     const currentAddress = useSelector((state) => state.address.addressItem)
@@ -366,34 +376,13 @@ export default function ProductBuyScreen({ route }) {
             state: "",
         });
     };
-
-    const handleEditAddress = (addressItem) => {
-        setAddress({
-            houseNo: addressItem.houseNo || "",
-            streetName: addressItem.streetName || "",
-            landmark: addressItem.landmark || "",
-            city: addressItem.city || "",
-            pincode: addressItem.pincode || "",
-            state: addressItem.state || "",
-        });
-        setSelectedAddressId(addressItem.id);
-        setIsEditingAddress(true);
-        setOpenModel(true);
-    }
+    const handleEditAddress = () => {
+        navigation.navigate("Address");
+    };
 
     const handleAddNewAddress = () => {
-        setAddress({
-            houseNo: "",
-            streetName: "",
-            landmark: "",
-            city: "",
-            pincode: "",
-            state: ""
-        });
-        setSelectedAddressId(null);
-        setIsEditingAddress(false);
-        setOpenModel(true);
-    }
+        navigation.navigate("Address");
+    };
 
     const couponCode = watch('coupon');
 
@@ -531,8 +520,57 @@ export default function ProductBuyScreen({ route }) {
         );
     };
 
+    const handleOpenNotifications = async () => {
+        setNotificationModalVisible(true);
+        setNotificationsLoading(true);
+        try {
+            await syncNotifications(currentUser?.id);
+            const list = await getNotifications();
+            setNotifications(list);
+            await markAllAsRead();
+            setUnreadCount(0);
+        } catch (error) {
+            console.log("Failed to load notifications", error);
+        } finally {
+            setNotificationsLoading(false);
+        }
+    };
+
+    const handleClearNotifications = async () => {
+        await clearNotifications();
+        setNotifications([]);
+    };
+
+    useEffect(() => {
+        const loadAddresses = async () => {
+            if (!currentUser?.id) {
+                setAddressLoading(false);
+                return;
+            }
+            setAddressLoading(true);
+            try {
+                const data = await getUserAddresses(currentUser.id);
+                dispatch(setAddresses(data));
+            } catch {
+            } finally {
+                setAddressLoading(false);
+            }
+        };
+        loadAddresses();
+    }, [currentUser?.id]);
+
+    useEffect(() => {
+        const loadUnreadCount = async () => {
+            if (!currentUser?.id) return;
+            await syncNotifications(currentUser.id);
+            const count = await getUnreadCount();
+            setUnreadCount(count);
+        };
+        loadUnreadCount();
+    }, [currentUser?.id]);
+
     return (
-        <SafeAreaView style={styles.safeArea}>
+        <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
@@ -588,38 +626,40 @@ export default function ProductBuyScreen({ route }) {
                 )}
 
                 {/* Header */}
-                <View style={styles.header}>
+                <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
                     <TouchableOpacity
                         onPress={() => navigation.goBack()}
-                        style={styles.iconButton}
+                        style={[styles.iconButton, { backgroundColor: colors.card }]}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="chevron-back" size={24} color="#1a1a2e" />
+                        <Ionicons name="chevron-back" size={24} color={colors.text} />
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Shopping Cart</Text>
-                    <TouchableOpacity style={styles.iconButton} activeOpacity={0.7}>
-                        <View style={styles.notificationBadge}>
-                            <Text style={styles.badgeText}>3</Text>
-                        </View>
-                        <Ionicons name="notifications-outline" size={24} color="#1a1a2e" />
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>Shopping Cart</Text>
+                    <TouchableOpacity style={[styles.iconButton, { backgroundColor: colors.card }]} activeOpacity={0.7} onPress={handleOpenNotifications}>
+                        {unreadCount > 0 && (
+                            <View style={styles.notificationBadge}>
+                                <Text style={styles.badgeText}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
+                            </View>
+                        )}
+                        <Ionicons name="notifications-outline" size={24} color={colors.text} />
                     </TouchableOpacity>
                 </View>
 
                 {/* Product Card */}
-                <View style={[styles.productCard, isCouponApplied && styles.productCardCelebration]}>
+                <View style={[styles.productCard, { backgroundColor: colors.card, borderColor: colors.border }, isCouponApplied && styles.productCardCelebration]}>
                     {products ? (
                         <View style={styles.cartItemsContainer}>
                             {items.map((item, index) => (
-                                <View key={`${item.id || item.name}-${index}`} style={styles.cartItemRow}>
+                                <View key={`${item.id || item.name}-${index}`} style={[styles.cartItemRow, { borderBottomColor: colors.border }]}>
                                     <Image
                                         source={{ uri: item.images?.[0] || 'https://via.placeholder.com/80' }}
                                         style={styles.cartItemImage}
                                         resizeMode="cover"
                                     />
                                     <View style={styles.cartItemContent}>
-                                        <Text style={styles.cartItemName} numberOfLines={2}>{item.name}</Text>
-                                        <Text style={styles.cartItemMeta}>Qty: {item.quantity || 1}</Text>
-                                        <Text style={styles.cartItemPrice}>₹{((item.price || 0) * (item.quantity || 1)).toFixed(2)}</Text>
+                                        <Text style={[styles.cartItemName, { color: colors.text }]} numberOfLines={2}>{item.name}</Text>
+                                        <Text style={[styles.cartItemMeta, { color: colors.textSecondary }]}>Qty: {item.quantity || 1}</Text>
+                                        <Text style={[styles.cartItemPrice, { color: colors.text }]}>₹{((item.price || 0) * (item.quantity || 1)).toFixed(2)}</Text>
                                     </View>
                                 </View>
                             ))}
@@ -633,13 +673,13 @@ export default function ProductBuyScreen({ route }) {
                             />
 
                             <View style={styles.productDetails}>
-                                <Text style={styles.productName} numberOfLines={2}>
+                                <Text style={[styles.productName, { color: colors.text }]} numberOfLines={2}>
                                     {product?.name || 'Product Name'}
                                 </Text>
 
                                 <View style={styles.priceContainer}>
-                                    <Text style={styles.currencySymbol}>₹</Text>
-                                    <Text style={styles.productPrice}>
+                                    <Text style={[styles.currencySymbol, { color: colors.text }]}>₹</Text>
+                                    <Text style={[styles.productPrice, { color: colors.text }]}>
                                         {productPrice.toFixed(2)}
                                     </Text>
                                 </View>
@@ -657,8 +697,8 @@ export default function ProductBuyScreen({ route }) {
                                         />
                                     </TouchableOpacity>
 
-                                    <View style={styles.quantityDisplay}>
-                                        <Text style={styles.quantityText}>{productQuantity}</Text>
+                                    <View style={[styles.quantityDisplay, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                                        <Text style={[styles.quantityText, { color: colors.text }]}>{productQuantity}</Text>
                                     </View>
 
                                     <TouchableOpacity
@@ -674,19 +714,19 @@ export default function ProductBuyScreen({ route }) {
                             <View style={styles.actionButtons}>
                                 <TouchableOpacity
                                     onPress={() => setIsLiked(!isLiked)}
-                                    style={styles.iconActionButton}
+                                    style={[styles.iconActionButton,]}
                                     activeOpacity={0.7}
                                 >
                                     <Ionicons
                                         name={isLiked ? "heart" : "heart-outline"}
                                         size={22}
-                                        color={isLiked ? "#e74c3c" : "#666"}
+                                        color={isLiked ? "#e74c3c" : colors.textSecondary}
                                     />
                                 </TouchableOpacity>
 
                                 <TouchableOpacity
                                     onPress={() => navigation.goBack()}
-                                    style={styles.iconActionButton}
+                                    style={[styles.iconActionButton]}
                                     activeOpacity={0.7}
                                 >
                                     <Ionicons name="trash-outline" size={22} color="#e74c3c" />
@@ -697,19 +737,19 @@ export default function ProductBuyScreen({ route }) {
                 </View>
 
                 {/* Coupon Section */}
-                <View style={[styles.couponContainer, isCouponApplied && styles.couponContainerSuccess]}>
+                <View style={[styles.couponContainer, { backgroundColor: colors.card, borderColor: colors.border }, isCouponApplied && styles.couponContainerSuccess]}>
                     <Controller
                         control={control}
                         name="coupon"
                         render={({ field: { value, onChange } }) => (
-                            <View style={styles.couponInputWrapper}>
+                            <View style={[styles.couponInputWrapper, { backgroundColor: colors.background, borderColor: colors.border }]}>
                                 <Ionicons name="pricetag-outline" size={20} color="#eab308" />
                                 <TextInput
                                     value={value}
                                     onChangeText={onChange}
                                     placeholder="Enter promo code"
-                                    placeholderTextColor="#999"
-                                    style={styles.couponInput}
+                                    placeholderTextColor={colors.textSecondary}
+                                    style={[styles.couponInput, { color: colors.text }]}
                                     editable={!isCouponApplied}
                                 />
                                 {isCouponApplied ? (
@@ -734,17 +774,16 @@ export default function ProductBuyScreen({ route }) {
                     {isCouponApplied && (
                         <Animated.View style={[styles.couponApplied, { opacity: 1 }]}>
                             <Ionicons name="checkmark-circle" size={16} color="#eab308" />
-                            <Text style={styles.couponAppliedText}>
+                            <Text style={[styles.couponAppliedText, { color: colors.text }]}>
                                 🎉 Coupon applied! You saved ₹{couponDiscount.toFixed(2)}
                             </Text>
                         </Animated.View>
                     )}
                 </View>
 
-                <View style={styles.addressContainer}>
-
+                <View style={[styles.addressContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <View style={styles.addressHeader}>
-                        <Text style={styles.addressTitle}>
+                        <Text style={[styles.addressTitle, { color: colors.text }]}>
                             Delivery Address
                         </Text>
 
@@ -759,23 +798,23 @@ export default function ProductBuyScreen({ route }) {
                         )}
                     </View>
 
-                    {!currentAddress || currentAddress.length === 0 ? (
+                    {addressLoading ? (
+                        <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                            <ActivityIndicator size="small" color="#eab308" />
+                        </View>
+                    ) : !currentAddress || currentAddress.length === 0 ? (
                         <View style={styles.emptyContainer}>
-
                             <Ionicons
                                 name="location-outline"
                                 size={45}
-                                color="#9CA3AF"
+                                color={colors.textSecondary}
                             />
-
-                            <Text style={styles.emptyTitle}>
+                            <Text style={[styles.emptyTitle, { color: colors.text }]}>
                                 No Delivery Address
                             </Text>
-
-                            <Text style={styles.emptySubtitle}>
+                            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
                                 Add your delivery address to continue.
                             </Text>
-
                             <TouchableOpacity
                                 style={styles.addButton}
                                 onPress={handleAddNewAddress}
@@ -785,12 +824,10 @@ export default function ProductBuyScreen({ route }) {
                                     size={18}
                                     color="#fff"
                                 />
-
                                 <Text style={styles.addButtonText}>
                                     Add Address
                                 </Text>
                             </TouchableOpacity>
-
                         </View>
                     ) : (
                         <View>
@@ -801,36 +838,36 @@ export default function ProductBuyScreen({ route }) {
                                     return (
                                         <TouchableOpacity
                                             key={item.id}
-                                            style={[styles.addressCard, isSelected && styles.selectedAddressCard]}
+                                            style={[styles.addressCard, { backgroundColor: colors.background, borderColor: colors.border }, isSelected && styles.selectedAddressCard]}
                                             activeOpacity={0.85}
                                             onPress={() => setSelectedAddressId(item.id)}
                                         >
                                             <View style={styles.addressCardContent}>
                                                 <View style={styles.addressRadioWrapper}>
-                                                    <View style={[styles.addressRadioOuter, isSelected && styles.addressRadioOuterSelected]}>
+                                                    <View style={[styles.addressRadioOuter, { borderColor: colors.border }, isSelected && styles.addressRadioOuterSelected]}>
                                                         {isSelected && <View style={styles.addressRadioInner} />}
                                                     </View>
                                                 </View>
                                                 <View style={styles.addressInfoContent}>
-                                                    <Text style={styles.name}>
-                                                        {item.houseNo}
+                                                    <Text style={[styles.name, { color: colors.text }]}>
+                                                        {item.fullName} · {item.mobile}
                                                     </Text>
 
-                                                    <Text style={styles.address}>
-                                                        {item.streetName}
+                                                    <Text style={[styles.address, { color: colors.textSecondary }]}>
+                                                        {item.address}
                                                     </Text>
 
                                                     {item.landmark ? (
-                                                        <Text style={styles.address}>
+                                                        <Text style={[styles.address, { color: colors.textSecondary }]}>
                                                             Landmark: {item.landmark}
                                                         </Text>
                                                     ) : null}
 
-                                                    <Text style={styles.address}>
-                                                        {item.city} - {item.pincode}
+                                                    <Text style={[styles.address, { color: colors.textSecondary }]}>
+                                                        {item.city} - {item.postalCode}
                                                     </Text>
 
-                                                    <Text style={styles.address}>
+                                                    <Text style={[styles.address, { color: colors.textSecondary }]}>
                                                         {item.state}
                                                     </Text>
                                                 </View>
@@ -847,7 +884,7 @@ export default function ProductBuyScreen({ route }) {
                                 })
                             }
                             <TouchableOpacity
-                                style={styles.addNewAddressButton}
+                                style={[styles.addNewAddressButton, { borderColor: colors.border }]}
                                 onPress={handleAddNewAddress}
                             >
                                 <Ionicons
@@ -865,38 +902,38 @@ export default function ProductBuyScreen({ route }) {
                 </View>
 
                 {/* Order Summary */}
-                <View style={styles.summaryContainer}>
-                    <Text style={styles.summaryTitle}>Order Summary</Text>
+                <View style={[styles.summaryContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.summaryTitle, { color: colors.text }]}>Order Summary</Text>
 
                     <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Subtotal ({productQuantity} items)</Text>
-                        <Text style={styles.summaryValue}>₹{finalPrice.toFixed(2)}</Text>
+                        <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Subtotal ({productQuantity} items)</Text>
+                        <Text style={[styles.summaryValue, { color: colors.text }]}>₹{finalPrice.toFixed(2)}</Text>
                     </View>
 
                     <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Shipping</Text>
-                        <Text style={[styles.summaryValue, shippingPrice === 0 && styles.freeShipping]}>
+                        <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Shipping</Text>
+                        <Text style={[styles.summaryValue, { color: colors.text }, shippingPrice === 0 && styles.freeShipping]}>
                             {shippingPrice === 0 ? 'Free' : `₹${shippingPrice.toFixed(2)}`}
                         </Text>
                     </View>
 
                     <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Tax (GST 18%)</Text>
-                        <Text style={styles.summaryValue}>₹{taxPrice}</Text>
+                        <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Tax (GST 18%)</Text>
+                        <Text style={[styles.summaryValue, { color: colors.text }]}>₹{taxPrice}</Text>
                     </View>
 
                     {isCouponApplied && (
                         <View style={[styles.summaryRow, styles.discountRow]}>
-                            <Text style={styles.summaryLabel}>Discount</Text>
+                            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Discount</Text>
                             <Text style={styles.discountValue}>-₹{couponDiscount.toFixed(2)}</Text>
                         </View>
                     )}
 
-                    <View style={styles.divider} />
+                    <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
                     <View style={[styles.summaryRow, styles.totalRow]}>
-                        <Text style={styles.totalLabel}>Total Amount</Text>
-                        <Text style={[styles.totalValue, isCouponApplied && styles.totalValueCelebration]}>
+                        <Text style={[styles.totalLabel, { color: colors.text }]}>Total Amount</Text>
+                        <Text style={[styles.totalValue, { color: colors.text }, isCouponApplied && styles.totalValueCelebration]}>
                             ₹{totalPrice}
                         </Text>
                     </View>
@@ -922,87 +959,18 @@ export default function ProductBuyScreen({ route }) {
                 {/* Security Badge */}
                 <View style={styles.securityBadge}>
                     <Ionicons name="shield-checkmark" size={16} color="#eab308" />
-                    <Text style={styles.securityText}>
+                    <Text style={[styles.securityText, { color: colors.textSecondary }]}>
                         Secure transaction • Encrypted payment
                     </Text>
                 </View>
             </ScrollView>
-            <Modal
-                visible={openModel}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setOpenModel(false)}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalCard}>
-                        <Text style={styles.modalTitle}>
-                            {isEditingAddress ? 'Edit Address' : 'Add New Address'}
-                        </Text>
-                        <View>
-                            <TextInput
-                                style={styles.modalInput}
-                                placeholder="Enter Your Building / House / Flat No"
-                                placeholderTextColor="#9CA3AF"
-                                value={getaddress.houseNo}
-                                onChangeText={(text) => handleOnchange("houseNo", text)}
-                            />
-                            <TextInput
-                                style={styles.modalInput}
-                                placeholder="Area, Street, Sector, Village"
-                                placeholderTextColor="#9CA3AF"
-                                value={getaddress.streetName}
-                                onChangeText={(text) => handleOnchange("streetName", text)}
-                            />
-                            <TextInput
-                                style={styles.modalInput}
-                                placeholder="Nearest Landmark"
-                                placeholderTextColor="#9CA3AF"
-                                value={getaddress.landmark}
-                                onChangeText={(text) => handleOnchange("landmark", text)}
-                            />
-                            <TextInput
-                                style={styles.modalInput}
-                                placeholder="Pincode (6 digits)"
-                                placeholderTextColor="#9CA3AF"
-                                value={getaddress.pincode}
-                                keyboardType="numeric"
-                                maxLength={6}
-                                onChangeText={(text) => handleOnchange("pincode", text)}
-                            />
-                            <TextInput
-                                style={[styles.modalInput, styles.disabledInput]}
-                                placeholder="Town / City"
-                                placeholderTextColor="#9CA3AF"
-                                value={getaddress.city}
-                                editable={false}
-                            />
-                            <TextInput
-                                style={[styles.modalInput, styles.disabledInput]}
-                                placeholder="State"
-                                placeholderTextColor="#9CA3AF"
-                                value={getaddress.state}
-                                editable={false}
-                            />
-                        </View>
-                        <View style={styles.modalActions}>
-                            <TouchableOpacity
-                                style={styles.modalSecondaryButton}
-                                onPress={() => setOpenModel(false)}
-                            >
-                                <Text style={styles.modalSecondaryButtonText}>Cancel</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={styles.modalPrimaryButton}
-                                onPress={handleSaveAddress}
-                            >
-                                <Text style={styles.modalSecondaryButtonText}>
-                                    {isEditingAddress ? 'Update' : 'Add'}
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
+            <NotificationModal
+                visible={notificationModalVisible}
+                onClose={() => setNotificationModalVisible(false)}
+                notifications={notifications}
+                loading={notificationsLoading}
+                onClear={handleClearNotifications}
+            />
         </SafeAreaView>
     );
 }

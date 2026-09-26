@@ -19,3 +19,13 @@ export const getMyCourseEnrollments = async (userId) => {
   const res = await api.get(`/v1/courses/enrollments/user/${userId}`);
   return res.data?.data ?? [];
 };
+
+export const getMyCertificates = async (userId) => {
+  const res = await api.get(`/v1/courses/certificates/${userId}`);
+  return res.data?.data ?? [];
+};
+
+export const getUserCourseSummary = async (userId) => {
+  const res = await api.get(`/v1/courses/summary/${userId}`);
+  return res.data?.data ?? null;
+};

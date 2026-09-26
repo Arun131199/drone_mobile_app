@@ -1,6 +1,7 @@
 import React from "react";
 import { FlatList, StyleSheet, View, Text, ActivityIndicator } from "react-native";
 import StoreCard from "../cards/StoreCard.jsx";
+import { useTheme } from "../../contexts/ThemeContext";
 
 export default function ProductGrid({
   products = [],
@@ -13,6 +14,7 @@ export default function ProductGrid({
 }) {
   const filteredProducts = products.filter((item) => {
     const matchCategory = selectedCategory === "ALL" || item.category === selectedCategory;
+   
     const search = (searchText || "").toLowerCase();
     const matchSearch =
       !search ||
@@ -20,6 +22,8 @@ export default function ProductGrid({
       (item.brand || "").toLowerCase().includes(search);
     return matchCategory && matchSearch;
   });
+
+   const { colors } = useTheme();
 
   if (loading) {
     return (
@@ -32,7 +36,7 @@ export default function ProductGrid({
   if (filteredProducts.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.emptyText}>No products found</Text>
+        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No products found</Text>
       </View>
     );
   }

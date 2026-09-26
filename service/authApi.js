@@ -30,3 +30,38 @@ export const refreshAccessToken = async (refreshToken) => {
   const res = await api.post("/auth/refresh", { refreshToken });
   return res.data;
 };
+
+export const sendOtps = async (identifier, otpType) => {
+  const res = await api.post("/otp/send", { identifier, otpType });
+  return res.data;
+};
+
+export const verifyOtpCode = async (identifier, otp, otpType) => {
+  const res = await api.post("/otp/verify", { identifier, otp, otpType });
+  return res.data;
+};
+
+export const updateUserProfile = async (data) => {
+  const res = await api.put("/auth/profile", data);
+  return res.data;
+};
+
+export const sendForgotPasswordOtp = async (email) => {
+  const res = await api.post("/otp/send", { identifier: email, otpType: "EMAIL" });
+  return res.data;
+};
+
+export const resetPassword = async (email, otp, newPassword) => {
+  const res = await api.post("/auth/reset-password", { email, otp, newPassword });
+  return res.data;
+};
+
+export const googleAuthUser = async (idToken) => {
+    const response = await api.post('/auth/google', { idToken });
+    return response.data;
+};
+
+export const deleteMyAccount = async () => {
+    const res = await api.delete("/auth/account");
+    return res.data;
+}

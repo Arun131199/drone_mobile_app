@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
     View,
     Text,
@@ -8,6 +8,7 @@ import {
     Switch,
     Alert,
     Dimensions,
+    Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,34 +16,20 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from "react-redux";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { deleteAccount } from "../../redux/authSlice";
-
+import { checkBiometricSupport, authenticateWithBiometrics } from "../../utils/biometricAuth";
+import { useTheme } from "../../contexts/ThemeContext";
 
 export default function SettingsScreen({ navigation }) {
     const [notifications, setNotifications] = React.useState(true);
-    const [darkMode, setDarkMode] = React.useState(false);
+    const [_darkMode, setDarkMode] = React.useState(false);
     const [biometrics, setBiometrics] = React.useState(true);
-
-    const user = useSelector(
-        state => state.auth.user
-    )
-
-    const isLoggedIn = useSelector(
-        state => state.auth.isLoggedIn
-    )
-
-    console.log(isLoggedIn)
-
+    const [_appLockEnabled, setAppLockEnabled] = useState(false);
+    const [biometricSupported, setBiometricSupported] = useState(true);
+    const user = useSelector(state => state.auth.user)
+    const isLoggedIn = useSelector(state => state.auth.isLoggedIn)
     const dispatch = useDispatch();
+    const { isDark, colors, toggleDarkMode } = useTheme();
 
-    const accountSettings = [
-        {
-            title: "Language",
-            icon: "language-outline",
-            screen: "LanguageScreen",
-            color: "#9C27B0",
-            gradient: ['#9C27B0', '#7B1FA2'],
-        },
-    ];
 
     const appSettings = [
         {
@@ -100,7 +87,7 @@ export default function SettingsScreen({ navigation }) {
         );
     };
 
-    const handleSwitchChange = (setting, value) => {
+    const handleSwitchChange = async (setting, value) => {
         switch (setting) {
             case 'notifications':
                 setNotifications(value);
@@ -108,9 +95,28 @@ export default function SettingsScreen({ navigation }) {
             case 'darkMode':
                 setDarkMode(value);
                 break;
-            case 'biometrics':
+            case 'biometrics': {
+                const supported = await checkBiometricSupport();
+                if (!supported) {
+                    Alert.alert(
+                        "Not Available",
+                        "Your device doesn't support biometric authentication or none is enrolled. Please set up Fingerprint/Face ID in your device settings first."
+                    );
+                    return;
+                }
+
+                if (value) {
+                    const success = await authenticateWithBiometrics();
+                    if (!success) {
+                        Alert.alert("Verification Failed", "Could not verify your biometric. App Lock not enabled.");
+                        return;
+                    }
+                }
+
                 setBiometrics(value);
+                await AsyncStorage.setItem("appLockEnabled", JSON.stringify(value));
                 break;
+            }
             default:
                 break;
         }
@@ -141,29 +147,67 @@ export default function SettingsScreen({ navigation }) {
         )
     }
 
+    const handleToggleAppLock = async (value) => {
+        if (!biometricSupported) {
+            Alert.alert(
+                "Not Available",
+                "Your device doesn't support biometric authentication or none is enrolled. Please set up Fingerprint/Face ID in your device settings first."
+            );
+            return;
+        }
+
+        if (value) {
+            // Verify biometric works before enabling
+            const success = await authenticateWithBiometrics();
+            if (!success) {
+                Alert.alert("Verification Failed", "Could not verify your biometric. App Lock not enabled.");
+                return;
+            }
+        }
+
+        setAppLockEnabled(value);
+        await AsyncStorage.setItem("appLockEnabled", JSON.stringify(value));
+    };
+
+    useEffect(() => {
+        const init = async () => {
+            const supported = await checkBiometricSupport();
+            setBiometricSupported(supported);
+
+            const stored = await AsyncStorage.getItem("appLockEnabled");
+            if (stored !== null) {
+                setAppLockEnabled(JSON.parse(stored));
+            }
+        };
+        init();
+    }, []);
+
     return (
-        <SafeAreaView style={styles.container}>
-            <LinearGradient
-                colors={['#f8f9fa', '#e8edf5']}
-                style={styles.gradientBackground}
-            >
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <View style={styles.gradientBackground}>
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.scrollContent}
                 >
                     {/* Header */}
                     <View style={styles.header}>
-                        <Text style={styles.title}>Settings</Text>
+                        <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
                         <TouchableOpacity style={styles.profileButton}>
                             <LinearGradient
                                 colors={['#eab308', '#eab308']}
                                 style={styles.profileGradient}
                             >
-                                <Text style={styles.profileInitial}>{user?.name.slice(0, 1) || ""}</Text>
+                                {user?.profileImage ? (
+                                    <Image
+                                        source={{ uri: user.profileImage }}
+                                        style={{ width: '100%', height: '100%', borderRadius: 100 }}
+                                    />
+                                ) : (
+                                    <Text style={styles.profileInitial}>{user?.name?.slice(0, 1) || ""}</Text>
+                                )}
                             </LinearGradient>
                         </TouchableOpacity>
                     </View>
-
                     <LinearGradient
                         colors={['#eab308', '#eab308']}
                         style={styles.profileCard}
@@ -172,7 +216,14 @@ export default function SettingsScreen({ navigation }) {
                     >
                         <View style={styles.profileContent}>
                             <View style={styles.profileAvatar}>
-                                <Text style={styles.avatarText}>{user?.name.slice(0, 1) || ""}</Text>
+                                {user?.profileImage ? (
+                                    <Image
+                                        source={{ uri: user.profileImage }}
+                                        style={{ width: '100%', height: '100%', borderRadius: 100 }}
+                                    />
+                                ) : (
+                                    <Text style={styles.avatarText}>{user?.name?.slice(0, 1) || ""}</Text>
+                                )}
                             </View>
                             <View style={styles.profileInfo}>
                                 <Text style={styles.profileName}>{user?.name || ""}</Text>
@@ -180,27 +231,6 @@ export default function SettingsScreen({ navigation }) {
                             </View>
                         </View>
                     </LinearGradient>
-
-                    {/* Account Settings */}
-                    <View style={styles.sectionContainer}>
-                        <View style={styles.sectionHeader}>
-                            <Ionicons name="person-outline" size={18} color="#eab308" />
-                            <Text style={styles.sectionTitle}>ACCOUNT</Text>
-                            <View style={styles.sectionLine} />
-                        </View>
-                    </View>
-
-                    <View style={styles.card}>
-                        {accountSettings.map((item, index) => (
-                            <SettingItem
-                                key={index}
-                                item={item}
-                                navigation={navigation}
-                                isLast={index === accountSettings.length - 1}
-                            />
-                        ))}
-                    </View>
-
                     {/* Preferences */}
                     <View style={styles.sectionContainer}>
                         <View style={styles.sectionHeader}>
@@ -210,27 +240,27 @@ export default function SettingsScreen({ navigation }) {
                         </View>
                     </View>
 
-                    <View style={styles.card}>
+                    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                         <View style={styles.switchItem}>
                             <View style={styles.switchLeft}>
                                 <View style={[styles.switchIcon, { backgroundColor: '#eab30815' }]}>
                                     <Ionicons name="notifications" size={20} color="#eab308" />
                                 </View>
                                 <View>
-                                    <Text style={styles.switchTitle}>Push Notifications</Text>
-                                    <Text style={styles.switchSubtitle}>Get latest updates and offers</Text>
+                                    <Text style={[styles.switchTitle, { color: colors.text }]}>Push Notifications</Text>
+                                    <Text style={[styles.switchSubtitle, { color: colors.textSecondary }]}>Get latest updates and offers</Text>
                                 </View>
                             </View>
                             <Switch
                                 value={notifications}
                                 onValueChange={(value) => handleSwitchChange('notifications', value)}
                                 trackColor={{ false: '#d1d5db', true: '#eab308' }}
-                                thumbColor={notifications ? '#fff' : '#fff'}
+                                thumbColor={'#fff'}
                                 ios_backgroundColor="#d1d5db"
                             />
                         </View>
 
-                        <View style={styles.switchDivider} />
+                        <View style={[styles.switchDivider, { backgroundColor: colors.border }]} />
 
                         <View style={styles.switchItem}>
                             <View style={styles.switchLeft}>
@@ -238,20 +268,20 @@ export default function SettingsScreen({ navigation }) {
                                     <Ionicons name="moon" size={20} color="#FF6B6B" />
                                 </View>
                                 <View>
-                                    <Text style={styles.switchTitle}>Dark Mode</Text>
-                                    <Text style={styles.switchSubtitle}>Switch to dark theme</Text>
+                                    <Text style={[styles.switchTitle, { color: colors.text }]}>Dark Mode</Text>
+                                    <Text style={[styles.switchSubtitle, { color: colors.textSecondary }]}>Switch to dark theme</Text>
                                 </View>
                             </View>
                             <Switch
-                                value={darkMode}
-                                onValueChange={(value) => handleSwitchChange('darkMode', value)}
+                                value={isDark}
+                                onValueChange={toggleDarkMode}
                                 trackColor={{ false: '#d1d5db', true: '#FF6B6B' }}
-                                thumbColor={darkMode ? '#fff' : '#fff'}
+                                thumbColor={'#fff'}
                                 ios_backgroundColor="#d1d5db"
                             />
                         </View>
 
-                        <View style={styles.switchDivider} />
+                        <View style={[styles.switchDivider, { backgroundColor: colors.border }]} />
 
                         <View style={styles.switchItem}>
                             <View style={styles.switchLeft}>
@@ -259,15 +289,15 @@ export default function SettingsScreen({ navigation }) {
                                     <Ionicons name="finger-print" size={20} color="#4CAF50" />
                                 </View>
                                 <View>
-                                    <Text style={styles.switchTitle}>Biometrics</Text>
-                                    <Text style={styles.switchSubtitle}>Use fingerprint or face unlock</Text>
+                                    <Text style={[styles.switchTitle, { color: colors.text }]}>Biometrics</Text>
+                                    <Text style={[styles.switchSubtitle, { color: colors.textSecondary }]}>Use fingerprint or face unlock</Text>
                                 </View>
                             </View>
                             <Switch
                                 value={biometrics}
                                 onValueChange={(value) => handleSwitchChange('biometrics', value)}
                                 trackColor={{ false: '#d1d5db', true: '#4CAF50' }}
-                                thumbColor={biometrics ? '#fff' : '#fff'}
+                                thumbColor={'#fff'}
                                 ios_backgroundColor="#d1d5db"
                             />
                         </View>
@@ -277,18 +307,19 @@ export default function SettingsScreen({ navigation }) {
                     <View style={styles.sectionContainer}>
                         <View style={styles.sectionHeader}>
                             <Ionicons name="apps-outline" size={18} color="#eab308" />
-                            <Text style={styles.sectionTitle}>APP</Text>
-                            <View style={styles.sectionLine} />
+                            <Text style={[styles.sectionTitle, { color: colors.text }]}>APP</Text>
+                            <View style={[styles.sectionLine, { backgroundColor: colors.border }]} />
                         </View>
                     </View>
 
-                    <View style={styles.card}>
+                    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                         {appSettings.map((item, index) => (
                             <SettingItem
                                 key={index}
                                 item={item}
                                 navigation={navigation}
                                 isLast={index === appSettings.length - 1}
+                                colors={colors}
                             />
                         ))}
                     </View>
@@ -344,18 +375,19 @@ export default function SettingsScreen({ navigation }) {
                     </View>
 
                 </ScrollView>
-            </LinearGradient>
+            </View>
         </SafeAreaView>
     );
 }
 
-function SettingItem({ item, navigation, isLast }) {
+function SettingItem({ item, navigation, isLast, colors }) {
     const [pressed, setPressed] = React.useState(false);
 
     return (
         <TouchableOpacity
             style={[
                 styles.item,
+                { borderBottomColor: colors.border },
                 isLast && styles.itemLast,
                 pressed && styles.itemPressed
             ]}
@@ -368,10 +400,10 @@ function SettingItem({ item, navigation, isLast }) {
                 <View style={[styles.iconContainer, { backgroundColor: `${item.color}15` }]}>
                     <Ionicons name={item.icon} size={20} color={item.color} />
                 </View>
-                <Text style={styles.itemText}>{item.title}</Text>
+                <Text style={[styles.itemText, { color: colors.text }]}>{item.title}</Text>
             </View>
             <View style={styles.rightArrow}>
-                <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+                <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
             </View>
         </TouchableOpacity>
     );

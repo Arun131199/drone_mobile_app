@@ -1,18 +1,21 @@
 import { ScrollView, Text, View, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import RazorpayCheckout from "../../components/RazorpayCheckout";
 import { createRazorpayOrder, verifyRazorpayPayment } from "../../service/paymentApi";
 import { placeOrder } from "../../service/productApi";
+import { useTheme } from "../../contexts/ThemeContext";
+import { removeFromCart } from "../../redux/cartSlice";
 
 export default function CheckoutScreen() {
     const navigation = useNavigation();
     const route = useRoute();
     const { items = [], totalPrice = 0, addressId } = route.params || {};
-
+    const dispatch = useDispatch();
+    const { isDark, colors } = useTheme();
     const currentUser = useSelector((state) => state.auth.user);
     const currentAddress = useSelector((state) => state.address.addressItem);
     const selectedAddress = currentAddress.find((a) => a.id === addressId) || currentAddress[0];
@@ -21,8 +24,6 @@ export default function CheckoutScreen() {
     const [processing, setProcessing] = useState(false);
     const [razorpayVisible, setRazorpayVisible] = useState(false);
     const [razorpayOrder, setRazorpayOrder] = useState(null);
-
-    console.log("CheckoutScreen - items:", items, "totalPrice:", totalPrice, "selectedAddress:", selectedAddress);
 
     const buildOrderPayload = (paymentInfo) => ({
         userId: currentUser?.id,
@@ -42,18 +43,19 @@ export default function CheckoutScreen() {
         try {
             const res = await placeOrder(buildOrderPayload(paymentInfo));
             if (res?.success) {
-                console.log("Order placed successfully:", res);
+                items.forEach((item) => dispatch(removeFromCart(item.id)));
                 navigation.reset({
                     index: 0,
-                    routes: [{ name: "MainTabs" }],
+                    routes: [
+                        { name: "MainTabs" },
+                        { name: "OrderConfirmation", params: { order: res.data } },
+                    ],
                 });
-                Alert.alert("Order Placed!", res.message || "Your order has been placed successfully.");
             } else {
                 Alert.alert("Order Failed", res?.message || "Could not place order. Please try again.");
             }
         } catch (error) {
             Alert.alert("Order Failed", error?.response?.data?.message || "Could not place order. Please try again.");
-            console.log("Order placement error:", error);
         } finally {
             setProcessing(false);
         }
@@ -140,22 +142,22 @@ export default function CheckoutScreen() {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={styles.content}>
                 <View style={styles.header}>
                     <TouchableOpacity onPress={() => navigation.goBack()}>
-                        <Ionicons name="chevron-back" size={26} color="#1F2937" />
+                        <Ionicons name="chevron-back" size={26} color={colors.text} />
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Checkout</Text>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>Checkout</Text>
                     <View style={{ width: 26 }} />
                 </View>
 
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Delivery Address</Text>
+                <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Delivery Address</Text>
                     {selectedAddress ? (
                         <View style={styles.addressCard}>
-                            <Text style={styles.addressName}>{selectedAddress.fullName} · {selectedAddress.mobile}</Text>
-                            <Text style={styles.addressText}>
+                            <Text style={[styles.addressName, { color: colors.text }]}>{selectedAddress.fullName} · {selectedAddress.mobile}</Text>
+                            <Text style={[styles.addressText, { color: colors.textSecondary }]}>
                                 {selectedAddress.address}, {selectedAddress.city}, {selectedAddress.state} - {selectedAddress.postalCode}
                             </Text>
                         </View>
@@ -164,57 +166,57 @@ export default function CheckoutScreen() {
                     )}
                 </View>
 
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Order Summary</Text>
+                <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Summary</Text>
                     {items.map((item) => (
-                        <View key={item.id} style={styles.itemRow}>
-                            <Text style={styles.itemName} numberOfLines={1}>{item.name} × {item.quantity || 1}</Text>
-                            <Text style={styles.itemPrice}>₹{(item.price * (item.quantity || 1)).toFixed(2)}</Text>
+                        <View key={item.id} style={[styles.itemRow, { borderBottomColor: colors.border }]}>
+                            <Text style={[styles.itemName, { color: colors.text }]} numberOfLines={1}>{item.name} × {item.quantity || 1}</Text>
+                            <Text style={[styles.itemPrice, { color: colors.text }]}>₹{(item.price * (item.quantity || 1)).toFixed(2)}</Text>
                         </View>
                     ))}
-                    <View style={styles.totalRow}>
-                        <Text style={styles.totalLabel}>Total Amount</Text>
+                    <View style={[styles.totalRow, { borderTopColor: colors.border }]}>
+                        <Text style={[styles.totalLabel, { color: colors.text }]}>Total Amount</Text>
                         <Text style={styles.totalValue}>₹{totalPrice}</Text>
                     </View>
                 </View>
 
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Payment Method</Text>
+                <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Payment Method</Text>
                     <TouchableOpacity
-                        style={[styles.paymentOption, paymentMethod === "RAZORPAY" && styles.paymentOptionActive]}
+                        style={[styles.paymentOption, { backgroundColor: colors.background, borderColor: colors.border }, paymentMethod === "RAZORPAY" && styles.paymentOptionActive]}
                         onPress={() => setPaymentMethod("RAZORPAY")}
                     >
-                        <Ionicons name="card-outline" size={22} color={paymentMethod === "RAZORPAY" ? "#eab308" : "#6B7280"} />
+                        <Ionicons name="card-outline" size={22} color={paymentMethod === "RAZORPAY" ? "#eab308" : colors.textSecondary} />
                         <View style={{ flex: 1, marginLeft: 12 }}>
-                            <Text style={styles.paymentTitle}>Pay Online</Text>
-                            <Text style={styles.paymentSubtitle}>UPI, Card, Netbanking, Wallet</Text>
+                            <Text style={[styles.paymentTitle, { color: colors.text }]}>Pay Online</Text>
+                            <Text style={[styles.paymentSubtitle, { color: colors.textSecondary }]}>UPI, Card, Netbanking, Wallet</Text>
                         </View>
                         <Ionicons
                             name={paymentMethod === "RAZORPAY" ? "radio-button-on" : "radio-button-off"}
                             size={22}
-                            color={paymentMethod === "RAZORPAY" ? "#eab308" : "#D1D5DB"}
+                            color={paymentMethod === "RAZORPAY" ? "#eab308" : colors.border}
                         />
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                        style={[styles.paymentOption, paymentMethod === "COD" && styles.paymentOptionActive]}
+                        style={[styles.paymentOption, { backgroundColor: colors.background, borderColor: colors.border }, paymentMethod === "COD" && styles.paymentOptionActive]}
                         onPress={() => setPaymentMethod("COD")}
                     >
-                        <Ionicons name="cash-outline" size={22} color={paymentMethod === "COD" ? "#eab308" : "#6B7280"} />
+                        <Ionicons name="cash-outline" size={22} color={paymentMethod === "COD" ? "#eab308" : colors.textSecondary} />
                         <View style={{ flex: 1, marginLeft: 12 }}>
-                            <Text style={styles.paymentTitle}>Cash on Delivery</Text>
-                            <Text style={styles.paymentSubtitle}>Pay when your order arrives</Text>
+                            <Text style={[styles.paymentTitle, { color: colors.text }]}>Cash on Delivery</Text>
+                            <Text style={[styles.paymentSubtitle, { color: colors.textSecondary }]}>Pay when your order arrives</Text>
                         </View>
                         <Ionicons
                             name={paymentMethod === "COD" ? "radio-button-on" : "radio-button-off"}
                             size={22}
-                            color={paymentMethod === "COD" ? "#eab308" : "#D1D5DB"}
+                            color={paymentMethod === "COD" ? "#eab308" : colors.border}
                         />
                     </TouchableOpacity>
                 </View>
             </ScrollView>
 
-            <View style={styles.footer}>
+            <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
                 <TouchableOpacity
                     style={[styles.payButton, processing && { opacity: 0.6 }]}
                     onPress={handlePayNow}

@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from "../../contexts/ThemeContext";
 
 const { width } = Dimensions.get('window');
 
@@ -20,7 +21,7 @@ export default function AboutScreen({ navigation }) {
         { id: 1, name: "Mohan Rishikesh", role: "CEO & Founder", icon: "person" },
         { id: 2, name: "Mathi Sharma", role: "CTO", icon: "person" },
     ];
-
+    const { colors } = useTheme();
     const handleContactPress = (type, value) => {
         switch (type) {
             case 'email':
@@ -52,11 +53,8 @@ export default function AboutScreen({ navigation }) {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
-            <LinearGradient
-                colors={['#f8f9fa', '#e8edf5']}
-                style={styles.gradientBackground}
-            >
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <View style={styles.gradientBackground}>
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.scrollContent}
@@ -64,15 +62,15 @@ export default function AboutScreen({ navigation }) {
                     {/* Header */}
                     <View style={styles.header}>
                         <TouchableOpacity
-                            style={styles.backButton}
+                            style={[styles.backButton, { backgroundColor: colors.card }]}
                             onPress={() => navigation.goBack()}
                             activeOpacity={0.7}
                         >
-                            <Ionicons name="chevron-back" size={28} color="#1a1a1a" />
+                            <Ionicons name="chevron-back" size={28} color={colors.text} />
                         </TouchableOpacity>
-                        <Text style={styles.headerTitle}>About</Text>
-                        <TouchableOpacity style={styles.shareButton}>
-                            <Ionicons name="share-social-outline" size={24} color="#1a1a1a" />
+                        <Text style={[styles.headerTitle, { color: colors.text }]}>About</Text>
+                        <TouchableOpacity style={[styles.shareButton, { backgroundColor: colors.card }]}>
+                            <Ionicons name="share-social-outline" size={24} color={colors.text} />
                         </TouchableOpacity>
                     </View>
 
@@ -112,159 +110,129 @@ export default function AboutScreen({ navigation }) {
                     </LinearGradient>
 
                     <View style={styles.card}>
-                        <LinearGradient
-                            colors={['#f7f7f7', '#f7f5ef']}
-                            style={styles.cardGradient}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                        >
+                        <View style={[styles.cardGradient, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}>
                             <View style={styles.cardHeader}>
-                                <View style={styles.cardIcon}>
+                                <View style={[styles.cardIcon, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
                                     <Ionicons name="information-circle" size={24} color="#eab308" />
                                 </View>
-                                <Text style={styles.cardTitle}>About the App</Text>
+                                <Text style={[styles.cardTitle, { color: colors.text }]}>About the App</Text>
                             </View>
-                            <Text style={styles.description}>
+                            <Text style={[styles.description, { color: colors.textSecondary }]}>
                                 Vayuratha is an all-in-one drone platform where users can
                                 purchase drone products, book drone services, and enroll in
                                 professional drone training courses. Our goal is to make
                                 drone technology accessible for agriculture, surveying,
                                 mapping, photography, and industrial applications.
                             </Text>
-                            <View style={styles.missionBadge}>
+                            <View style={[styles.missionBadge, { backgroundColor: 'rgba(234,179,8,0.1)' }]}>
                                 <Ionicons name="rocket-outline" size={16} color="#eab308" />
                                 <Text style={styles.missionText}>Innovating the future of drones</Text>
                             </View>
-                        </LinearGradient>
+                        </View>
                     </View>
 
                     {/* Features - Enhanced Grid */}
-                    <View style={styles.card}>
+                    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}>
                         <View style={styles.cardHeader}>
-                            <View style={styles.cardIcon}>
+                            <View style={[styles.cardIcon, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
                                 <Ionicons name="star" size={24} color="#eab308" />
                             </View>
-                            <Text style={styles.cardTitle}>Features</Text>
+                            <Text style={[styles.cardTitle, { color: colors.text }]}>Features</Text>
                         </View>
 
                         <View style={styles.featuresGrid}>
                             <View style={styles.featureItem}>
-                                <View style={styles.featureIcon}>
+                                <View style={[styles.featureIcon, { backgroundColor: 'rgba(76,175,80,0.15)' }]}>
                                     <Ionicons name="cart-outline" size={24} color="#4CAF50" />
                                 </View>
-                                <Text style={styles.featureText}>Buy Drones</Text>
+                                <Text style={[styles.featureText, { color: colors.text }]}>Buy Drones</Text>
                             </View>
                             <View style={styles.featureItem}>
-                                <View style={styles.featureIcon}>
+                                <View style={[styles.featureIcon, { backgroundColor: 'rgba(255,152,0,0.15)' }]}>
                                     <Ionicons name="construct-outline" size={24} color="#FF9800" />
                                 </View>
-                                <Text style={styles.featureText}>Book Services</Text>
+                                <Text style={[styles.featureText, { color: colors.text }]}>Book Services</Text>
                             </View>
                             <View style={styles.featureItem}>
-                                <View style={styles.featureIcon}>
+                                <View style={[styles.featureIcon, { backgroundColor: 'rgba(33,150,243,0.15)' }]}>
                                     <Ionicons name="school-outline" size={24} color="#2196F3" />
                                 </View>
-                                <Text style={styles.featureText}>Training Courses</Text>
+                                <Text style={[styles.featureText, { color: colors.text }]}>Training Courses</Text>
                             </View>
                             <View style={styles.featureItem}>
-                                <View style={styles.featureIcon}>
+                                <View style={[styles.featureIcon, { backgroundColor: 'rgba(156,39,176,0.15)' }]}>
                                     <Ionicons name="shield-checkmark-outline" size={24} color="#9C27B0" />
                                 </View>
-                                <Text style={styles.featureText}>Secure Checkout</Text>
+                                <Text style={[styles.featureText, { color: colors.text }]}>Secure Checkout</Text>
                             </View>
                             <View style={styles.featureItem}>
-                                <View style={styles.featureIcon}>
+                                <View style={[styles.featureIcon, { backgroundColor: 'rgba(233,30,99,0.15)' }]}>
                                     <Ionicons name="person-circle-outline" size={24} color="#E91E63" />
                                 </View>
-                                <Text style={styles.featureText}>Manage Profile</Text>
+                                <Text style={[styles.featureText, { color: colors.text }]}>Manage Profile</Text>
                             </View>
                             <View style={styles.featureItem}>
-                                <View style={styles.featureIcon}>
+                                <View style={[styles.featureIcon, { backgroundColor: 'rgba(0,188,212,0.15)' }]}>
                                     <Ionicons name="chatbubbles-outline" size={24} color="#00BCD4" />
                                 </View>
-                                <Text style={styles.featureText}>Live Support</Text>
+                                <Text style={[styles.featureText, { color: colors.text }]}>Live Support</Text>
                             </View>
                         </View>
                     </View>
-
-                    {/* Team Section */}
-                    <View style={styles.card}>
-                        <View style={styles.cardHeader}>
-                            <View style={styles.cardIcon}>
-                                <Ionicons name="people" size={24} color="#eab308" />
-                            </View>
-                            <Text style={styles.cardTitle}>Our Team</Text>
-                        </View>
-                        {teamMembers.map((member) => (
-                            <View key={member.id} style={styles.teamItem}>
-                                <View style={styles.teamAvatar}>
-                                    <Ionicons name={member.icon} size={24} color="#eab308" />
-                                </View>
-                                <View style={styles.teamInfo}>
-                                    <Text style={styles.teamName}>{member.name}</Text>
-                                    <Text style={styles.teamRole}>{member.role}</Text>
-                                </View>
-                                <TouchableOpacity style={styles.teamContact} >
-                                    <Ionicons name="mail-outline" size={18} color="#eab308" />
-                                </TouchableOpacity>
-                            </View>
-                        ))}
-                    </View>
-
                     {/* Company Information - Enhanced */}
-                    <View style={styles.card}>
+                    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}>
                         <View style={styles.cardHeader}>
-                            <View style={styles.cardIcon}>
+                            <View style={[styles.cardIcon, { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
                                 <Ionicons name="business" size={24} color="#eab308" />
                             </View>
-                            <Text style={styles.cardTitle}>Company Information</Text>
+                            <Text style={[styles.cardTitle, { color: colors.text }]}>Company Information</Text>
                         </View>
 
                         <TouchableOpacity
-                            style={styles.infoRow}
+                            style={[styles.infoRow, { borderBottomColor: colors.border }]}
                             onPress={() => { }}
                             activeOpacity={0.7}
                         >
-                            <View style={styles.infoIcon}>
+                            <View style={[styles.infoIcon, { backgroundColor: colors.background }]}>
                                 <Ionicons name="business-outline" size={20} color="#eab308" />
                             </View>
-                            <Text style={styles.infoText}>Vayuratha Private Limited</Text>
+                            <Text style={[styles.infoText, { color: colors.text }]}>Vayuratha Private Limited</Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
-                            style={styles.infoRow}
+                            style={[styles.infoRow, { borderBottomColor: colors.border }]}
                             onPress={() => Linking.openURL('https://maps.google.com')}
                             activeOpacity={0.7}
                         >
-                            <View style={styles.infoIcon}>
+                            <View style={[styles.infoIcon, { backgroundColor: colors.background }]}>
                                 <Ionicons name="location-outline" size={20} color="#eab308" />
                             </View>
-                            <Text style={styles.infoText}>Chennai, Tamil Nadu, India</Text>
+                            <Text style={[styles.infoText, { color: colors.text }]}>Chennai, Tamil Nadu, India</Text>
                             <Ionicons name="open-outline" size={16} color="#eab308" />
                         </TouchableOpacity>
 
                         <TouchableOpacity
-                            style={styles.infoRow}
+                            style={[styles.infoRow, { borderBottomColor: colors.border }]}
                             onPress={() => handleContactPress('email', 'support@vayuratha.com')}
                             activeOpacity={0.7}
                         >
-                            <View style={styles.infoIcon}>
+                            <View style={[styles.infoIcon, { backgroundColor: colors.background }]}>
                                 <Ionicons name="mail-outline" size={20} color="#eab308" />
                             </View>
-                            <Text style={styles.infoText}>support@vayuratha.com</Text>
-                            <Ionicons name="chevron-forward" size={16} color="#ccc" />
+                            <Text style={[styles.infoText, { color: colors.text }]}>support@vayuratha.com</Text>
+                            <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
                         </TouchableOpacity>
 
                         <TouchableOpacity
-                            style={styles.infoRow}
+                            style={[styles.infoRow, { borderBottomColor: colors.border }]}
                             onPress={() => handleContactPress('phone', '+917305339126')}
                             activeOpacity={0.7}
                         >
-                            <View style={styles.infoIcon}>
+                            <View style={[styles.infoIcon, { backgroundColor: colors.background }]}>
                                 <Ionicons name="call-outline" size={20} color="#eab308" />
                             </View>
-                            <Text style={styles.infoText}>+91 73053 39126</Text>
-                            <Ionicons name="chevron-forward" size={16} color="#ccc" />
+                            <Text style={[styles.infoText, { color: colors.text }]}>+91 73053 39126</Text>
+                            <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
                         </TouchableOpacity>
 
                         <TouchableOpacity
@@ -272,19 +240,21 @@ export default function AboutScreen({ navigation }) {
                             onPress={() => handleContactPress('website', 'www.vayuratha.com')}
                             activeOpacity={0.7}
                         >
-                            <View style={styles.infoIcon}>
+                            <View style={[styles.infoIcon, { backgroundColor: colors.background }]}>
                                 <Ionicons name="globe-outline" size={20} color="#eab308" />
                             </View>
-                            <Text style={styles.infoText}>www.vayuratha.com</Text>
+                            <Text style={[styles.infoText, { color: colors.text }]}>www.vayuratha.com</Text>
                             <Ionicons name="open-outline" size={16} color="#eab308" />
                         </TouchableOpacity>
                     </View>
-
                     {/* Social Links */}
                     <View style={styles.socialSection}>
-                        <Text style={styles.socialTitle}>Follow Us</Text>
+                        <Text style={[styles.socialTitle, { color: colors.text }]}>Follow Us</Text>
                         <View style={styles.socialIcons}>
-                            <TouchableOpacity style={styles.socialIcon}>
+                            <TouchableOpacity
+                                style={styles.socialIcon}
+                                onPress={() => Linking.openURL("https://www.instagram.com/vayurathapvtltd/")}
+                            >
                                 <LinearGradient
                                     colors={['#E4405F', '#D81B60']}
                                     style={styles.socialGradient}
@@ -292,15 +262,11 @@ export default function AboutScreen({ navigation }) {
                                     <Ionicons name="logo-instagram" size={24} color="#fff" />
                                 </LinearGradient>
                             </TouchableOpacity>
-                            <TouchableOpacity style={styles.socialIcon}>
-                                <LinearGradient
-                                    colors={['#1DA1F2', '#1565C0']}
-                                    style={styles.socialGradient}
-                                >
-                                    <Ionicons name="logo-twitter" size={24} color="#fff" />
-                                </LinearGradient>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={styles.socialIcon}>
+
+                            <TouchableOpacity
+                                style={styles.socialIcon}
+                                onPress={() => Linking.openURL("https://www.linkedin.com/company/vayuratha-private-limited/")}
+                            >
                                 <LinearGradient
                                     colors={['#0A66C2', '#004182']}
                                     style={styles.socialGradient}
@@ -308,41 +274,26 @@ export default function AboutScreen({ navigation }) {
                                     <Ionicons name="logo-linkedin" size={24} color="#fff" />
                                 </LinearGradient>
                             </TouchableOpacity>
-                            <TouchableOpacity style={styles.socialIcon}>
-                                <LinearGradient
-                                    colors={['#FF0000', '#CC0000']}
-                                    style={styles.socialGradient}
-                                >
-                                    <Ionicons name="logo-youtube" size={24} color="#fff" />
-                                </LinearGradient>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={styles.socialIcon}>
-                                <LinearGradient
-                                    colors={['#25D366', '#128C7E']}
-                                    style={styles.socialGradient}
-                                >
-                                    <Ionicons name="logo-whatsapp" size={24} color="#fff" />
-                                </LinearGradient>
-                            </TouchableOpacity>
+
                         </View>
                     </View>
 
                     {/* Footer */}
                     <View style={styles.footerContainer}>
-                        <Text style={styles.footer}>© 2026 Vayuratha Private Limited</Text>
-                        <Text style={styles.footerSub}>All rights reserved</Text>
+                        <Text style={[styles.footer, { color: colors.text }]}>© 2026 Vayuratha Private Limited</Text>
+                        <Text style={[styles.footerSub, { color: colors.textSecondary }]}>All rights reserved</Text>
                         <View style={styles.footerLinks}>
-                            <TouchableOpacity>
+                            <TouchableOpacity onPress={() => navigation.navigate("PrivacyPolicy")}>
                                 <Text style={styles.footerLink}>Privacy Policy</Text>
                             </TouchableOpacity>
-                            <View style={styles.footerDivider} />
-                            <TouchableOpacity>
+                            <View style={[styles.footerDivider, { backgroundColor: colors.border }]} />
+                            <TouchableOpacity onPress={() => navigation.navigate("TermsAndCondition")}>
                                 <Text style={styles.footerLink}>Terms of Service</Text>
                             </TouchableOpacity>
                         </View>
                     </View>
                 </ScrollView>
-            </LinearGradient>
+            </View>
         </SafeAreaView>
     );
 }
@@ -477,6 +428,7 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         marginBottom: 16,
         overflow: 'hidden',
+        padding: 8
     },
     cardGradient: {
         padding: 18,
@@ -526,6 +478,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'space-between',
+        padding:8
     },
     featureItem: {
         width: '30%',

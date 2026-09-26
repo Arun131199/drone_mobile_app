@@ -3,11 +3,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import { removeWishlistItem } from "../../redux/wishlistSlice";
+import { useTheme } from "../../contexts/ThemeContext";
 
 export default function MyWishList() {
     const dispatch = useDispatch();
     const wishlistItems = useSelector((state) => state.wishlist.items);
-
+    const { colors } = useTheme();
     const handleRemove = (id) => {
         dispatch(removeWishlistItem(id));
     };
@@ -32,28 +33,28 @@ export default function MyWishList() {
     const getDescription = (item) => item?.description || item?.category || "Saved from your favorites";
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={styles.content}>
                 <View style={styles.header}>
-                    <Text style={styles.title}>My Wishlist</Text>
-                    <Text style={styles.count}>{wishlistItems.length} items</Text>
+                    <Text style={[styles.title, { color: colors.text }]}>My Wishlist</Text>
+                    <Text style={[styles.count, { color: colors.textSecondary }]}>{wishlistItems.length} items</Text>
                 </View>
 
                 {wishlistItems.length === 0 ? (
-                    <View style={styles.emptyState}>
-                        <Ionicons name="heart-outline" size={48} color="#D1D5DB" />
-                        <Text style={styles.emptyText}>No favorites yet</Text>
-                        <Text style={styles.emptySubtext}>Tap the heart on a service to save it here.</Text>
+                    <View style={[styles.emptyState, { backgroundColor: colors.surface }]}>
+                        <Ionicons name="heart-outline" size={48} color={colors.textSecondary} />
+                        <Text style={[styles.emptyText, { color: colors.text }]}>No favorites yet</Text>
+                        <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>Tap the heart on a service to save it here.</Text>
                     </View>
                 ) : (
                     wishlistItems.map((item) => (
-                        <View key={item.id} style={styles.card}>
+                        <View key={`${item.type}-${item.id}`} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <Image source={getImageSource(item)} style={styles.image} resizeMode="cover" />
                             <View style={styles.info}>
-                                <Text style={styles.serviceName}>{getDisplayName(item)}</Text>
-                                <Text style={styles.description} numberOfLines={2}>{getDescription(item)}</Text>
+                                <Text style={[styles.serviceName, { color: colors.text }]}>{getDisplayName(item)}</Text>
+                                <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>{getDescription(item)}</Text>
                             </View>
-                            <TouchableOpacity style={styles.removeButton} onPress={() => handleRemove(item.id)}>
+                            <TouchableOpacity style={styles.removeButton} onPress={() => dispatch(removeWishlistItem({ id: item.id, type: item.type }))}>
                                 <Ionicons name="close-circle" size={22} color="#EF4444" />
                             </TouchableOpacity>
                         </View>

@@ -7,12 +7,13 @@ import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../../redux/cartSlice";
 import { getProductReviews, addProductReview } from "../../service/productApi";
 import * as ImagePicker from "expo-image-picker";
-
+import { useTheme } from "../../contexts/ThemeContext";
 const { width, height } = Dimensions.get("window");
+
 
 export default function ProductDetailsScreen({ route }) {
     const { product } = route.params;
-
+    const { isDark, colors } = useTheme();
     const [activeImage, setActiveImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
     const [isFavorite, setIsFavorite] = useState(false);
@@ -47,6 +48,7 @@ export default function ProductDetailsScreen({ route }) {
             .then((data) => setProductReviews(data))
             .catch((err) => console.error("Failed to load reviews", err))
             .finally(() => setReviewsLoading(false));
+
     };
 
     useEffect(() => {
@@ -88,28 +90,31 @@ export default function ProductDetailsScreen({ route }) {
     };
 
     const renderFeatureItem = ({ item }) => (
-        <View style={styles.featureCard}>
+        <View style={[styles.featureCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Image
                 source={{ uri: item.image }}
                 style={styles.featureImage}
                 resizeMode="cover"
             />
             <View style={styles.featureContent}>
-                <Text style={styles.featureTitle}>{item.title}</Text>
-                <Text style={styles.featureDescription}>{item.description}</Text>
+                <Text style={[styles.featureTitle, { color: colors.text }]}>{item.title}</Text>
+                <Text style={[styles.featureDescription, { color: colors.textSecondary }]}>{item.description}</Text>
             </View>
         </View>
     );
-
     const renderReviewItem = ({ item }) => (
         <View style={styles.reviewCard}>
             <View style={styles.reviewHeader}>
                 <View style={styles.reviewUser}>
-                    <View style={styles.avatar}>
-                        <Text style={styles.avatarText}>
-                            {item.userName?.charAt(0).toUpperCase()}
-                        </Text>
-                    </View>
+                    {item.userProfileImage ? (
+                        <Image source={{ uri: item.userProfileImage }} style={styles.avatarImage} />
+                    ) : (
+                        <View style={styles.avatar}>
+                            <Text style={styles.avatarText}>
+                                {item.userName?.charAt(0).toUpperCase()}
+                            </Text>
+                        </View>
+                    )}
                     <View>
                         <Text style={styles.reviewUserName}>{item.userName}</Text>
                         <View style={styles.reviewRating}>
@@ -150,10 +155,16 @@ export default function ProductDetailsScreen({ route }) {
         if (!isLoggedIn) {
             navigation.navigate("Login")
         } else {
+            dispatch(addToCart({
+                id: product.id,
+                name: product.productName,
+                price: product.price,
+                images: product.images,
+                quantity: quantity,
+            }));
             navigation.navigate("BuyScreen", { product: product, quantity: quantity })
         }
     };
-
     const toggleFavorite = () => {
         setIsFavorite(!isFavorite);
     };
@@ -230,35 +241,33 @@ export default function ProductDetailsScreen({ route }) {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-
-            <View style={styles.headerWrapper}>
-                <View style={styles.header}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
+            <View style={[styles.headerWrapper, { backgroundColor: colors.background }]}>
+                <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
                     <TouchableOpacity
                         onPress={() => navigation.goBack()}
-                        style={styles.headerButton}
+                        style={[styles.headerButton, { backgroundColor: colors.card }]}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="chevron-back" size={24} color="#1F2937" />
+                        <Ionicons name="chevron-back" size={24} color={colors.text} />
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle} numberOfLines={1}>
+                    <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
                         {product.name}
                     </Text>
                     <TouchableOpacity
                         onPress={toggleFavorite}
-                        style={styles.headerButton}
+                        style={[styles.headerButton, { backgroundColor: colors.card }]}
                         activeOpacity={0.7}
                     >
                         <Ionicons
                             name={isFavorite ? 'heart' : 'heart-outline'}
                             size={24}
-                            color={isFavorite ? '#EF4444' : '#1F2937'}
+                            color={isFavorite ? '#EF4444' : colors.text}
                         />
                     </TouchableOpacity>
                 </View>
             </View>
-
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
@@ -269,7 +278,7 @@ export default function ProductDetailsScreen({ route }) {
                 scrollEventThrottle={16}
             >
                 {/* Image Carousel */}
-                <View style={styles.imageCarousel}>
+                <View style={[styles.imageCarousel, { backgroundColor: colors.card }]}>
                     <FlatList
                         data={product.images}
                         horizontal
@@ -305,17 +314,16 @@ export default function ProductDetailsScreen({ route }) {
                         </View>
                     )}
                 </View>
-
                 {/* Product Info */}
-                <Animated.View style={[styles.productInfo, { opacity: fadeAnim }]}>
-                    <Text style={styles.productName}>{product.name}</Text>
+                <Animated.View style={[styles.productInfo, { backgroundColor: colors.background }, { opacity: fadeAnim }]}>
+                    <Text style={[styles.productName, { color: colors.text }]}>{product.productName}</Text>
 
                     {product.rating > 0 && (
                         <TouchableOpacity style={styles.ratingSection}>
                             <View style={styles.ratingContainer}>
                                 {renderRatingStars(product.rating)}
                             </View>
-                            <Text style={styles.ratingCount}>
+                            <Text style={[styles.ratingCount, { color: colors.textSecondary }]}>
                                 {productReviews.length} ratings
                             </Text>
                         </TouchableOpacity>
@@ -323,10 +331,10 @@ export default function ProductDetailsScreen({ route }) {
 
                     <View style={styles.priceSection}>
                         <View style={styles.priceRow}>
-                            <Text style={styles.price}>{formatPrice(product.price)}</Text>
+                            <Text style={[styles.price, { color: colors.text }]}>{formatPrice(product.price)}</Text>
                             {product.originalPrice && product.originalPrice > product.price && (
                                 <>
-                                    <Text style={styles.originalPrice}>
+                                    <Text style={[styles.originalPrice, { color: colors.textSecondary }]}>
                                         {formatPrice(product.originalPrice)}
                                     </Text>
                                     <Text style={styles.discountPercentage}>
@@ -337,19 +345,19 @@ export default function ProductDetailsScreen({ route }) {
                         </View>
                     </View>
 
-                    <Text style={styles.taxInfo}>Inclusive of all taxes</Text>
+                    <Text style={[styles.taxInfo, { color: colors.textSecondary }]}>Inclusive of all taxes</Text>
 
                     <View style={styles.stockStatus}>
                         <View style={styles.stockDot} />
-                        <Text style={styles.stockText}>
+                        <Text style={[styles.stockText, { color: colors.textSecondary }]}>
                             {product.inStock ? 'In Stock' : 'Out of Stock'}
                         </Text>
                     </View>
 
                     <View style={styles.descriptionSection}>
-                        <Text style={styles.sectionTitle}>Description</Text>
+                        <Text style={[styles.sectionTitle, { color: colors.text }]}>Description</Text>
                         <Text
-                            style={styles.description}
+                            style={[styles.description, { color: colors.textSecondary }]}
                             numberOfLines={isDescriptionExpanded ? undefined : 3}
                         >
                             {product.description}
@@ -367,45 +375,44 @@ export default function ProductDetailsScreen({ route }) {
                     </View>
 
                     <View style={styles.quantitySection}>
-                        <Text style={styles.sectionTitle}>Quantity</Text>
-                        <View style={styles.quantitySelector}>
+                        <Text style={[styles.sectionTitle, { color: colors.text }]}>Quantity</Text>
+                        <View style={[styles.quantitySelector, { borderColor: colors.border }]}>
                             <TouchableOpacity
-                                style={[styles.quantityButton, quantity <= 1 && styles.quantityButtonDisabled]}
+                                style={[styles.quantityButton, { backgroundColor: colors.card }, quantity <= 1 && styles.quantityButtonDisabled]}
                                 onPress={decrementQuantity}
                                 disabled={quantity <= 1}
                                 activeOpacity={0.7}
                             >
-                                <Ionicons name="remove" size={20} color={quantity <= 1 ? '#D1D5DB' : '#1F2937'} />
+                                <Ionicons name="remove" size={20} color={quantity <= 1 ? colors.textSecondary : colors.text} />
                             </TouchableOpacity>
-                            <Text style={styles.quantityText}>{quantity}</Text>
+                            <Text style={[styles.quantityText, { color: colors.text }]}>{quantity}</Text>
                             <TouchableOpacity
-                                style={[styles.quantityButton, quantity >= 10 && styles.quantityButtonDisabled]}
+                                style={[styles.quantityButton, { backgroundColor: colors.card }, quantity >= 10 && styles.quantityButtonDisabled]}
                                 onPress={incrementQuantity}
                                 disabled={quantity >= 10}
                                 activeOpacity={0.7}
                             >
-                                <Ionicons name="add" size={20} color={quantity >= 10 ? '#D1D5DB' : '#1F2937'} />
+                                <Ionicons name="add" size={20} color={quantity >= 10 ? colors.textSecondary : colors.text} />
                             </TouchableOpacity>
                         </View>
                     </View>
 
                     {product.specifications && Object.keys(product.specifications).length > 0 && (
                         <View style={styles.specificationsSection}>
-                            <Text style={styles.sectionTitle}>Specifications</Text>
+                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Specifications</Text>
                             <View style={styles.specGrid}>
                                 {Object.entries(product.specifications).map(([key, value]) => (
-                                    <View key={key} style={styles.specCard}>
-                                        <Text style={styles.specKey}>{key}</Text>
-                                        <Text style={styles.specValue}>{value}</Text>
+                                    <View key={key} style={[styles.specCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                                        <Text style={[styles.specKey, { color: colors.textSecondary }]}>{key}</Text>
+                                        <Text style={[styles.specValue, { color: colors.text }]}>{value}</Text>
                                     </View>
                                 ))}
                             </View>
                         </View>
                     )}
-
                     {product.features && product.features.length > 0 && (
                         <View style={styles.featuresSection}>
-                            <Text style={styles.sectionTitle}>Features</Text>
+                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Features</Text>
                             <FlatList
                                 data={product.features}
                                 horizontal
@@ -420,12 +427,12 @@ export default function ProductDetailsScreen({ route }) {
                     {/* Reviews */}
                     <View style={styles.reviewsSection}>
                         <View style={styles.reviewsHeader}>
-                            <Text style={styles.sectionTitle}>Customer Reviews</Text>
+                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Customer Reviews</Text>
                         </View>
 
                         {/* Write a Review */}
-                        <View style={styles.writeReviewCard}>
-                            <Text style={styles.writeReviewTitle}>Write a Review</Text>
+                        <View style={[styles.writeReviewCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                            <Text style={[styles.writeReviewTitle, { color: colors.text }]}>Write a Review</Text>
                             <View style={styles.starSelector}>
                                 {[1, 2, 3, 4, 5].map((star) => (
                                     <TouchableOpacity key={star} onPress={() => setMyRating(star)}>
@@ -439,9 +446,9 @@ export default function ProductDetailsScreen({ route }) {
                                 ))}
                             </View>
                             <TextInput
-                                style={styles.reviewInput}
+                                style={[styles.reviewInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
                                 placeholder="Share your experience with this product..."
-                                placeholderTextColor="#9CA3AF"
+                                placeholderTextColor={colors.textSecondary}
                                 value={myReviewText}
                                 onChangeText={setMyReviewText}
                                 multiline
@@ -459,9 +466,9 @@ export default function ProductDetailsScreen({ route }) {
                                     </TouchableOpacity>
                                 </View>
                             ) : (
-                                <TouchableOpacity style={styles.addReviewImageBtn} onPress={pickReviewImage}>
-                                    <Ionicons name="camera-outline" size={18} color="#6B7280" />
-                                    <Text style={styles.addReviewImageText}>Add Photo (optional)</Text>
+                                <TouchableOpacity style={[styles.addReviewImageBtn, { backgroundColor: colors.background, borderColor: colors.border }]} onPress={pickReviewImage}>
+                                    <Ionicons name="camera-outline" size={18} color={colors.textSecondary} />
+                                    <Text style={[styles.addReviewImageText, { color: colors.textSecondary }]}>Add Photo (optional)</Text>
                                 </TouchableOpacity>
                             )}
 
@@ -485,26 +492,25 @@ export default function ProductDetailsScreen({ route }) {
                                 keyExtractor={(item) => item.id.toString()}
                                 renderItem={renderReviewItem}
                                 scrollEnabled={false}
-                                contentContainerStyle={styles.reviewsList}
+                                contentContainerStyle={[styles.reviewsList, { backgroundColor: colors.background }]}
                             />
                         ) : (
                             <View style={styles.noReviews}>
-                                <Ionicons name="chatbubble-outline" size={48} color="#D1D5DB" />
-                                <Text style={styles.noReviewsText}>No reviews yet</Text>
-                                <Text style={styles.noReviewsSubtext}>Be the first to review this product</Text>
+                                <Ionicons name="chatbubble-outline" size={48} color={colors.textSecondary} />
+                                <Text style={[styles.noReviewsText, { color: colors.text }]}>No reviews yet</Text>
+                                <Text style={[styles.noReviewsSubtext, { color: colors.textSecondary }]}>Be the first to review this product</Text>
                             </View>
                         )}
                     </View>
-
                     <View style={{ height: 100 }} />
                 </Animated.View>
             </ScrollView>
 
-            <View style={styles.bottomContainer}>
+            <View style={[styles.bottomContainer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
                 <View style={styles.bottomPrice}>
-                    <Text style={styles.bottomPriceText}>{formatPrice(product.price)}</Text>
+                    <Text style={[styles.bottomPriceText, { color: colors.text }]}>{formatPrice(product.price)}</Text>
                     {product.originalPrice && product.originalPrice > product.price && (
-                        <Text style={styles.bottomOriginalPrice}>
+                        <Text style={[styles.bottomOriginalPrice, { color: colors.textSecondary }]}>
                             {formatPrice(product.originalPrice)}
                         </Text>
                     )}
@@ -1034,5 +1040,11 @@ const styles = StyleSheet.create({
         right: -8,
         backgroundColor: '#FFFFFF',
         borderRadius: 11,
+    },
+    avatarImage: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        marginRight: 10,
     },
 });

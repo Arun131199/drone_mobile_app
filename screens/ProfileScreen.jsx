@@ -20,11 +20,18 @@ import { useDispatch, useSelector } from "react-redux";
 import { Controller, useForm } from "react-hook-form";
 import { logout, updateProfile } from "../redux/authSlice";
 import * as ImagePicker from "expo-image-picker";
-import NetInfo from "@react-native-community/netinfo"
+import { getUserCourseSummary } from "../service/courseApi";
+
+import { useTheme } from "../contexts/ThemeContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { registerForPushNotificationsAsync } from "../utils/registerForPushNotifications";
+import { updatePushToken, removePushToken } from "../service/notificationApi";
+import { uploadToCloudinary } from "../utils/cloudinaryUpload";
+import { sendOtp, verifyOtpCode, updateUserProfile } from "../service/authApi";
 
 export default function ProfileScreen() {
     const [notifications, setNotifications] = useState(true);
-    const [darkMode, setDarkMode] = useState(false);
+    const { isDark, colors, toggleDarkMode } = useTheme();
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(30)).current;
     const scaleAnim = useRef(new Animated.Value(0.95)).current;
@@ -33,8 +40,13 @@ export default function ProfileScreen() {
     const [pendingProfile, setPendingProfile] = useState(null);
     const [openOtpModal, setOpenOtpModal] = useState(false);
     const [otp, setOtp] = useState("");
+    const [otpTarget, setOtpTarget] = useState(null);
+    const [otpSending, setOtpSending] = useState(false);
+    const [otpVerifying, setOtpVerifying] = useState(false);
 
     const { control, handleSubmit, formState: { errors }, reset, watch } = useForm();
+    const [statsData, setStatsData] = useState({ enrolledCount: 0, completedCount: 0, certificatesCount: 0 });
+    const [statsLoading, setStatsLoading] = useState(true);
 
     const user = useSelector(
         state => state.auth.user
@@ -44,17 +56,60 @@ export default function ProfileScreen() {
         (state) => state.auth.isLoggedIn
     )
 
-    const checkConnection = async () => {
-        const state = await NetInfo.fetch();
-        console.log("Connected?", state?.isConnected)
-        console.log("is internet is reachable", state?.isInternetReachable)
-    }
-    const [profileImage, setProfileImage] = useState(user?.image);
+    const [profileImage, setProfileImage] = useState(user?.profileImage);
     const dispatch = useDispatch();
 
     useEffect(() => {
-        checkConnection();
-    }, [])
+        const loadNotifPref = async () => {
+            try {
+                const stored = await AsyncStorage.getItem("notificationsEnabled");
+                if (stored !== null) {
+                    setNotifications(JSON.parse(stored));
+                }
+            } catch {
+            }
+        };
+        loadNotifPref();
+    }, []);
+
+    const handleToggleNotifications = async (value) => {
+        if (!user?.id) return;
+
+        const previous = notifications;
+
+        try {
+            await AsyncStorage.setItem(
+                "notificationsEnabled",
+                JSON.stringify(value)
+            );
+
+            if (value) {
+                const token = await registerForPushNotificationsAsync();
+
+                if (!token) {
+                    throw new Error(
+                        "Allow notifications in your phone settings, then try again."
+                    );
+                }
+
+                await updatePushToken(user.id, token);
+            } else {
+                await removePushToken(user.id);
+            }
+
+            setNotifications(value);
+        } catch (error) {
+            await AsyncStorage.setItem(
+                "notificationsEnabled",
+                JSON.stringify(previous)
+            );
+
+            Alert.alert(
+                "Notifications",
+                error.message || "Could not update notifications. Please try again."
+            );
+        }
+    };
 
     useEffect(() => {
         Animated.parallel([
@@ -87,9 +142,21 @@ export default function ProfileScreen() {
                 {
                     text: "Logout",
                     style: "destructive",
-                    onPress: () => {
+                    onPress: async () => {
+                        try {
+                            if (user?.id) {
+                                await removePushToken(user.id);
+                            }
+                        } catch {
+                            Alert.alert(
+                                "Logout",
+                                "Could not disconnect notifications. Check your connection and try again."
+                            );
+                            return;
+                        }
+
                         dispatch(logout());
-                        navigation.navigate("Login")
+                        navigation.navigate("Login");
                     }
                 }
             ]
@@ -101,47 +168,108 @@ export default function ProfileScreen() {
         { id: 2, icon: 'book-outline', title: 'My Courses', subtitle: 'Continue learning', color: '#eab308', path: "MyCourses" },
         { id: 3, icon: 'heart-outline', title: 'My Wishlist', subtitle: 'Saved items', color: '#EC4899', path: "MyWishList" },
         { id: 4, icon: 'location-outline', title: 'Address', subtitle: 'Manage addresses', color: '#10B981', path: "Address" },
-        { id: 5, icon: 'card-outline', title: 'Payment Methods', subtitle: 'Manage payments', color: '#F59E0B', path: "PaymentMethods" },
-        { id: 6, icon: 'document-text-outline', title: 'My Certifications', subtitle: 'View achievements', color: '#8B5CF6', path: "MyCertification" },
-        { id: 7, icon: 'help-circle-outline', title: 'Support', subtitle: 'Get help', color: '#eab308', path: "Support" },
-        { id: 8, icon: 'information-circle-outline', title: 'About Us', subtitle: 'Learn more', color: '#6B7280', path: "About" },
+        { id: 5, icon: 'document-text-outline', title: 'My Certifications', subtitle: 'View achievements', color: '#8B5CF6', path: "MyCertification" },
+        { id: 6, icon: 'help-circle-outline', title: 'Support', subtitle: 'Get help', color: '#eab308', path: "Support" },
+        { id: 7, icon: 'information-circle-outline', title: 'About Us', subtitle: 'Learn more', color: '#6B7280', path: "About" },
     ];
+
+    const loadStats = async () => {
+        if (!user?.id) {
+            setStatsLoading(false);
+            return;
+        }
+        setStatsLoading(true);
+        try {
+            const summary = await getUserCourseSummary(user.id);
+            if (summary) {
+                setStatsData({
+                    enrolledCount: summary.enrolledCount || 0,
+                    completedCount: summary.completedCount || 0,
+                    certificatesCount: summary.certificates?.length || 0,
+                });
+            }
+        } catch {
+        } finally {
+            setStatsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        loadStats();
+    }, [user?.id]);
 
     const stats = [
-        { id: 1, value: '12', label: 'Courses', icon: 'book', color: '#eab308' },
-        { id: 2, value: '8', label: 'Certificates', icon: 'reader-outline', color: '#8B5CF6' },
-        { id: 3, value: '24', label: 'Hours', icon: 'time', color: '#10B981' },
+        { id: 1, value: String(statsData.enrolledCount), label: 'Courses', icon: 'book', color: '#eab308' },
+        { id: 2, value: String(statsData.certificatesCount), label: 'Certificates', icon: 'reader-outline', color: '#8B5CF6' },
+        { id: 3, value: String(statsData.completedCount), label: 'Completed', icon: 'checkmark-done', color: '#10B981' },
     ];
 
-    const onUpdateProfile = (data) => {
+    const onUpdateProfile = async (data) => {
+
+        let finalProfileImage = user?.profileImage;
+
+        if (profileImage && profileImage !== user?.profileImage) {
+            try {
+                finalProfileImage = await uploadToCloudinary(profileImage);
+            } catch (uploadError) {
+                Alert.alert("Warning", "Failed to upload new photo, keeping the previous one.");
+                finalProfileImage = user?.profileImage;
+            }
+        }
+
         const updateUser = {
             ...user,
             ...data,
-            image: profileImage ?? user.image
+            profileImage: profileImage ?? user.profileImage
         };
 
         const emailChanged = data.email !== user.email;
         const mobileChanged = data.mobile !== user.mobile;
 
         if (mobileChanged || emailChanged) {
-            setPendingProfile(updateProfile)
-            setOpenOtpModal(true);
-            Alert.alert(
-                "Verification Required",
-                "Please verify your new email/mobile number."
-            );
+            setPendingProfile(updateUser);
 
+            const target = mobileChanged ? "mobile" : "email";
+            const identifier = mobileChanged ? data.mobile : data.email;
+            const otpType = mobileChanged ? "MOBILE" : "EMAIL";
+
+            setOtpTarget(target);
+            setOtpSending(true);
+            try {
+                const res = await sendOtp(identifier, otpType);
+                setOtpSending(false);
+                if (res?.success) {
+                    setOpenOtpModal(true);
+                } else {
+                    Alert.alert("Error", res?.message || "Failed to send OTP");
+                }
+            } catch (error) {
+                setOtpSending(false);
+                Alert.alert("Error", error?.response?.data?.message || "Failed to send OTP");
+            }
             return;
         }
 
-        dispatch(updateProfile(updateUser))
-        Alert.alert(
-            "Success",
-            "Profile Updated Successfully"
-        )
-        setOpenEdit(false)
-    }
+        try {
+            const res = await updateUserProfile({
+                userId: user.id,
+                name: updateUser.name,
+                email: updateUser.email,
+                mobile: updateUser.mobile,
+                profileImage: updateUser.profileImage,
+            });
 
+            if (res?.success) {
+                dispatch(updateProfile(res.data));
+                Alert.alert("Success", "Profile Updated Successfully");
+                setOpenEdit(false);
+            } else {
+                Alert.alert("Error", res?.message || "Failed to update profile");
+            }
+        } catch (error) {
+            Alert.alert("Error", error?.response?.data?.message || "Failed to update profile");
+        }
+    }
     const pickProfileImage = async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
@@ -149,7 +277,7 @@ export default function ProfileScreen() {
             return;
         }
         const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            mediaTypes: ["images"],
             allowsEditing: true,
             aspect: [1, 1],
             quality: 1
@@ -163,37 +291,53 @@ export default function ProfileScreen() {
 
     }
 
-    const DEMO_OTP = "123456";
-
-    const verifyOtp = () => {
-
-        if (otp !== DEMO_OTP) {
-
-            Alert.alert(
-                "Invalid OTP",
-                "Please enter a valid OTP."
-            );
-            setOtp("")
-
+    const verifyOtp = async () => {
+        if (!otp || otp.length < 4) {
+            Alert.alert("Invalid OTP", "Please enter the OTP.");
             return;
         }
 
-        dispatch(updateProfile(pendingProfile));
+        const identifier = otpTarget === "mobile" ? pendingProfile.mobile : pendingProfile.email;
+        const otpType = otpTarget === "mobile" ? "MOBILE" : "EMAIL";
 
-        Alert.alert(
-            "Success",
-            "Profile Updated Successfully"
-        );
+        setOtpVerifying(true);
+        try {
+            const verifyRes = await verifyOtpCode(identifier, otp, otpType);
 
-        setOtp("");
+            if (!verifyRes?.success) {
+                setOtpVerifying(false);
+                Alert.alert("Invalid OTP", verifyRes?.message || "Please enter a valid OTP.");
+                setOtp("");
+                return;
+            }
 
-        setOpenOtpModal(false);
+            const updateRes = await updateUserProfile({
+                userId: user.id,
+                name: pendingProfile.name,
+                email: pendingProfile.email,
+                mobile: pendingProfile.mobile,
+                profileImage: pendingProfile.profileImage,
+            });
 
-        setOpenEdit(false);
+            setOtpVerifying(false);
+
+            if (updateRes?.success) {
+                dispatch(updateProfile(updateRes.data));
+                Alert.alert("Success", "Profile Updated Successfully");
+                setOtp("");
+                setOpenOtpModal(false);
+                setOpenEdit(false);
+            } else {
+                Alert.alert("Error", updateRes?.message || "Failed to update profile");
+            }
+        } catch (error) {
+            setOtpVerifying(false);
+            Alert.alert("Error", error?.response?.data?.message || "Verification failed");
+        }
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
@@ -208,7 +352,7 @@ export default function ProfileScreen() {
                         }
                     ]}
                 >
-                    <Text style={styles.headerTitle}>Profile</Text>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
                     <TouchableOpacity style={styles.settingsButton} onPress={() => navigation.navigate("Settings")}>
                         <Ionicons name="settings-outline" size={24} color="#1F2937" />
                     </TouchableOpacity>
@@ -224,11 +368,8 @@ export default function ProfileScreen() {
                         }
                     ]}
                 >
-                    <LinearGradient
-                        colors={['#eab308', '#eab308']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.cardGradient}
+                    <View
+                        style={[styles.cardGradient, { backgroundColor: '#eab308' }]}
                     >
                         {/* Decorative Elements */}
                         <View style={styles.decorCircle1} />
@@ -240,10 +381,10 @@ export default function ProfileScreen() {
                             <View style={styles.avatarContainer}>
                                 <View style={styles.avatar}>
                                     {
-                                        user?.image ? (
+                                        user?.profileImage ? (
 
                                             <Image
-                                                source={{ uri: user.image }}
+                                                source={{ uri: user.profileImage }}
                                                 style={{
                                                     width: 80,
                                                     height: 80,
@@ -260,9 +401,7 @@ export default function ProfileScreen() {
                                         )
                                     }
                                 </View>
-                                <TouchableOpacity style={styles.editAvatarButton}>
-                                    <Ionicons name="camera" size={14} color="#FFFFFF" />
-                                </TouchableOpacity>
+
                             </View>
                             <View style={styles.userInfo}>
                                 <View>
@@ -278,6 +417,7 @@ export default function ProfileScreen() {
                                                     email: user.email,
                                                     mobile: user.mobile
                                                 })
+                                                setProfileImage(user?.profileImage);
                                                 setOpenEdit(true)
                                             }}>
                                                 <Text style={styles.editProfileText}>Edit Profile</Text>
@@ -288,44 +428,51 @@ export default function ProfileScreen() {
                                 </View>
                             </View>
                         </View>
-                    </LinearGradient>
+                    </View>
                 </Animated.View>
 
+                {/* Stats Cards */}
                 <Animated.View
                     style={[
                         styles.statsContainer,
+                        { backgroundColor: colors.card, borderColor: colors.border },
                         {
                             opacity: fadeAnim,
                             transform: [{ translateY: slideAnim }]
                         }
                     ]}
                 >
-                    {stats.map((stat) => (
-                        <View key={stat.id} style={styles.statItem}>
-                            <View style={[styles.statIcon, { backgroundColor: stat.color + '15' }]}>
-                                <Ionicons name={stat.icon} size={22} color={stat.color} />
-                            </View>
-                            <Text style={styles.statValue}>{stat.value}</Text>
-                            <Text style={styles.statLabel}>{stat.label}</Text>
+                    {statsLoading ? (
+                        <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}>
+                            <Text style={{ color: colors.textSecondary }}>Loading...</Text>
                         </View>
-                    ))}
+                    ) : (
+                        stats.map((stat) => (
+                            <View key={stat.id} style={styles.statItem}>
+                                <View style={[styles.statIcon, { backgroundColor: stat.color + '15' }]}>
+                                    <Ionicons name={stat.icon} size={22} color={stat.color} />
+                                </View>
+                                <Text style={[styles.statValue, { color: colors.text }]}>{stat.value}</Text>
+                                <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{stat.label}</Text>
+                            </View>
+                        ))
+                    )}
                 </Animated.View>
 
+                {/* Menu */}
                 <Animated.View
                     style={[
                         styles.menuContainer,
+                        { backgroundColor: colors.card, borderColor: colors.border },
                         {
                             opacity: fadeAnim,
                             transform: [{ translateY: slideAnim }]
                         }
                     ]}
                 >
-                    <View style={styles.menuHeader}>
-                        <Text style={styles.menuTitle}>Account Settings</Text>
-                        <TouchableOpacity style={styles.menuAction}>
-                            <Text style={styles.menuActionText}>Manage</Text>
-                            <Ionicons name="chevron-forward" size={16} color="#eab308" />
-                        </TouchableOpacity>
+                    <View style={[styles.menuHeader, { borderBottomColor: colors.border }]}>
+                        <Text style={[styles.menuTitle, { color: colors.text }]}>Account Settings</Text>
+
                     </View>
 
                     {menuItems.map((item, index) => (
@@ -335,31 +482,40 @@ export default function ProfileScreen() {
                                 styles.menuItem,
                                 index === menuItems.length - 1 && styles.menuItemLast
                             ]}
-                            onPress={() => navigation.navigate(`${item.path}`)}
+                            onPress={() => {
+                                const protectedPaths = ["MyBookings", "MyCourses", "MyWishList", "Address"];
+                                if (!isLoggedIn && protectedPaths.includes(item.path)) {
+                                    navigation.navigate("Login", { returnTo: item.path });
+                                } else {
+                                    navigation.navigate(`${item.path}`);
+                                }
+                            }}
                             activeOpacity={0.7}
                         >
                             <View style={[styles.menuIcon, { backgroundColor: item.color + '15' }]}>
                                 <Ionicons name={item.icon} size={22} color={item.color} />
                             </View>
                             <View style={styles.menuContent}>
-                                <Text style={styles.menuItemTitle}>{item.title}</Text>
-                                <Text style={styles.menuItemSubtitle}>{item.subtitle}</Text>
+                                <Text style={[styles.menuItemTitle, { color: colors.text }]}>{item.title}</Text>
+                                <Text style={[styles.menuItemSubtitle, { color: colors.textSecondary }]}>{item.subtitle}</Text>
                             </View>
-                            <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
+                            <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
                         </TouchableOpacity>
                     ))}
                 </Animated.View>
 
+                {/* Preferences */}
                 <Animated.View
                     style={[
                         styles.settingsContainer,
+                        { backgroundColor: colors.card, borderColor: colors.border },
                         {
                             opacity: fadeAnim,
                             transform: [{ translateY: slideAnim }]
                         }
                     ]}
                 >
-                    <Text style={styles.settingsTitle}>Preferences</Text>
+                    <Text style={[styles.settingsTitle, { color: colors.text }]}>Preferences</Text>
 
                     <View style={styles.settingItem}>
                         <View style={styles.settingLeft}>
@@ -367,15 +523,15 @@ export default function ProfileScreen() {
                                 <Ionicons name="notifications" size={20} color="#eab308" />
                             </View>
                             <View>
-                                <Text style={styles.settingLabel}>Push Notifications</Text>
-                                <Text style={styles.settingDescription}>Receive updates about your orders</Text>
+                                <Text style={[styles.settingLabel, { color: colors.text }]}>Push Notifications</Text>
+                                <Text style={[styles.settingDescription, { color: colors.textSecondary }]}>Receive updates about your orders</Text>
                             </View>
                         </View>
                         <Switch
                             value={notifications}
-                            onValueChange={setNotifications}
+                            onValueChange={handleToggleNotifications}
                             trackColor={{ false: '#D1D5DB', true: '#eab308' }}
-                            thumbColor={notifications ? '#FFFFFF' : '#FFFFFF'}
+                            thumbColor={'#FFFFFF'}
                         />
                     </View>
 
@@ -385,15 +541,15 @@ export default function ProfileScreen() {
                                 <Ionicons name="moon" size={20} color="#F59E0B" />
                             </View>
                             <View>
-                                <Text style={styles.settingLabel}>Dark Mode</Text>
-                                <Text style={styles.settingDescription}>Switch to dark theme</Text>
+                                <Text style={[styles.settingLabel, { color: colors.text }]}>Dark Mode</Text>
+                                <Text style={[styles.settingDescription, { color: colors.textSecondary }]}>Switch to dark theme</Text>
                             </View>
                         </View>
                         <Switch
-                            value={darkMode}
-                            onValueChange={setDarkMode}
+                            value={isDark}
+                            onValueChange={toggleDarkMode}
                             trackColor={{ false: '#D1D5DB', true: '#eab308' }}
-                            thumbColor={darkMode ? '#FFFFFF' : '#FFFFFF'}
+                            thumbColor={'#FFFFFF'}
                         />
                     </View>
                 </Animated.View>
@@ -453,9 +609,8 @@ export default function ProfileScreen() {
                 onRequestClose={() => setOpenEdit(false)}
             >
                 <View style={styles.modalOverlay}>
-                    <View style={styles.modalContainer}>
-
-                        <Text style={styles.modalTitle}>
+                    <View style={[styles.modalContainer, { backgroundColor: colors.card }]}>
+                        <Text style={[styles.modalTitle, { color: colors.text }]}>
                             Edit Profile
                         </Text>
 
@@ -464,7 +619,7 @@ export default function ProfileScreen() {
                         <TouchableOpacity style={styles.imageContainer} onPress={pickProfileImage}>
 
                             {
-                                user?.image ? (
+                                profileImage ? (
                                     <Image
                                         source={{ uri: profileImage }}
                                         style={styles.profileImage}
@@ -488,7 +643,7 @@ export default function ProfileScreen() {
 
                         {/* Name */}
 
-                        <Text style={styles.label}>
+                        <Text style={[styles.label, { color: colors.text }]}>
                             Name
                         </Text>
 
@@ -497,17 +652,18 @@ export default function ProfileScreen() {
                             name="name"
                             render={({ field: { onChange, value } }) => (
                                 <TextInput
-                                    style={styles.input}
+                                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
                                     value={value}
                                     onChangeText={onChange}
                                     placeholder="Enter Name"
+                                    placeholderTextColor={colors.textSecondary}
                                 />
                             )}
                         />
 
                         {/* Email */}
 
-                        <Text style={styles.label}>
+                        <Text style={[styles.label, { color: colors.text }]}>
                             Email
                         </Text>
 
@@ -516,18 +672,19 @@ export default function ProfileScreen() {
                             name="email"
                             render={({ field: { onChange, value } }) => (
                                 <TextInput
-                                    style={styles.input}
+                                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
                                     value={value}
                                     onChangeText={onChange}
                                     keyboardType="email-address"
                                     placeholder="Enter Email"
+                                    placeholderTextColor={colors.textSecondary}
                                 />
                             )}
                         />
 
                         {/* Mobile */}
 
-                        <Text style={styles.label}>
+                        <Text style={[styles.label, { color: colors.text }]}>
                             Mobile Number
                         </Text>
 
@@ -536,12 +693,13 @@ export default function ProfileScreen() {
                             name="mobile"
                             render={({ field: { onChange, value } }) => (
                                 <TextInput
-                                    style={styles.input}
+                                    style={[styles.input, { color: colors.text, borderColor: colors.border }]}
                                     value={value}
                                     onChangeText={onChange}
                                     keyboardType="number-pad"
                                     maxLength={10}
                                     placeholder="Enter Mobile Number"
+                                    placeholderTextColor={colors.textSecondary}
                                 />
                             )}
                         />
@@ -582,7 +740,7 @@ export default function ProfileScreen() {
             >
                 <View style={styles.modalOverlay}>
 
-                    <View style={styles.otpModalContainer}>
+                    <View style={[styles.otpModalContainer, { backgroundColor: colors.card }]}>
 
                         <Ionicons
                             name="shield-checkmark"
@@ -591,17 +749,17 @@ export default function ProfileScreen() {
                             style={{ alignSelf: "center" }}
                         />
 
-                        <Text style={styles.modalTitle}>
+                        <Text style={[styles.modalTitle, { color: colors.text }]}>
                             Verify OTP
                         </Text>
 
-                        <Text style={styles.otpDescription}>
-                            Enter the 6-digit OTP sent to your Email / Mobile Number
+                        <Text style={[styles.otpDescription, { color: colors.textSecondary }]}>
+                            Enter the OTP sent to your {otpTarget === "mobile" ? "Mobile Number" : "Email"}
                         </Text>
-
                         <TextInput
-                            style={styles.otpInput}
+                            style={[styles.otpInput, { color: colors.text, borderColor: colors.border }]}
                             placeholder="Enter OTP"
+                            placeholderTextColor={colors.textSecondary}
                             keyboardType="number-pad"
                             maxLength={6}
                             value={otp}
@@ -611,9 +769,10 @@ export default function ProfileScreen() {
                         <TouchableOpacity
                             style={styles.verifyButton}
                             onPress={verifyOtp}
+                            disabled={otpVerifying}
                         >
                             <Text style={styles.verifyText}>
-                                Verify OTP
+                                {otpVerifying ? "Verifying..." : "Verify OTP"}
                             </Text>
                         </TouchableOpacity>
 
@@ -786,39 +945,6 @@ const styles = StyleSheet.create({
         fontSize: 14,
         color: 'rgba(255,255,255,0.8)',
         marginTop: 2,
-    },
-
-    userBadges: {
-        flexDirection: 'row',
-        gap: 8,
-        marginTop: 8,
-    },
-
-    badge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        backgroundColor: 'rgba(255,255,255,0.15)',
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.1)',
-    },
-
-    verifiedBadge: {
-        backgroundColor: 'rgba(16, 185, 129, 0.2)',
-        borderColor: 'rgba(16, 185, 129, 0.3)',
-    },
-
-    badgeText: {
-        color: '#FFFFFF',
-        fontSize: 11,
-        fontWeight: '600',
-    },
-
-    verifiedText: {
-        color: '#10B981',
     },
 
     editProfileButton: {

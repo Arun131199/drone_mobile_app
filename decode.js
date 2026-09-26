@@ -1,0 +1,10 @@
+const idToken = "eyJhbGciOiJSUzI1NiIsImtpZCI6ImYxMGY4NzQwNWE5NzljMWRmMzZkZjI2NjA2NzM0ZjMzY2Q4NWMyNzEiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhenAiOiI4OTQ1MTI4MTc3MjYtdDhjZHB1ZGZ1NDNndTkzcmkwdWJwczFqOGM0MzJvMHAuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJhdWQiOiI4OTQ1MTI4MTc3MjYtczU3bGlsNjMycGdhZTRmcWYydmhrcmNjZnFwY25oYmkuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMDQyNDExMTg2OTEwMDg3OTkxODgiLCJlbWFpbCI6ImFrazEzMTE5OUBnbWFpbC5jb20iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwibmFtZSI6IkFydW4gSyIsInBpY3R1cmUiOiJodHRwczovL2xoMy5nb29nbGV1c2VyY29udGVudC5jb20vYS9BQ2c4b2NJbDVobmpSa1p6SHpzcE9abXhkRDZNa2FORmpJbHgzZkVtMjU3ekJ3SWt3eHZKazlzej1zOTYtYyIsImdpdmVuX25hbWUiOiJBcnVuIiwiZmFtaWx5X25hbWUiOiJLIiwiaWF0IjoxNzg5NTM5NTE3LCJleHAiOjE3ODk1NDMxMTd9.Qzu1MN2AtN8UMTI4eXLfvDOaqupehQeV_92bAzPHqVeqEhEcIN4FN6h_ufeaAsY2dExLBgy0X06vBbEp5IULUZ_MBILialq2qoZfWgW6aOYPz4FyR-DOJ5PqmDp2c8zxKVZGKNYBOntDPa22b4jcYQhixjP18P59G4FFR5R6AhwX-TFCGwBvTBVsVCXltkjLo1S4L3TwKCZ0_uyibKTM7bv1Lb1al690E5l68co1NtYPVASO1NOUe-SFxrhChCnfhvqBIecGS9pR_BtooCg6IGm-4l251RHVWxHrkJMrsE4dNQUGEba5B3q_Zqm1QxsFKxt4BfQSriFvOTQDTFfTEw"; // Metro log la irundhu FULL token copy pannunga (truncated illama)
+const payload = JSON.parse(
+    Buffer.from(idToken.split('.')[1], 'base64url').toString('utf-8')
+);
+
+console.log("aud:", payload.aud);
+console.log("iss:", payload.iss);
+console.log("exp:", new Date(payload.exp * 1000));
+console.log("iat:", new Date(payload.iat * 1000));
+console.log("Current time:", new Date());

@@ -1,6 +1,7 @@
 import React from "react";
 import { TouchableOpacity, Text, StyleSheet } from "react-native";
 import { isToday, isSameDate, isDisabled } from "./calendarUtils";
+import { useTheme } from "../../contexts/ThemeContext";
 
 export default function CalendarDay({
     item,
@@ -9,6 +10,7 @@ export default function CalendarDay({
     minDate,
     primaryColor = "#eab308",
 }) {
+    const { colors } = useTheme();
     const selected = isSameDate(item.date, selectedDate);
     const today = isToday(item.date);
     const disabled = isDisabled(item.date, minDate);
@@ -39,6 +41,7 @@ export default function CalendarDay({
             <Text
                 style={[
                     styles.dayText,
+                    { color: colors.text },
 
                     !item.currentMonth && styles.outsideText,
 

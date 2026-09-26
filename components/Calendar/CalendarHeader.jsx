@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const months = [
   "January",
@@ -23,10 +24,12 @@ export default function CalendarHeader({
   onNextMonth,
   primaryColor = "#eab308",
 }) {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.container}>
       <TouchableOpacity
-        style={styles.iconButton}
+        style={[styles.iconButton, { backgroundColor: colors.background }]}
         onPress={onPreviousMonth}
         activeOpacity={0.7}
       >
@@ -37,12 +40,12 @@ export default function CalendarHeader({
         />
       </TouchableOpacity>
 
-      <Text style={styles.monthText}>
+      <Text style={[styles.monthText, { color: colors.text }]}>
         {months[currentDate.getMonth()]} {currentDate.getFullYear()}
       </Text>
 
       <TouchableOpacity
-        style={styles.iconButton}
+        style={[styles.iconButton, { backgroundColor: colors.background }]}
         onPress={onNextMonth}
         activeOpacity={0.7}
       >

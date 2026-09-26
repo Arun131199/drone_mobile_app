@@ -15,7 +15,7 @@ export const mapCourseToUI = (c) => ({
   whatYouLearn: c.courseLearnContent || [],
   courseSchedule: c.courseSchedule || [],
   help: "Have questions about this course? Contact our support team for assistance with enrollment, scheduling, or course content.",
-  isEnrolled: c.isEnrolled,
+  isEnrolled: c.enrolled,
   userProgressPercent: c.userProgressPercent,
   raw: c,
 });
@@ -25,12 +25,11 @@ export const mapEnrollmentToUI = (e) => ({
   enrollmentId: e.enrollmentId,
   courseName: e.courseName,
   cardImg: e.courseImage,
-  price: 0,
   ratings: 4.5,
-  primaryTitile: "",
-  courseSchedule: [],
   student: { name: e.fullName },
   progress: e.progressPercent || 0,
   status: e.status,
+  certificateUrl: e.certificateUrl,
+  enrolledAt: e.enrolledAt,
   raw: e,
 });

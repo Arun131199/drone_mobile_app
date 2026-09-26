@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toggleWishlistItem } from "../../redux/wishlistSlice";
+import { useTheme } from "../../contexts/ThemeContext";
 
 export default function ServiceCard({
     title,
@@ -21,7 +22,8 @@ export default function ServiceCard({
     const buttonScaleAnim = useRef(new Animated.Value(1)).current;
     const dispatch = useDispatch();
     const wishlistItems = useSelector((state) => state.wishlist.items);
-    const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id);
+    const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id && wishlistItem.type === "service");
+    const { isDark, colors } = useTheme();
 
     const handlePressIn = () => {
         setIsPressed(true);
@@ -59,7 +61,7 @@ export default function ServiceCard({
 
     const handleWishlistToggle = () => {
         if (item) {
-            dispatch(toggleWishlistItem(item));
+            dispatch(toggleWishlistItem({ ...item, type: "service" }));
         }
     };
 
@@ -67,6 +69,7 @@ export default function ServiceCard({
         <Animated.View
             style={[
                 styles.card,
+                { backgroundColor: colors.card, borderColor: colors.border },
                 { transform: [{ scale: scaleAnim }] },
                 isPressed && styles.cardPressed
             ]}
@@ -82,20 +85,20 @@ export default function ServiceCard({
             </View>
 
             {/* Rating Badge */}
-            <View style={styles.ratingBadge}>
+            <View style={[styles.ratingBadge, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F8F9FA', borderColor: colors.border }]}>
                 <Ionicons name="star" color="#FFB800" size={12} />
-                <Text style={styles.ratingText}>{rating}</Text>
-                <Text style={styles.reviewCount}>({reviewCount})</Text>
+                <Text style={[styles.ratingText, { color: colors.text }]}>{rating}</Text>
+                <Text style={[styles.reviewCount, { color: colors.textSecondary }]}>({reviewCount})</Text>
             </View>
 
             {/* Title */}
-            <Text style={styles.title} numberOfLines={1}>
+            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
                 {title}
             </Text>
 
             {/* Description */}
             {description && (
-                <Text style={styles.description} numberOfLines={1}>
+                <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={1}>
                     {description}
                 </Text>
             )}
@@ -103,8 +106,8 @@ export default function ServiceCard({
             {/* Price */}
             {price && (
                 <View style={styles.priceContainer}>
-                    <Text style={styles.priceLabel}>From</Text>
-                    <Text style={styles.price}>${price}</Text>
+                    <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>From</Text>
+                    <Text style={[styles.price, { color: colors.text }]}>${price}</Text>
                 </View>
             )}
 
@@ -130,8 +133,14 @@ export default function ServiceCard({
             </TouchableOpacity>
 
             {/* Favorite Button */}
-            <TouchableOpacity style={styles.favoriteButton} onPress={handleWishlistToggle}>
-                <Ionicons name={isFavorite ? "heart" : "heart-outline"} color={isFavorite ? "#EF4444" : "#666"} size={16} />
+            <TouchableOpacity
+                style={[
+                    styles.favoriteButton,
+                    { backgroundColor: isDark ? 'rgba(30,41,59,0.9)' : 'rgba(255,255,255,0.9)', borderColor: colors.border }
+                ]}
+                onPress={handleWishlistToggle}
+            >
+                <Ionicons name={isFavorite ? "heart" : "heart-outline"} color={isFavorite ? "#EF4444" : (isDark ? "#94A3B8" : "#666")} size={16} />
             </TouchableOpacity>
         </Animated.View>
     );

@@ -1,10 +1,9 @@
-// components/cards/VerticalServiceCard.js
 import { View, Text, StyleSheet, TouchableOpacity, Image, Animated } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toggleWishlistItem } from "../../redux/wishlistSlice";
-
+import { useTheme } from "../../contexts/ThemeContext";
 export default function VerticalServiceCard({
     title,
     image,
@@ -22,7 +21,8 @@ export default function VerticalServiceCard({
     const buttonScaleAnim = useRef(new Animated.Value(1)).current;
     const dispatch = useDispatch();
     const wishlistItems = useSelector((state) => state.wishlist.items);
-    const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id);
+    const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id && wishlistItem.type === "service");
+    const { isDark, colors } = useTheme();
 
     const handlePressIn = () => {
         setIsPressed(true);
@@ -60,82 +60,90 @@ export default function VerticalServiceCard({
 
     const handleWishlistToggle = () => {
         if (item) {
-            dispatch(toggleWishlistItem(item));
+            dispatch(toggleWishlistItem({ ...item, type: "service" }));
         }
     };
 
     return (
-        <Animated.View
-            style={[
-                styles.card,
-                { transform: [{ scale: scaleAnim }] },
-                isPressed && styles.cardPressed
-            ]}
+        <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={onPress}
+            onPressIn={handlePressIn}
+            onPressOut={handlePressOut}
         >
-            <View style={[styles.gradientOverlay, { backgroundColor: bgColor + '15' }]} />
+            <Animated.View
+                style={[
+                    styles.card,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                    { transform: [{ scale: scaleAnim }] },
+                    isPressed && styles.cardPressed
+                ]}
+            >
+                <View style={[styles.gradientOverlay, { backgroundColor: bgColor + '15' }]} />
 
-            <View style={styles.contentRow}>
-                {/* Image Section */}
-                <View style={[styles.imageCircle, { backgroundColor: bgColor }]}>
-                    <Image
-                        source={typeof image === "string" ? { uri: image } : image}
-                        style={styles.image}
-                        resizeMode="contain"
-                    />
-                </View>
+                <View style={styles.contentRow}>
+                    {/* Image Section */}
+                    <View style={[styles.imageCircle, { backgroundColor: bgColor }]}>
+                        <Image
+                            source={typeof image === "string" ? { uri: image } : image}
+                            style={styles.image}
+                            resizeMode="contain"
+                        />
+                    </View>
 
-                {/* Content Section */}
-                <View style={styles.contentContainer}>
-                    {/* Title */}
-                    <Text style={styles.title} numberOfLines={1}>
-                        {title}
-                    </Text>
-
-                    {/* Description */}
-                    {description && (
-                        <Text style={styles.description} numberOfLines={2}>
-                            {description}
+                    {/* Content Section */}
+                    <View style={styles.contentContainer}>
+                        {/* Title */}
+                        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+                            {title}
                         </Text>
-                    )}
 
-                    {/* Rating */}
-                    <View style={styles.ratingContainer}>
-                        <View style={styles.ratingBadge}>
-                            <Ionicons name="star" color="#FFB800" size={14} />
-                            <Text style={styles.ratingText}>{rating}</Text>
-                            <Text style={styles.reviewCount}>({reviewCount})</Text>
+                        {/* Description */}
+                        {description && (
+                            <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>
+                                {description}
+                            </Text>
+                        )}
+
+                        {/* Rating */}
+                        <View style={styles.ratingContainer}>
+                            <View style={[styles.ratingBadge, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F8F9FA', borderColor: colors.border }]}>
+                                <Ionicons name="star" color="#FFB800" size={14} />
+                                <Text style={[styles.ratingText, { color: colors.text }]}>{rating}</Text>
+                                <Text style={[styles.reviewCount, { color: colors.textSecondary }]}>({reviewCount})</Text>
+                            </View>
+                        </View>
+
+                        {/* Price & Button */}
+                        <View style={styles.bottomRow}>
+
+                            <TouchableOpacity
+                                style={[styles.button, { backgroundColor: buttonColor }]}
+                                onPress={onPress}
+                                onPressIn={handleButtonPressIn}
+                                onPressOut={handleButtonPressOut}
+                                activeOpacity={0.8}
+                            >
+                                <Animated.View
+                                    style={[
+                                        styles.buttonContent,
+                                        { transform: [{ scale: buttonScaleAnim }] }
+                                    ]}
+                                >
+                                    <Text style={styles.buttonText}>Book Now</Text>
+                                    <Ionicons name="arrow-forward" color="white" size={16} />
+                                </Animated.View>
+                            </TouchableOpacity>
                         </View>
                     </View>
-
-                    {/* Price & Button */}
-                    <View style={styles.bottomRow}>
-
-                        <TouchableOpacity
-                            style={[styles.button, { backgroundColor: buttonColor }]}
-                            onPress={onPress}
-                            onPressIn={handleButtonPressIn}
-                            onPressOut={handleButtonPressOut}
-                            activeOpacity={0.8}
-                        >
-                            <Animated.View
-                                style={[
-                                    styles.buttonContent,
-                                    { transform: [{ scale: buttonScaleAnim }] }
-                                ]}
-                            >
-                                <Text style={styles.buttonText}>Book Now</Text>
-                                <Ionicons name="arrow-forward" color="white" size={16} />
-                            </Animated.View>
-                        </TouchableOpacity>
-                    </View>
                 </View>
-            </View>
 
-            {/* Favorite Button */}
-            <TouchableOpacity style={styles.favoriteButton} onPress={handleWishlistToggle}>
-                <Ionicons name={isFavorite ? "heart" : "heart-outline"} color={isFavorite ? "#EF4444" : "#666"} size={18} />
-            </TouchableOpacity>
-        </Animated.View>
+                {/* Favorite Button */}
+                <TouchableOpacity style={[styles.favoriteButton, { backgroundColor: isDark ? 'rgba(30,41,59,0.9)' : 'rgba(255,255,255,0.9)' }]} onPress={handleWishlistToggle}>
+                    <Ionicons name={isFavorite ? "heart" : "heart-outline"} color={isFavorite ? "#EF4444" : (isDark ? "#94A3B8" : "#666")} size={18} />
+                </TouchableOpacity>
+            </Animated.View>
+        </TouchableOpacity>
     );
 }
 

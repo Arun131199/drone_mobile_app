@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
     Image,
@@ -36,6 +36,8 @@ export default function RegisterScreen() {
     const [isOtpVerifying, setIsOtpVerifying] = useState(false);
     const navigation = useNavigation();
     const [isSendingOtp, setIsSendingOtp] = useState(false);
+    const [resendCooldown, setResendCooldown] = useState(0);
+    const [otpExpiry, setOtpExpiry] = useState(0);
 
     const {
         control,
@@ -88,6 +90,9 @@ export default function RegisterScreen() {
                 setOtpInput("");
                 setIsOtpVerifying(false);
                 setOtpModalVisible(true);
+                setResendCooldown(30);
+                setOtpExpiry(60);
+                Alert.alert("OTP Sent", `A new OTP has been sent to your ${otpTarget === "email" ? "email" : "mobile number"}.`);
             } else {
                 Alert.alert("Error", res?.message || "Failed to send OTP");
             }
@@ -104,6 +109,7 @@ export default function RegisterScreen() {
             Alert.alert("Error", "Please enter a valid email address first");
             return;
         }
+        setOtpTarget("email");
         await openOtpModal("email", email);
     };
 
@@ -112,8 +118,10 @@ export default function RegisterScreen() {
             Alert.alert("Error", "Please enter a valid 10-digit mobile number");
             return;
         }
+        setOtpTarget("mobile");
         await openOtpModal("mobile", mobile);
     };
+
 
     const handleOtpVerify = async () => {
         if (!otpInput.trim()) {
@@ -144,6 +152,26 @@ export default function RegisterScreen() {
             Alert.alert("Error", error?.response?.data?.message || "Invalid OTP. Please try again.");
         } finally {
             setIsOtpVerifying(false);
+        }
+    };
+
+    const handleResendOtp = async () => {
+        if (resendCooldown > 0) return;
+        setIsSendingOtp(true);
+        try {
+            const identifier = otpTarget === "email" ? watch("email") : watch("mobile");
+            const otpType = otpTarget === "email" ? "EMAIL" : "MOBILE";
+            const res = await sendOtp(identifier, otpType);
+            if (res?.success) {
+                setResendCooldown(30);
+                Alert.alert("OTP Sent", `A new OTP has been sent to your ${otpTarget === "email" ? "email" : "mobile number"}.`);
+            } else {
+                Alert.alert("Error", res?.message || "Failed to resend OTP");
+            }
+        } catch (error) {
+            Alert.alert("Error", error?.response?.data?.message || "Failed to resend OTP. Please try again.");
+        } finally {
+            setIsSendingOtp(false);
         }
     };
 
@@ -198,6 +226,22 @@ export default function RegisterScreen() {
             setIsLoading(false);
         }
     };
+
+    useEffect(() => {
+        if (resendCooldown <= 0) return;
+        const timer = setInterval(() => {
+            setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [resendCooldown]);
+
+    useEffect(() => {
+        if (otpExpiry <= 0) return;
+        const timer = setInterval(() => {
+            setOtpExpiry((prev) => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [otpExpiry]);
 
     return (
         <SafeAreaView style={styles.container}>
@@ -309,13 +353,18 @@ export default function RegisterScreen() {
                                     <TouchableOpacity
                                         style={styles.verifyButton}
                                         onPress={() => verifyEmail(value)}
+                                        disabled={isSendingOtp || isEmailVerified}
                                     >
-                                        <Text style={[
-                                            styles.verifyButtonText,
-                                            isEmailVerified && styles.verifiedText
-                                        ]}>
-                                            {isEmailVerified ? "✓ Verified" : "Verify"}
-                                        </Text>
+                                        {isSendingOtp && otpTarget === "email" ? (
+                                            <ActivityIndicator size="small" color="#eab308" />
+                                        ) : (
+                                            <Text style={[
+                                                styles.verifyButtonText,
+                                                isEmailVerified && styles.verifiedText
+                                            ]}>
+                                                {isEmailVerified ? "✓ Verified" : "Verify"}
+                                            </Text>
+                                        )}
                                     </TouchableOpacity>
                                 </View>
                                 {errors.email && (
@@ -363,13 +412,18 @@ export default function RegisterScreen() {
                                     <TouchableOpacity
                                         style={styles.verifyButton}
                                         onPress={() => verifyMobile(value)}
+                                        disabled={isSendingOtp || isMobileVerified}
                                     >
-                                        <Text style={[
-                                            styles.verifyButtonText,
-                                            isMobileVerified && styles.verifiedText
-                                        ]}>
-                                            {isMobileVerified ? "✓ Verified" : "Verify"}
-                                        </Text>
+                                        {isSendingOtp && otpTarget === "mobile" ? (
+                                            <ActivityIndicator size="small" color="#eab308" />
+                                        ) : (
+                                            <Text style={[
+                                                styles.verifyButtonText,
+                                                isMobileVerified && styles.verifiedText
+                                            ]}>
+                                                {isMobileVerified ? "✓ Verified" : "Verify"}
+                                            </Text>
+                                        )}
                                     </TouchableOpacity>
                                 </View>
                                 {errors.mobile && (
@@ -543,6 +597,20 @@ export default function RegisterScreen() {
                             placeholder="Enter OTP"
                             placeholderTextColor="#9CA3AF"
                         />
+                        <Text style={styles.expiryText}>
+                            {otpExpiry > 0
+                                ? `OTP expires in ${Math.floor(otpExpiry / 60)}:${String(otpExpiry % 60).padStart(2, "0")}`
+                                : "OTP expired. Please resend."}
+                        </Text>
+                        <TouchableOpacity
+                            onPress={handleResendOtp}
+                            disabled={resendCooldown > 0 || isSendingOtp}
+                            style={styles.resendContainer}
+                        >
+                            <Text style={[styles.resendText, (resendCooldown > 0 || isSendingOtp) && styles.resendTextDisabled]}>
+                                {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : isSendingOtp ? "Sending..." : "Resend OTP"}
+                            </Text>
+                        </TouchableOpacity>
                         <View style={styles.modalActions}>
                             <TouchableOpacity
                                 style={styles.modalSecondaryButton}
@@ -599,6 +667,13 @@ const styles = StyleSheet.create({
     imageUploadContainer: {
         alignItems: "center",
         marginBottom: 32,
+    },
+    expiryText: {
+        textAlign: "center",
+        fontSize: 13,
+        color: "#EF4444",
+        marginTop: 8,
+        fontWeight: "500",
     },
     uploadBox: {
         width: 120,
@@ -808,5 +883,19 @@ const styles = StyleSheet.create({
     modalPrimaryButtonText: {
         color: "#FFFFFF",
         fontWeight: "600",
+    },
+
+    resendContainer: {
+        alignItems: "center",
+        marginTop: 12,
+        marginBottom: 8,
+    },
+    resendText: {
+        color: "#eab308",
+        fontWeight: "600",
+        fontSize: 14,
+    },
+    resendTextDisabled: {
+        color: "#9CA3AF",
     },
 });

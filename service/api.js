@@ -1,10 +1,11 @@
 import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { store } from "../redux/store";
-import { loginSuccess, logout } from "../redux/authSlice";
+import { Alert } from "react-native";
 
 
-const BASE_URL = "http://192.168.88.7:8083/api";
+
+const BASE_URL = "https://vayuratha-backend-894512817726.asia-south1.run.app/api";
+// const BASE_URL = "http://192.168.88.7:8083/api";
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -46,12 +47,7 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (!error.response) { 
-      if (error.request) {
-        console.log( "No response from server. Check BASE_URL / network.", error.message );
-      }else{
-        console.log("Request setup error:", error.message);
-      }
+    if (!error.response) {
       return Promise.reject(error);
     }
     if (error.response?.status === 401 && !originalRequest._retry && !originalRequest.url?.includes("/auth/")) {
@@ -85,6 +81,8 @@ api.interceptors.response.use(
         if (refreshRes.data?.success) {
           const newUserData = refreshRes.data.data;
 
+          const { store } = require("../redux/store");
+          const { loginSuccess } = require("../redux/authSlice");
           store.dispatch(loginSuccess(newUserData));
 
           processPendingRequests(newUserData.token);
@@ -95,21 +93,20 @@ api.interceptors.response.use(
         }
       } catch (refreshError) {
         processPendingRequests(null);
+        const { store } = require("../redux/store");
+        const { logout } = require("../redux/authSlice");
         store.dispatch(logout());
-        console.log("Session expired. Please login again.");
+        Alert.alert(
+          "Session Expired",
+          "Your session has expired. Please login again to continue.",
+          [{ text: "OK" }]
+        );
         return Promise.reject(error);
       } finally {
         isRefreshing = false;
       }
     }
 
-    if (error.response) {
-      console.log("API Error:", error.response.status, error.response.data);
-    } else if (error.request) {
-      console.log("No response from server. Check BASE_URL / network.", error.message);
-    } else {
-      console.log("Request setup error:", error.message);
-    }
     return Promise.reject(error);
   }
 );

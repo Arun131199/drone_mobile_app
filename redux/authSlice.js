@@ -38,7 +38,7 @@ export const persistAuth = async (authState) => {
     try {
         await AsyncStorage.setItem("authState", JSON.stringify(authState));
     } catch (error) {
-        console.log("Failed to persist auth state", error);
+        throw new Error(error)
     }
 };
 
@@ -47,7 +47,7 @@ export const restoreAuth = async () => {
         const storedAuth = await AsyncStorage.getItem("authState");
         return storedAuth ? JSON.parse(storedAuth) : null;
     } catch (error) {
-        console.log("Failed to restore auth state", error);
+        throw new Error(error)
         return null;
     }
 };

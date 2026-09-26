@@ -89,11 +89,17 @@ export default function CourseViewPage({ route, navigation }) {
             setLoading(true);
 
             try {
-                const response = await getCourseById(data.id,currentUser?.id);
+                const response = await getCourseById(data.id, currentUser?.id);
+                if (!response) {
+                    Alert.alert("Error", "Course not found. Please go back and try again.");
+                    navigation.goBack();
+                    return;
+                }
                 const mapped = mapCourseToUI(response);
                 setData(mapped);
             } catch (error) {
-                throw new Error(error)
+                Alert.alert("Error", "Failed to load course details. Please try again.");
+                navigation.goBack();
             } finally {
                 setLoading(false);
             }
@@ -101,6 +107,9 @@ export default function CourseViewPage({ route, navigation }) {
 
         if (data?.id) {
             loadCourse();
+        } else {
+            Alert.alert("Error", "Invalid course selected.");
+            navigation.goBack();
         }
     }, [data?.id, currentUser?.id]);
 

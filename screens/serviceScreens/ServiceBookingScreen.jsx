@@ -20,6 +20,7 @@ import Calendar from "../../components/Calendar/Calendar";
 import { useDispatch, useSelector } from "react-redux";
 import { addBooking } from "../../redux/bookingSlice";
 import { submitServiceBooking } from "../../service/serviceEnrollmentApi";
+import { useTheme } from "../../contexts/ThemeContext";
 
 
 export default function ServiceBookingScreen({ route, navigation }) {
@@ -28,6 +29,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
     const [calendarVisible, setCalendarVisible] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedTimeSlot, setSelectedTimeSlot] = useState(null);
+    const { isDark, colors } = useTheme();
 
     const {
         formState: { errors },
@@ -119,7 +121,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
             Alert.alert("Error", error?.response?.data?.message || "Failed to submit booking. Please try again.");
         }
     };
-    
+
     const formatDate = (date) => {
         return date.toLocaleDateString("en-IN", {
             day: "numeric",
@@ -129,21 +131,21 @@ export default function ServiceBookingScreen({ route, navigation }) {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <KeyboardAvoidingView
                 behavior={Platform.OS === "ios" ? "padding" : "height"}
                 style={styles.keyboardView}
             >
                 {/* Header */}
-                <View style={styles.header}>
+                <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
                     <TouchableOpacity
                         onPress={() => navigation.goBack()}
-                        style={styles.backButton}
+                        style={[styles.backButton, { backgroundColor: colors.card }]}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="chevron-back" size={24} color="#1a1a2e" />
+                        <Ionicons name="chevron-back" size={24} color={colors.text} />
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Book Service</Text>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>Book Service</Text>
                     <View style={styles.headerRight} />
                 </View>
 
@@ -152,27 +154,27 @@ export default function ServiceBookingScreen({ route, navigation }) {
                     contentContainerStyle={styles.scrollContent}
                 >
                     {/* Service Info Card */}
-                    <View style={styles.serviceCard}>
-                        <View style={styles.serviceIconContainer}>
+                    <View style={[styles.serviceCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <View style={[styles.serviceIconContainer, { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#FEF3C7' }]}>
                             <Ionicons name="construct-outline" size={32} color="#eab308" />
                         </View>
                         <View style={styles.serviceInfo}>
-                            <Text style={styles.serviceName}>
+                            <Text style={[styles.serviceName, { color: colors.text }]}>
                                 {serviceDetail.service_name}
                             </Text>
-                            <Text style={styles.serviceSubtext}>
+                            <Text style={[styles.serviceSubtext, { color: colors.textSecondary }]}>
                                 Schedule your appointment
                             </Text>
                         </View>
                     </View>
 
                     {/* Booking Form */}
-                    <View style={styles.formContainer}>
-                        <Text style={styles.sectionTitle}>Personal Details</Text>
+                    <View style={[styles.formContainer, { backgroundColor: colors.background }]}>
+                        <Text style={[styles.sectionTitle, { color: colors.text }]}>Personal Details</Text>
 
                         {/* Name Field */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>
                                 <Ionicons name="person-outline" size={16} color="#eab308" />
                                 {' '}Full Name
                             </Text>
@@ -190,14 +192,15 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                     <>
                                         <View style={[
                                             styles.inputWrapper,
+                                            { backgroundColor: colors.card, borderColor: colors.border },
                                             errors.name && styles.inputError
                                         ]}>
                                             <TextInput
                                                 placeholder="Enter your full name"
                                                 value={value}
                                                 onChangeText={onChange}
-                                                style={styles.input}
-                                                placeholderTextColor="#999"
+                                                style={[styles.input, { color: colors.text }]}
+                                                placeholderTextColor={colors.textSecondary}
                                             />
                                             {value && value.length > 0 && (
                                                 <Ionicons
@@ -221,7 +224,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
 
                         {/* Mobile Field */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>
                                 <Ionicons name="call-outline" size={16} color="#eab308" />
                                 {' '}Mobile Number
                             </Text>
@@ -239,16 +242,17 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                     <>
                                         <View style={[
                                             styles.inputWrapper,
+                                            { backgroundColor: colors.card, borderColor: colors.border },
                                             errors.mobile && styles.inputError
                                         ]}>
                                             <TextInput
                                                 placeholder="Enter 10-digit mobile number"
                                                 value={value}
                                                 onChangeText={onChange}
-                                                style={styles.input}
+                                                style={[styles.input, { color: colors.text }]}
                                                 keyboardType="phone-pad"
                                                 maxLength={10}
-                                                placeholderTextColor="#999"
+                                                placeholderTextColor={colors.textSecondary}
                                             />
                                             {value && value.length === 10 && (
                                                 <Ionicons
@@ -269,10 +273,9 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                 )}
                             />
                         </View>
-
                         {/* Email Field */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>
                                 <Ionicons name="mail-outline" size={16} color="#eab308" />
                                 {' '}Email Address
                             </Text>
@@ -290,16 +293,17 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                     <>
                                         <View style={[
                                             styles.inputWrapper,
+                                            { backgroundColor: colors.card, borderColor: colors.border },
                                             errors.email && styles.inputError
                                         ]}>
                                             <TextInput
                                                 placeholder="your@email.com"
                                                 value={value}
                                                 onChangeText={onChange}
-                                                style={styles.input}
+                                                style={[styles.input, { color: colors.text }]}
                                                 keyboardType="email-address"
                                                 autoCapitalize="none"
-                                                placeholderTextColor="#999"
+                                                placeholderTextColor={colors.textSecondary}
                                             />
                                             {value && value.includes('@') && (
                                                 <Ionicons
@@ -323,13 +327,13 @@ export default function ServiceBookingScreen({ route, navigation }) {
 
                         {/* Date Selection */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>
                                 <Ionicons name="calendar-outline" size={16} color="#eab308" />
                                 {' '}Booking Date
                             </Text>
                             <TouchableOpacity
                                 onPress={() => setCalendarVisible(true)}
-                                style={styles.datePicker}
+                                style={[styles.datePicker, { backgroundColor: colors.card, borderColor: colors.border }]}
                                 activeOpacity={0.7}
                             >
                                 <View style={styles.datePickerContent}>
@@ -338,21 +342,20 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                         size={20}
                                         color="#eab308"
                                     />
-                                    <Text style={styles.datePickerText}>
+                                    <Text style={[styles.datePickerText, { color: colors.text }]}>
                                         {formatDate(selectedDate)}
                                     </Text>
                                 </View>
                                 <Ionicons
                                     name="chevron-down"
                                     size={20}
-                                    color="#6B7280"
+                                    color={colors.textSecondary}
                                 />
                             </TouchableOpacity>
                         </View>
-
                         {/* Time Slot Selection */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>
                                 <Ionicons name="time-outline" size={16} color="#eab308" />
                                 {' '}Select Time Slot
                             </Text>
@@ -362,6 +365,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                         key={slot}
                                         style={[
                                             styles.timeSlot,
+                                            { backgroundColor: colors.card, borderColor: colors.border },
                                             selectedTimeSlot === slot && styles.timeSlotSelected
                                         ]}
                                         onPress={() => setSelectedTimeSlot(slot)}
@@ -369,6 +373,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                     >
                                         <Text style={[
                                             styles.timeSlotText,
+                                            { color: colors.text },
                                             selectedTimeSlot === slot && styles.timeSlotTextSelected
                                         ]}>
                                             {slot}
@@ -385,14 +390,14 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                 ))}
                             </View>
                             {selectedTimeSlot === null && (
-                                <Text style={styles.hintText}>
-                                    <Ionicons name="information-circle" size={14} color="#6B7280" />
+                                <Text style={[styles.hintText, { color: colors.textSecondary }]}>
+                                    <Ionicons name="information-circle" size={14} color={colors.textSecondary} />
                                     {' '}Please select a time slot
                                 </Text>
                             )}
                         </View>
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>
                                 <Ionicons name="map-outline" size={16} color="#eab308" />
                                 {' '}Address
                             </Text>
@@ -400,16 +405,16 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                 control={control}
                                 name="address"
                                 render={({ field: { onChange, value } }) => (
-                                    <View style={styles.textAreaWrapper}>
+                                    <View style={[styles.textAreaWrapper, { backgroundColor: colors.card, borderColor: colors.border }]}>
                                         <TextInput
                                             placeholder="Enter your full address"
                                             value={value}
                                             onChangeText={onChange}
-                                            style={styles.textArea}
+                                            style={[styles.textArea, { color: colors.text }]}
                                             multiline
                                             numberOfLines={4}
                                             textAlignVertical="top"
-                                            placeholderTextColor="#999"
+                                            placeholderTextColor={colors.textSecondary}
                                         />
                                     </View>
                                 )}
@@ -419,7 +424,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
 
                         {/* Additional Notes */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>
                                 <Ionicons name="document-text-outline" size={16} color="#eab308" />
                                 {' '}Additional Notes
                             </Text>
@@ -427,16 +432,16 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                 control={control}
                                 name="notes"
                                 render={({ field: { onChange, value } }) => (
-                                    <View style={styles.textAreaWrapper}>
+                                    <View style={[styles.textAreaWrapper, { backgroundColor: colors.card, borderColor: colors.border }]}>
                                         <TextInput
                                             placeholder="Any special requirements or notes..."
                                             value={value}
                                             onChangeText={onChange}
-                                            style={styles.textArea}
+                                            style={[styles.textArea, { color: colors.text }]}
                                             multiline
                                             numberOfLines={4}
                                             textAlignVertical="top"
-                                            placeholderTextColor="#999"
+                                            placeholderTextColor={colors.textSecondary}
                                         />
                                     </View>
                                 )}
@@ -449,7 +454,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
                 </ScrollView>
 
                 {/* Bottom Action Bar */}
-                <View style={styles.bottomBar}>
+                <View style={[styles.bottomBar, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
                     {/* <View style={styles.priceSummary}>
                         <Text style={styles.priceLabel}>Total Amount</Text>
                         <Text style={styles.priceAmount}>₹499</Text>
@@ -491,14 +496,14 @@ export default function ServiceBookingScreen({ route, navigation }) {
                     animationType="fade"
                 >
                     <View style={styles.modalOverlay}>
-                        <View style={styles.modalContent}>
+                        <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
                             <View style={styles.modalHeader}>
-                                <Text style={styles.modalTitle}>Select Date</Text>
+                                <Text style={[styles.modalTitle, { color: colors.text }]}>Select Date</Text>
                                 <TouchableOpacity
                                     onPress={() => setCalendarVisible(false)}
                                     style={styles.modalClose}
                                 >
-                                    <Ionicons name="close" size={24} color="#6B7280" />
+                                    <Ionicons name="close" size={24} color={colors.textSecondary} />
                                 </TouchableOpacity>
                             </View>
                             <Calendar

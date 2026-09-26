@@ -28,8 +28,7 @@ export const checkForOrderUpdates = async (userId) => {
 
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(newKnown));
     return updates;
-  } catch (error) {
-    console.log("Failed to check order updates", error);
+    } catch {
     return [];
   }
 };

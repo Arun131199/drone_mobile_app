@@ -118,6 +118,13 @@ export default function CourseCheckoutScreen({ route }) {
     };
 
     const onSubmit = async (formData) => {
+        if (course?.isEnrolled) {
+            Alert.alert(
+                "Already Enrolled",
+                "You are already enrolled in this course. No need to pay again."
+            );
+            return;
+        }
         setIsLoading(true);
         try {
             const res = await createRazorpayOrder(course.price || 499, {
@@ -476,8 +483,15 @@ export default function CourseCheckoutScreen({ route }) {
                                 )}
                             </View>
                             <Text style={styles.termsText}>
-                                I agree to the <Text style={styles.termsLink}>Terms & Conditions</Text> and <Text style={styles.termsLink}>Privacy Policy</Text>
-                            </Text>
+                                I agree to the{" "}
+                                <Text style={styles.termsLink} onPress={() => navigation.navigate("TermsAndCondition")}>
+                                    Terms & Conditions
+                                </Text>
+                                {" "}and{" "}
+                                <Text style={styles.termsLink} onPress={() => navigation.navigate("PrivacyPolicy")}>
+                                    Privacy Policy
+                                </Text>
+                            </Text> 
                         </TouchableOpacity>
                     </View>
 

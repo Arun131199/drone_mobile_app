@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
-    ScrollView,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -12,209 +11,34 @@ import {
     ActivityIndicator
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { useSelector } from "react-redux";
-
-import { useEffect, useCallback } from "react";
 import { getMyCourseEnrollments } from "../../service/courseApi";
-import { mapEnrollmentToUI } from "../../utils/courseMapper"
+import { mapEnrollmentToUI } from "../../utils/courseMapper";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const { width } = Dimensions.get("window");
+
+const statusColors = {
+    ENROLLED: { bg: "#EEF2FF", text: "#eab308" },
+    COMPLETED: { bg: "#ECFDF5", text: "#10B981" },
+    PENDING: { bg: "#FEF3C7", text: "#B45309" },
+    UNDER_REVIEW: { bg: "#FEF3C7", text: "#B45309" },
+    PAYMENT_PENDING: { bg: "#FEF3C7", text: "#B45309" },
+    PAYMENT_APPROVED: { bg: "#EFF6FF", text: "#2563EB" },
+    REJECTED: { bg: "#FEE2E2", text: "#DC2626" },
+    DROPPED: { bg: "#FEE2E2", text: "#DC2626" },
+};
 
 export default function MyCourseScreen() {
     const [searchQuery, setSearchQuery] = useState("");
     const [activeTab, setActiveTab] = useState("all");
-    const courses = [
-        {
-            id: "1",
-            title: "React Native Masterclass",
-            instructor: "John Doe",
-            rating: 4.8,
-            students: 1234,
-            price: "$49.99",
-            image: "https://via.placeholder.com/300x200",
-            progress: 75,
-            category: "Development",
-            duration: "12 hours",
-            lectures: 45
-        },
-        {
-            id: "2",
-            title: "UI/UX Design Fundamentals",
-            instructor: "Jane Smith",
-            rating: 4.9,
-            students: 856,
-            price: "$39.99",
-            image: "https://via.placeholder.com/300x200",
-            progress: 40,
-            category: "Design",
-            duration: "8 hours",
-            lectures: 32
-        },
-        {
-            id: "3",
-            title: "Python for Data Science",
-            instructor: "Bob Johnson",
-            rating: 4.7,
-            students: 2100,
-            price: "$59.99",
-            image: "https://via.placeholder.com/300x200",
-            progress: 0,
-            category: "Development",
-            duration: "15 hours",
-            lectures: 60
-        },
-        {
-            id: "4",
-            title: "Digital Marketing Mastery",
-            instructor: "Alice Williams",
-            rating: 4.6,
-            students: 1567,
-            price: "$44.99",
-            image: "https://via.placeholder.com/300x200",
-            progress: 100,
-            category: "Marketing",
-            duration: "10 hours",
-            lectures: 40
-        }
-    ];
-
     const [myCourse, setMyCourse] = useState([]);
-    const currentUser = useSelector((state) => state.auth.user);
     const [loadingCourses, setLoadingCourses] = useState(true);
-
-
-    const navigation = useNavigation()
-
-    const filteredCourses = myCourse.filter((course) => {
-        const query = searchQuery.toLowerCase();
-
-        const matchesSearch =
-            course.courseName?.toLowerCase().includes(query) ||
-            course.primaryTitile?.toLowerCase().includes(query) ||
-            course.student?.name?.toLowerCase().includes(query);
-
-        return matchesSearch;
-    });;
-
-    const renderCourseCard = ({ item }) => (
-        <TouchableOpacity
-            style={styles.courseCard}
-            onPress={() =>
-                navigation.navigate("CourseViewPage", {
-                    data: item,
-                })
-            }
-        >
-            <Image
-                source={item.cardImg}
-                style={styles.courseImage}
-                resizeMode="cover"
-            />
-
-            <View style={styles.courseContent}>
-
-                <View style={styles.courseHeader}>
-
-                    <Text style={styles.categoryText}>
-                        Drone Course
-                    </Text>
-
-                    <View style={styles.ratingContainer}>
-                        <Ionicons
-                            name="star"
-                            size={16}
-                            color="#FBBF24"
-                        />
-
-                        <Text style={styles.ratingText}>
-                            {item.ratings}
-                        </Text>
-
-                    </View>
-
-                </View>
-
-                <Text
-                    style={styles.courseTitle}
-                    numberOfLines={2}
-                >
-                    {item.courseName}
-                </Text>
-
-                <Text
-                    style={styles.instructorText}
-                    numberOfLines={2}
-                >
-                    {item.primaryTitile}
-                </Text>
-
-                <View style={styles.courseStats}>
-
-                    <View style={styles.statItem}>
-                        <Ionicons
-                            name="time-outline"
-                            size={14}
-                            color="#6B7280"
-                        />
-
-                        <Text style={styles.statText}>
-                            {item.courseSchedule.duration} Days
-                        </Text>
-
-                    </View>
-
-                    <View style={styles.statItem}>
-                        <Ionicons
-                            name="person-outline"
-                            size={14}
-                            color="#6B7280"
-                        />
-
-                        <Text style={styles.statText}>
-                            {item.student.name}
-                        </Text>
-
-                    </View>
-
-                </View>
-
-                <View style={styles.courseFooter}>
-
-                    <Text style={styles.priceText}>
-                        ₹ {item.price || 499}
-                    </Text>
-
-                    <TouchableOpacity
-                        style={styles.continueButton}
-                    >
-                        <Text style={styles.continueButtonText}>
-                            Continue
-                        </Text>
-
-                        <Ionicons
-                            name="arrow-forward"
-                            size={18}
-                            color="#FFFFFF"
-                        />
-
-                    </TouchableOpacity>
-
-                </View>
-
-            </View>
-
-        </TouchableOpacity>
-    );
-
-    const getTabCount = (tab) => {
-        if (tab === "all") return courses.length;
-        if (tab === "progress") return courses.filter(c => c.progress && c.progress > 0 && c.progress < 100).length;
-        if (tab === "completed") return courses.filter(c => c.progress === 100).length;
-        if (tab === "not-started") return courses.filter(c => c.progress === 0).length;
-        return 0;
-    };
+    const { isDark, colors } = useTheme();
+    const currentUser = useSelector((state) => state.auth.user);
+    const navigation = useNavigation();
 
     const loadMyCourses = useCallback(async () => {
         if (!currentUser?.id) {
@@ -225,8 +49,7 @@ export default function MyCourseScreen() {
         try {
             const data = await getMyCourseEnrollments(currentUser.id);
             setMyCourse(data.map(mapEnrollmentToUI));
-        } catch (error) {
-            console.log("Failed to load my courses", error);
+        } catch {
         } finally {
             setLoadingCourses(false);
         }
@@ -235,83 +58,213 @@ export default function MyCourseScreen() {
     useEffect(() => {
         loadMyCourses();
     }, [loadMyCourses]);
-    return (
-        <SafeAreaView style={styles.safeArea}>
-            {loadingCourses && (
-                <View style={{ paddingVertical: 30, alignItems: 'center' }}>
-                    <ActivityIndicator size="large" color="#eab308" />
-                </View>
-            )}
-            <View style={styles.container}>
-                {/* Header */}
-                <View style={styles.header}>
-                    <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-                        <Ionicons name="chevron-back" size={26} color="#1F2937" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>My Courses</Text>
-                    <TouchableOpacity style={styles.optionsButton}>
-                        <Ionicons name="options-outline" size={26} color="#1F2937" />
-                    </TouchableOpacity>
+
+    const tabs = [
+        { key: "all", label: "All" },
+        { key: "progress", label: "In Progress" },
+        { key: "completed", label: "Completed" },
+        { key: "not-started", label: "Not Started" },
+    ];
+
+    const getTabCount = (tab) => {
+        if (tab === "all") return myCourse.length;
+        if (tab === "progress") return myCourse.filter(c => c.progress > 0 && c.progress < 100).length;
+        if (tab === "completed") return myCourse.filter(c => c.progress === 100).length;
+        if (tab === "not-started") return myCourse.filter(c => c.progress === 0).length;
+        return 0;
+    };
+
+    const filteredCourses = myCourse.filter((course) => {
+        const query = searchQuery.toLowerCase();
+        const matchesSearch =
+            !query ||
+            course.courseName?.toLowerCase().includes(query) ||
+            course.student?.name?.toLowerCase().includes(query);
+
+        const matchesTab =
+            activeTab === "all" ||
+            (activeTab === "progress" && course.progress > 0 && course.progress < 100) ||
+            (activeTab === "completed" && course.progress === 100) ||
+            (activeTab === "not-started" && course.progress === 0);
+
+        return matchesSearch && matchesTab;
+    });
+
+    const renderCourseCard = ({ item }) => {
+        const statusStyle = statusColors[item.status] || statusColors.PENDING;
+
+        return (
+            <TouchableOpacity
+                style={[styles.courseCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                onPress={() => navigation.navigate("MyCourseDetail", { enrollment: item })}
+                activeOpacity={0.9}
+            >
+                <View>
+                    <Image
+                        source={item.cardImg ? { uri: item.cardImg } : undefined}
+                        style={styles.courseImage}
+                        resizeMode="cover"
+                    />
+                    <View style={[
+                        styles.progressBadge,
+                        item.progress === 100 && styles.completedBadge
+                    ]}>
+                        <Ionicons
+                            name={item.progress === 100 ? "checkmark-circle" : "time-outline"}
+                            size={14}
+                            color="#FFFFFF"
+                        />
+                        <Text style={styles.progressText}>
+                            {item.progress === 100 ? "Completed" : `${item.progress}%`}
+                        </Text>
+                    </View>
                 </View>
 
-                {/* Search Bar */}
-                <View style={styles.searchContainer}>
-                    <Ionicons name="search-outline" size={20} color="#9CA3AF" style={styles.searchIcon} />
+                <View style={styles.courseContent}>
+                    <View style={styles.courseHeader}>
+                        <View style={[styles.statusChip, { backgroundColor: statusStyle.bg }]}>
+                            <Text style={[styles.categoryText, { color: statusStyle.text }]}>
+                                {item.status?.replace(/_/g, " ")}
+                            </Text>
+                        </View>
+                        <View style={styles.ratingContainer}>
+                            <Ionicons name="star" size={16} color="#FBBF24" />
+                            <Text style={[styles.ratingText, { color: colors.text }]}>{item.ratings}</Text>
+                        </View>
+                    </View>
+
+                    <Text style={[styles.courseTitle, { color: colors.text }]} numberOfLines={2}>
+                        {item.courseName}
+                    </Text>
+
+                    <View style={styles.courseStats}>
+                        <View style={styles.statItem}>
+                            <Ionicons name="person-outline" size={14} color={colors.textSecondary} />
+                            <Text style={[styles.statText, { color: colors.textSecondary }]}>{item.student.name}</Text>
+                        </View>
+                        {item.enrolledAt && (
+                            <View style={styles.statItem}>
+                                <Ionicons name="calendar-outline" size={14} color={colors.textSecondary} />
+                                <Text style={[styles.statText, { color: colors.textSecondary }]}>
+                                    {new Date(item.enrolledAt).toLocaleDateString("en-IN")}
+                                </Text>
+                            </View>
+                        )}
+                    </View>
+
+                    <View style={[styles.progressBarContainer, { backgroundColor: colors.border }]}>
+                        <View style={[styles.progressBar, { width: `${item.progress}%` }]} />
+                    </View>
+
+                    <View style={styles.courseFooter}>
+                        <Text style={[styles.enrollmentIdText, { color: colors.textSecondary }]}>{item.enrollmentId}</Text>
+
+                        {item.certificateUrl ? (
+                            <TouchableOpacity
+                                style={[styles.continueButton, { backgroundColor: "#10B981" }]}
+                                onPress={() => navigation.navigate("MyCertification")}
+                            >
+                                <Text style={styles.continueButtonText}>Certificate</Text>
+                                <Ionicons name="ribbon-outline" size={18} color="#FFFFFF" />
+                            </TouchableOpacity>
+                        ) : (
+                            <TouchableOpacity style={styles.continueButton}>
+                                <Text style={styles.continueButtonText}>View Course</Text>
+                                <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                </View>
+            </TouchableOpacity>
+        );
+    };
+
+    return (
+        <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+            <View style={styles.container}>
+                <View style={styles.header}>
+                    <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.card }]} onPress={() => navigation.goBack()}>
+                        <Ionicons name="chevron-back" size={26} color={colors.text} />
+                    </TouchableOpacity>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>My Courses</Text>
+                    <View style={{ width: 42 }} />
+                </View>
+
+                <View style={[styles.searchContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Ionicons name="search-outline" size={20} color={colors.textSecondary} style={styles.searchIcon} />
                     <TextInput
-                        style={styles.searchInput}
+                        style={[styles.searchInput, { color: colors.text }]}
                         placeholder="Search your courses..."
-                        placeholderTextColor="#9CA3AF"
+                        placeholderTextColor={colors.textSecondary}
                         value={searchQuery}
                         onChangeText={setSearchQuery}
                     />
                     {searchQuery.length > 0 && (
                         <TouchableOpacity onPress={() => setSearchQuery("")}>
-                            <Ionicons name="close-circle" size={20} color="#9CA3AF" />
+                            <Ionicons name="close-circle" size={20} color={colors.textSecondary} />
                         </TouchableOpacity>
                     )}
                 </View>
 
-                {/* Stats Cards */}
                 <View style={styles.statsContainer}>
-                    <View style={styles.statCard}>
-                        <Text style={styles.statNumber}>{myCourse.length}</Text>
-                        <Text style={styles.statLabel}>Total Courses</Text>
+                    <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <Text style={[styles.statNumber, { color: colors.text }]}>{myCourse.length}</Text>
+                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Total Courses</Text>
                     </View>
                     <View style={[styles.statCard, styles.statCardProgress]}>
-                        <Text style={styles.statNumber}>
-                            {courses.filter(c => c.progress && c.progress > 0 && c.progress < 100).length}
-                        </Text>
-                        <Text style={styles.statLabel}>In Progress</Text>
+                        <Text style={[styles.statNumber]}>{getTabCount("progress")}</Text>
+                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>In Progress</Text>
                     </View>
                     <View style={[styles.statCard, styles.statCardCompleted]}>
-                        <Text style={styles.statNumber}>
-                            {courses.filter(c => c.progress === 100).length}
-                        </Text>
-                        <Text style={styles.statLabel}>Completed</Text>
+                        <Text style={[styles.statNumber,]}>{getTabCount("completed")}</Text>
+                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Completed</Text>
                     </View>
                 </View>
 
-                <ScrollView
+                <FlatList
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     style={styles.tabsContainer}
-                >
-                </ScrollView>
+                    contentContainerStyle={{ alignItems: 'center', paddingRight: 8 }}
+                    data={tabs}
+                    keyExtractor={(t) => t.key}
+                    renderItem={({ item: tab }) => {
+                        const isActive = activeTab === tab.key;
+                        return (
+                            <TouchableOpacity
+                                style={[styles.tab, { backgroundColor: colors.card, borderColor: colors.border }, isActive && styles.activeTab]}
+                                onPress={() => setActiveTab(tab.key)}
+                            >
+                                <Text style={[styles.tabText, { color: colors.textSecondary }, isActive && styles.activeTabText]}>
+                                    {tab.label}
+                                </Text>
+                                <View style={[styles.tabBadge, { backgroundColor: colors.background }, isActive && styles.activeTabBadge]}>
+                                    <Text style={[styles.tabBadgeText, { color: colors.textSecondary }, isActive && styles.activeTabBadgeText]}>
+                                        {getTabCount(tab.key)}
+                                    </Text>
+                                </View>
+                            </TouchableOpacity>
+                        );
+                    }}
+                />
 
-                {/* Course List */}
-                {myCourse.length > 0 ? (
+                {loadingCourses ? (
+                    <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+                        <ActivityIndicator size="large" color="#eab308" />
+                    </View>
+                ) : filteredCourses.length > 0 ? (
                     <FlatList
-                        data={myCourse}
+                        data={filteredCourses}
                         renderItem={renderCourseCard}
-                        keyExtractor={item => item.id}
+                        keyExtractor={item => item.id.toString()}
                         showsVerticalScrollIndicator={false}
                         contentContainerStyle={styles.coursesList}
                     />
                 ) : (
                     <View style={styles.emptyContainer}>
-                        <Ionicons name="book-outline" size={64} color="#D1D5DB" />
-                        <Text style={styles.emptyTitle}>No Courses Found</Text>
-                        <Text style={styles.emptySubtitle}>
+                        <Ionicons name="book-outline" size={64} color={colors.textSecondary} />
+                        <Text style={[styles.emptyTitle, { color: colors.text }]}>No Courses Found</Text>
+                        <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
                             {searchQuery ? "Try adjusting your search" : "Start learning new courses today"}
                         </Text>
                     </View>
@@ -346,9 +299,6 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         color: "#1F2937",
     },
-    optionsButton: {
-        padding: 4,
-    },
     searchContainer: {
         flexDirection: "row",
         alignItems: "center",
@@ -372,7 +322,7 @@ const styles = StyleSheet.create({
     statsContainer: {
         flexDirection: "row",
         justifyContent: "space-between",
-        marginBottom: 20,
+        marginBottom: 16,
     },
     statCard: {
         flex: 1,
@@ -404,6 +354,9 @@ const styles = StyleSheet.create({
     },
     tabsContainer: {
         marginBottom: 16,
+        height: 44,
+        flexGrow: 0,
+        flexShrink: 0,
     },
     tab: {
         flexDirection: "row",
@@ -459,7 +412,7 @@ const styles = StyleSheet.create({
     courseImage: {
         width: "100%",
         height: 160,
-        resizeMode: "cover",
+        backgroundColor: "#F3F4F6",
     },
     progressBadge: {
         position: "absolute",
@@ -471,6 +424,7 @@ const styles = StyleSheet.create({
         borderRadius: 20,
         flexDirection: "row",
         alignItems: "center",
+        gap: 4,
     },
     completedBadge: {
         backgroundColor: "#10B981",
@@ -479,7 +433,6 @@ const styles = StyleSheet.create({
         color: "#FFFFFF",
         fontSize: 12,
         fontWeight: "600",
-        marginLeft: 4,
     },
     courseContent: {
         padding: 16,
@@ -490,14 +443,14 @@ const styles = StyleSheet.create({
         alignItems: "center",
         marginBottom: 8,
     },
-    categoryText: {
-        fontSize: 12,
-        color: "#eab308",
-        fontWeight: "600",
-        backgroundColor: "#EEF2FF",
+    statusChip: {
         paddingHorizontal: 8,
         paddingVertical: 4,
         borderRadius: 12,
+    },
+    categoryText: {
+        fontSize: 11,
+        fontWeight: "700",
     },
     ratingContainer: {
         flexDirection: "row",
@@ -513,26 +466,16 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: "600",
         color: "#1F2937",
-        marginBottom: 8,
-    },
-    instructorContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginBottom: 12,
-    },
-    instructorText: {
-        fontSize: 14,
-        color: "#6B7280",
-        marginLeft: 6,
+        marginBottom: 10,
     },
     courseStats: {
         flexDirection: "row",
         marginBottom: 12,
+        gap: 16,
     },
     statItem: {
         flexDirection: "row",
         alignItems: "center",
-        marginRight: 16,
     },
     statText: {
         fontSize: 12,
@@ -540,26 +483,26 @@ const styles = StyleSheet.create({
         marginLeft: 4,
     },
     progressBarContainer: {
-        height: 4,
+        height: 6,
         backgroundColor: "#E5E7EB",
-        borderRadius: 2,
+        borderRadius: 3,
         marginBottom: 12,
         overflow: "hidden",
     },
     progressBar: {
         height: "100%",
         backgroundColor: "#eab308",
-        borderRadius: 2,
+        borderRadius: 3,
     },
     courseFooter: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
     },
-    priceText: {
-        fontSize: 18,
-        fontWeight: "700",
-        color: "#1F2937",
+    enrollmentIdText: {
+        fontSize: 13,
+        fontWeight: "600",
+        color: "#9CA3AF",
     },
     continueButton: {
         flexDirection: "row",
@@ -568,12 +511,12 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,
+        gap: 6,
     },
     continueButtonText: {
         color: "#FFFFFF",
         fontSize: 14,
         fontWeight: "600",
-        marginRight: 6,
     },
     emptyContainer: {
         flex: 1,

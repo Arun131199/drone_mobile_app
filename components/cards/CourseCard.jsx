@@ -1,396 +1,231 @@
-import React, { useState, useRef, useEffect } from "react";
-import {
-    View,
-    Text,
-    Image,
-    TouchableOpacity,
-    StyleSheet,
-    Dimensions,
-    Animated,
-} from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Image, Dimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { useTheme } from "../../contexts/ThemeContext";
 
-const { width } = Dimensions.get("window");
+const { width } = Dimensions.get('window');
 
 export default function CourseCard({
-    courseName,
-    primaryTitle,
-    cardImage,
     item,
-    onPress,
-    onWishList,
-    isWishlisted = false,
-    buttonText = "Enroll Now",
-    buttonColor = "#eab308",
+    courseName,
+    cardImage,
+    primaryTitle,
+    price,
     rating = 4.5,
     students = 0,
-    price = "₹499",
-    isFeatured = false,
     duration = "4 weeks",
-    isHorizontal = true, // New prop to control layout mode
-    containerStyle = {},
+    isFeatured = false,
+    isWishlisted = false,
+    isHorizontal = false,
+    onWishList,
+    onPress,
 }) {
-    const scaleAnim = useRef(new Animated.Value(1)).current;
-
-    const handleWishlist = () => {
-        if (onWishList) onWishList(item);
-    };
-
-    const handlePressIn = () => {
-        Animated.spring(scaleAnim, {
-            toValue: 0.96,
-            useNativeDriver: true,
-            speed: 200,
-        }).start();
-    };
-
-    const handlePressOut = () => {
-        Animated.spring(scaleAnim, {
-            toValue: 1,
-            useNativeDriver: true,
-            speed: 200,
-        }).start();
-    };
-
-    // Determine card width based on layout mode
-    const cardWidth = isHorizontal ? width * 0.42 : width * 0.92;
+    const { isDark, colors } = useTheme();
 
     return (
-        <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-            <TouchableOpacity
-                activeOpacity={0.9}
-                style={[
-                    styles.card,
-                    isFeatured && styles.featuredCard,
-                    { width: cardWidth },
-                    containerStyle,
-                ]}
-                onPress={onPress}
-                onPressIn={handlePressIn}
-                onPressOut={handlePressOut}
-            >
-                {/* Featured Badge */}
+        <TouchableOpacity
+            style={[
+                styles.card,
+                { backgroundColor: colors.card, borderColor: colors.border },
+                isHorizontal && styles.horizontalCard,
+                isFeatured && styles.featuredCard,
+            ]}
+            onPress={onPress}
+            activeOpacity={0.9}
+        >
+            <View style={styles.imageContainer}>
+                <Image
+                    source={typeof cardImage === "string" ? { uri: cardImage } : cardImage}
+                    style={styles.image}
+                    resizeMode="cover"
+                />
+
                 {isFeatured && (
                     <View style={styles.featuredBadge}>
                         <Ionicons name="star" size={12} color="#fff" />
-                        <Text style={styles.featuredText}>Featured</Text>
+                        <Text style={styles.featuredBadgeText}>Featured</Text>
                     </View>
                 )}
 
-                {/* Image Section */}
-                <View style={styles.imageContainer}>
-                    <Image
-                        source={typeof cardImage === "string" ? { uri: cardImage } : cardImage}
-                        style={styles.image}
-                        resizeMode="cover"
+                <TouchableOpacity
+                    style={[styles.wishlistButton, { backgroundColor: isDark ? 'rgba(30,41,59,0.9)' : 'rgba(255,255,255,0.9)' }]}
+                    onPress={(e) => {
+                        e.stopPropagation?.();
+                        onWishList?.(item);
+                    }}
+                >
+                    <Ionicons
+                        name={isWishlisted ? "heart" : "heart-outline"}
+                        size={18}
+                        color={isWishlisted ? "#EF4444" : (isDark ? "#94A3B8" : "#666")}
                     />
+                </TouchableOpacity>
+            </View>
 
-                    {/* Gradient Overlay */}
-                    <LinearGradient
-                        colors={['transparent', 'rgba(0,0,0,0.4)']}
-                        style={styles.imageOverlay}
-                    />
+            <View style={styles.content}>
+                {primaryTitle ? (
+                    <Text style={styles.categoryLabel} numberOfLines={1}>{primaryTitle}</Text>
+                ) : null}
 
-                    {/* Wishlist Button */}
-                    <TouchableOpacity
-                        style={styles.wishlistBtn}
-                        onPress={handleWishlist}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons
-                            name={isWishlisted ? "heart" : "heart-outline"}
-                            size={18}
-                            color={isWishlisted ? "#EF4444" : "#FFFFFF"}
-                        />
-                    </TouchableOpacity>
+                <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
+                    {courseName}
+                </Text>
 
-                    {/* Duration Badge */}
-                    <View style={styles.durationBadge}>
-                        <Ionicons name="time-outline" size={12} color="#fff" />
-                        <Text style={styles.durationText}>{duration}</Text>
+                <View style={styles.metaRow}>
+                    <View style={styles.metaItem}>
+                        <Ionicons name="star" size={13} color="#FBBF24" />
+                        <Text style={[styles.metaText, { color: colors.textSecondary }]}>{rating}</Text>
                     </View>
-
-                    {/* Rating Badge */}
-                    <View style={styles.ratingBadge}>
-                        <Ionicons name="star" size={12} color="#FBBF24" />
-                        <Text style={styles.ratingText}>{rating}</Text>
+                    <View style={styles.metaItem}>
+                        <Ionicons name="people-outline" size={13} color={colors.textSecondary} />
+                        <Text style={[styles.metaText, { color: colors.textSecondary }]}>{students}</Text>
+                    </View>
+                    <View style={styles.metaItem}>
+                        <Ionicons name="time-outline" size={13} color={colors.textSecondary} />
+                        <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>{duration}</Text>
                     </View>
                 </View>
 
-                {/* Content Section */}
-                <View style={styles.content}>
-                    <View style={styles.contentHeader}>
-                        <Text style={styles.courseName} numberOfLines={1}>
-                            {courseName}
-                        </Text>
-                        {/* Price tag */}
-                        <View style={styles.priceTag}>
-                            <Text style={styles.priceTagText}>{price}</Text>
-                        </View>
+                <View style={styles.footer}>
+                    <Text style={styles.price}>{price}</Text>
+                    <View style={[styles.arrowButton, { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#EEF2FF' }]}>
+                        <Ionicons name="arrow-forward" size={16} color="#eab308" />
                     </View>
-
-                    <Text style={styles.primaryTitle} numberOfLines={2}>
-                        {primaryTitle}
-                    </Text>
-
-                    {/* Students count and rating row */}
-                    <View style={styles.statsContainer}>
-                        {students > 0 && (
-                            <View style={styles.studentsContainer}>
-                                <Ionicons name="people-outline" size={13} color="#6B7280" />
-                                <Text style={styles.studentsText}>
-                                    {students >= 1000
-                                        ? `${(students / 1000).toFixed(1)}k`
-                                        : students}
-                                </Text>
-                            </View>
-                        )}
-                        <View style={styles.ratingContainer}>
-                            <Ionicons name="star" size={13} color="#FBBF24" />
-                            <Text style={styles.ratingTextSmall}>{rating}</Text>
-                        </View>
-                    </View>
-
-                    {/* Button */}
-                    <TouchableOpacity
-                        style={[
-                            styles.button,
-                            { backgroundColor: buttonColor },
-                        ]}
-                        onPress={onPress}
-                        activeOpacity={0.7}
-                    >
-                        <Text style={styles.buttonText}>
-                            {buttonText}
-                        </Text>
-                        <Ionicons
-                            name="arrow-forward"
-                            size={15}
-                            color="#fff"
-                            style={styles.buttonIcon}
-                        />
-                    </TouchableOpacity>
                 </View>
-            </TouchableOpacity>
-        </Animated.View>
+            </View>
+        </TouchableOpacity>
     );
 }
 
 const styles = StyleSheet.create({
     card: {
-        backgroundColor: "#FFFFFF",
+        width: '100%',
         borderRadius: 16,
-        overflow: "hidden",
-        marginHorizontal: 6,
-        marginVertical: 8,
-        shadowColor: "#000",
-        shadowOffset: {
-            width: 0,
-            height: 2,
-        },
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
-        elevation: 3,
+        backgroundColor: '#FFFFFF',
+        overflow: 'hidden',
         borderWidth: 1,
-        borderColor: "#F1F5F9",
+        borderColor: '#F1F5F9',
+        shadowColor: '#000',
+        shadowOpacity: 0.06,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 4,
+    },
+
+    horizontalCard: {
+        width: 200,
+        marginRight: 14,
     },
 
     featuredCard: {
         borderWidth: 2,
-        borderColor: "#eab308",
-        shadowOpacity: 0.12,
-        shadowRadius: 10,
-        elevation: 5,
-    },
-
-    featuredBadge: {
-        position: "absolute",
-        top: 10,
-        left: 10,
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#eab308",
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 20,
-        zIndex: 10,
-        elevation: 3,
-    },
-
-    featuredText: {
-        color: "#fff",
-        fontSize: 10,
-        fontWeight: "700",
-        marginLeft: 4,
-        letterSpacing: 0.5,
+        borderColor: '#eab308',
     },
 
     imageContainer: {
-        position: "relative",
-        height: 140,
+        width: '100%',
+        height: 110,
+        position: 'relative',
+        backgroundColor: '#F1F5F9',
     },
 
     image: {
-        width: "100%",
-        height: "100%",
+        width: '100%',
+        height: '100%',
     },
 
-    imageOverlay: {
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        height: 50,
+    featuredBadge: {
+        position: 'absolute',
+        top: 8,
+        left: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: '#eab308',
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 10,
     },
 
-    wishlistBtn: {
-        position: "absolute",
+    featuredBadgeText: {
+        color: '#fff',
+        fontSize: 10,
+        fontWeight: '700',
+    },
+
+    wishlistButton: {
+        position: 'absolute',
         top: 8,
         right: 8,
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        backgroundColor: "rgba(0,0,0,0.4)",
-        justifyContent: "center",
-        alignItems: "center",
-        borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.2)",
-        backdropFilter: "blur(4px)",
-    },
-
-    durationBadge: {
-        position: "absolute",
-        bottom: 8,
-        left: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "rgba(0,0,0,0.6)",
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 12,
-        backdropFilter: "blur(4px)",
-    },
-
-    durationText: {
-        color: "#FFFFFF",
-        fontSize: 10,
-        fontWeight: "500",
-        marginLeft: 4,
-    },
-
-    ratingBadge: {
-        position: "absolute",
-        bottom: 8,
-        right: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "rgba(0,0,0,0.6)",
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 12,
-        backdropFilter: "blur(4px)",
-    },
-
-    ratingText: {
-        color: "#FFFFFF",
-        fontSize: 10,
-        fontWeight: "600",
-        marginLeft: 4,
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
 
     content: {
         padding: 12,
-        paddingBottom: 14,
     },
 
-    contentHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
+    categoryLabel: {
+        fontSize: 10,
+        fontWeight: '700',
+        color: '#eab308',
+        textTransform: 'uppercase',
+        letterSpacing: 0.3,
         marginBottom: 4,
     },
 
-    courseName: {
-        fontSize: 11,
-        color: "#6B7280",
-        fontWeight: "600",
-        textTransform: "uppercase",
-        letterSpacing: 0.5,
-        flex: 1,
-        marginRight: 8,
-    },
-
-    priceTag: {
-        backgroundColor: "#FEF3C7",
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 6,
-    },
-
-    priceTagText: {
-        fontSize: 11,
-        fontWeight: "700",
-        color: "#eab308",
-    },
-
-    primaryTitle: {
+    title: {
         fontSize: 14,
-        fontWeight: "700",
-        color: "#0F172A",
+        fontWeight: '700',
+        color: '#1F2937',
         lineHeight: 18,
-        marginBottom: 6,
         minHeight: 36,
     },
 
-    statsContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginBottom: 10,
+    metaRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        marginTop: 8,
     },
 
-    studentsContainer: {
-        flexDirection: "row",
-        alignItems: "center",
+    metaItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 3,
+        flexShrink: 1,
     },
 
-    studentsText: {
-        fontSize: 12,
-        color: "#6B7280",
-        marginLeft: 4,
-        fontWeight: "500",
+    metaText: {
+        fontSize: 11,
+        color: '#6B7280',
+        fontWeight: '500',
     },
 
-    ratingContainer: {
-        flexDirection: "row",
-        alignItems: "center",
+    footer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginTop: 10,
+        paddingTop: 10,
+        borderTopWidth: 1,
+        borderTopColor: '#F1F5F9',
     },
 
-    ratingTextSmall: {
-        fontSize: 12,
-        color: "#6B7280",
-        marginLeft: 4,
-        fontWeight: "500",
+    price: {
+        fontSize: 16,
+        fontWeight: '800',
+        color: '#eab308',
     },
 
-    button: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 10,
-        borderRadius: 10,
-        elevation: 2,
-    },
-
-    buttonText: {
-        color: "#FFFFFF",
-        fontWeight: "600",
-        fontSize: 13,
-        marginRight: 4,
-    },
-
-    buttonIcon: {
-        marginLeft: 2,
+    arrowButton: {
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        backgroundColor: '#EEF2FF',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
 });

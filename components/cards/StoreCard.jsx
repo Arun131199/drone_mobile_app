@@ -10,6 +10,7 @@ import {
     TouchableWithoutFeedback
 } from "react-native";
 import { useState, useRef, useEffect } from "react";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const { width } = Dimensions.get('window');
 // Calculate card width for 2 columns - Amazon style
@@ -17,6 +18,7 @@ const cardWidth = (width - 90 - 55) / 2; // 90 = padding (45*2), 12 = gap
 
 // Rating Stars Component - Simplified
 const RatingStars = ({ rating, size = 12 }) => {
+    const { colors } = useTheme();
     const fullStars = Math.floor(rating);
     const hasHalfStar = rating % 1 >= 0.5;
     const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
@@ -32,7 +34,7 @@ const RatingStars = ({ rating, size = 12 }) => {
             {[...Array(emptyStars)].map((_, i) => (
                 <Ionicons key={`empty-${i}`} name="star-outline" size={size} color="#D1D5DB" />
             ))}
-            <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
+            <Text style={[styles.ratingText, { color: colors.text }]}>{rating.toFixed(1)}</Text>
         </View>
     );
 };
@@ -54,7 +56,7 @@ export default function StoreCard({
 }) {
     const [isFavorite, setIsFavorite] = useState(initialFavorite);
     const [imageError, setImageError] = useState(false);
-
+    const { isDark, colors } = useTheme();
     const scaleAnim = useRef(new Animated.Value(0.95)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -105,6 +107,7 @@ export default function StoreCard({
             <Animated.View
                 style={[
                     styles.card,
+                    { backgroundColor: colors.card, borderColor: colors.border },
                     {
                         opacity: fadeAnim,
                         transform: [{ scale: scaleAnim }],
@@ -112,7 +115,7 @@ export default function StoreCard({
                     style
                 ]}
             >
-                <View style={styles.imageContainer}>
+                <View style={[styles.imageContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
                     {image && !imageError ? (
                         <Image
                             source={getImageSource()}
@@ -122,7 +125,7 @@ export default function StoreCard({
                         />
                     ) : (
                         <View style={styles.imagePlaceholder}>
-                            <Ionicons name="image-outline" size={30} color="#D1D5DB" />
+                            <Ionicons name="image-outline" size={30} color={colors.textSecondary} />
                         </View>
                     )}
 
@@ -134,13 +137,13 @@ export default function StoreCard({
                     )}
 
                     {/* Favorite Button - Small */}
-                   
+
                 </View>
 
                 {/* Content - Compact Amazon Style */}
                 <View style={styles.content}>
                     {/* Product Name - Single line with ellipsis */}
-                    <Text style={styles.name} numberOfLines={2}>
+                    <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
                         {name || 'Product Name'}
                     </Text>
 
@@ -151,9 +154,9 @@ export default function StoreCard({
 
                     {/* Price - Bold and prominent */}
                     <View style={styles.priceContainer}>
-                        <Text style={styles.price}>{formatPrice(price)}</Text>
+                        <Text style={[styles.price, { color: colors.text }]}>{formatPrice(price)}</Text>
                         {originalPrice && originalPrice > price && (
-                            <Text style={styles.originalPrice}>
+                            <Text style={[styles.originalPrice, { color: colors.textSecondary }]}>
                                 {formatPrice(originalPrice)}
                             </Text>
                         )}
@@ -303,7 +306,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 3,
-        backgroundColor: '#eab308', 
+        backgroundColor: '#eab308',
         paddingVertical: 6,
         borderRadius: 4,
         minHeight: 30,
