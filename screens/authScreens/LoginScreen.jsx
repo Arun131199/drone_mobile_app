@@ -19,13 +19,13 @@ import { useDispatch, useSelector } from "react-redux";
 import { loginSuccess } from "../../redux/authSlice";
 import { googleAuthUser, loginUser } from "../../service/authApi";
 import { persistAuth } from "../../redux/authSlice";
-import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+// import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 
 
-GoogleSignin.configure({
-    webClientId: '894512817726-s57lil632pgae4fqf2vhkrccfqpcnhbi.apps.googleusercontent.com',
-    offlineAccess: false,
-});
+// GoogleSignin.configure({
+//     webClientId: '894512817726-s57lil632pgae4fqf2vhkrccfqpcnhbi.apps.googleusercontent.com',
+//     offlineAccess: false,
+// });
 
 export default function LoginScreen() {
     const [isLoading, setIsLoading] = useState(false);
@@ -153,58 +153,58 @@ export default function LoginScreen() {
         }
     };
 
-    const handleGoogleLogin = async () => {
-        setIsGoogleLoading(true);
-        try {
-            await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-            const signInResult = await GoogleSignin.signIn();
-            console.log("SIGN IN RESULT:", JSON.stringify(signInResult, null, 2));
+    // const handleGoogleLogin = async () => {
+    //     setIsGoogleLoading(true);
+    //     try {
+    //         await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    //         const signInResult = await GoogleSignin.signIn();
+    //         console.log("SIGN IN RESULT:", JSON.stringify(signInResult, null, 2));
 
-            const tokens = await GoogleSignin.getTokens();
-            const idToken = tokens.idToken;
-            console.log("ID TOKEN:", idToken ? idToken.substring(0, 50) + "..." : "NULL");
-            console.log("FULL ID TOKEN:", idToken);
+    //         const tokens = await GoogleSignin.getTokens();
+    //         const idToken = tokens.idToken;
+    //         console.log("ID TOKEN:", idToken ? idToken.substring(0, 50) + "..." : "NULL");
+    //         console.log("FULL ID TOKEN:", idToken);
 
-            if (!idToken) {
-                Alert.alert("Error", "Could not get Google ID token. Please try again.");
-                return;
-            }
+    //         if (!idToken) {
+    //             Alert.alert("Error", "Could not get Google ID token. Please try again.");
+    //             return;
+    //         }
 
-            const res = await googleAuthUser(idToken);
-            console.log("BACKEND RESPONSE:", JSON.stringify(res, null, 2));
+    //         const res = await googleAuthUser(idToken);
+    //         console.log("BACKEND RESPONSE:", JSON.stringify(res, null, 2));
 
-            if (res?.success) {
-                const userData = res.data;
-                dispatch(loginSuccess(userData));
-                await persistAuth({ user: userData, isLoggedIn: true });
+    //         if (res?.success) {
+    //             const userData = res.data;
+    //             dispatch(loginSuccess(userData));
+    //             await persistAuth({ user: userData, isLoggedIn: true });
 
-                if (returnTo === "ServiceBooking") {
-                    navigation.replace(returnTo, { serviceDetail });
-                } else if (returnTo) {
-                    navigation.replace(returnTo);
-                } else {
-                    navigation.replace("MainTabs");
-                }
-            } else {
-                Alert.alert("Error", res?.message || "Google login failed");
-            }
-        } catch (error) {
-            if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-                Toast({
-                    message: "Google Login is cancelled by the user",
-                    visible
-                })
-            } else if (error.code === statusCodes.IN_PROGRESS) {
-                Alert.alert("Please wait", "Sign-in already in progress");
-            } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-                Alert.alert("Error", "Google Play Services not available");
-            } else {
-                Alert.alert("Error", error?.response?.data?.message || "Google login failed. Please try again.");
-            }
-        } finally {
-            setIsGoogleLoading(false);
-        }
-    };
+    //             if (returnTo === "ServiceBooking") {
+    //                 navigation.replace(returnTo, { serviceDetail });
+    //             } else if (returnTo) {
+    //                 navigation.replace(returnTo);
+    //             } else {
+    //                 navigation.replace("MainTabs");
+    //             }
+    //         } else {
+    //             Alert.alert("Error", res?.message || "Google login failed");
+    //         }
+    //     } catch (error) {
+    //         if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+    //             Toast({
+    //                 message: "Google Login is cancelled by the user",
+    //                 visible
+    //             })
+    //         } else if (error.code === statusCodes.IN_PROGRESS) {
+    //             Alert.alert("Please wait", "Sign-in already in progress");
+    //         } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+    //             Alert.alert("Error", "Google Play Services not available");
+    //         } else {
+    //             Alert.alert("Error", error?.response?.data?.message || "Google login failed. Please try again.");
+    //         }
+    //     } finally {
+    //         setIsGoogleLoading(false);
+    //     }
+    // };
 
     return (
         <SafeAreaView style={styles.container}>

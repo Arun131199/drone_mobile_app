@@ -7,8 +7,8 @@ import {
     Animated,
     Easing,
     AccessibilityInfo,
-    ActivityIndicator,
     useWindowDimensions,
+    Platform,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
@@ -16,27 +16,30 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 
 const COLORS = {
-    background: "#101113",
-    surface: "#191B1F",
-    gold: "#EAB54D",
-    white: "#F5F3EE",
-    muted: "#999BA2",
+    background: "#FAFAFA",
+    gradientTop: "#FFFFFF",
+    gradientBottom: "#F4F4F5",
+    dark: "#0F1115",
+    gold: "#C9A24D",
+    muted: "#8A8D94",
+    subtle: "#B8BBC2",
 };
 
-export default function SplashScreen({
-    onFinish,
-    ready = true,
-}) {
+export default function SplashScreen({ onFinish, ready = true }) {
     const { width, height } = useWindowDimensions();
 
     const compact = height < 650;
-    const logoSize = Math.min(width * 0.36, compact ? 120 : 156);
+    const logoSize = Math.min(width * 0.38, compact ? 120 : 160);
 
     const [reduceMotion, setReduceMotion] = useState(null);
     const [introFinished, setIntroFinished] = useState(false);
 
-    const reveal = useRef(new Animated.Value(0)).current;
+    // Staggered animation values
+    const logoReveal = useRef(new Animated.Value(0)).current;
+    const textReveal = useRef(new Animated.Value(0)).current;
+    const accentReveal = useRef(new Animated.Value(0)).current;
     const screenOpacity = useRef(new Animated.Value(1)).current;
+
     const finishRef = useRef(onFinish);
     const completedRef = useRef(false);
 
@@ -73,14 +76,33 @@ export default function SplashScreen({
 
         let active = true;
 
+        const duration = (ms) => (reduceMotion ? 0 : ms);
+
+        // Professional staggered entrance
         const animation = Animated.sequence([
-            Animated.timing(reveal, {
+            // 1. Logo reveals first
+            Animated.timing(logoReveal, {
                 toValue: 1,
-                duration: reduceMotion ? 0 : 750,
+                duration: duration(700),
                 easing: Easing.out(Easing.cubic),
                 useNativeDriver: true,
             }),
-            Animated.delay(reduceMotion ? 350 : 650),
+            // 2. Accent line expands
+            Animated.timing(accentReveal, {
+                toValue: 1,
+                duration: duration(450),
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+            }),
+            // 3. Text fades in
+            Animated.timing(textReveal, {
+                toValue: 1,
+                duration: duration(550),
+                easing: Easing.out(Easing.quad),
+                useNativeDriver: true,
+            }),
+            // 4. Hold
+            Animated.delay(reduceMotion ? 350 : 850),
         ]);
 
         animation.start(({ finished }) => {
@@ -93,7 +115,7 @@ export default function SplashScreen({
             active = false;
             animation.stop();
         };
-    }, [reduceMotion, reveal]);
+    }, [reduceMotion, logoReveal, accentReveal, textReveal]);
 
     useEffect(() => {
         if (
@@ -109,7 +131,7 @@ export default function SplashScreen({
 
         const exitAnimation = Animated.timing(screenOpacity, {
             toValue: 0,
-            duration: reduceMotion ? 0 : 220,
+            duration: reduceMotion ? 0 : 320,
             easing: Easing.inOut(Easing.quad),
             useNativeDriver: true,
         });
@@ -125,170 +147,127 @@ export default function SplashScreen({
             active = false;
             exitAnimation.stop();
         };
-    }, [
-        introFinished,
-        ready,
-        onFinish,
-        reduceMotion,
-        screenOpacity,
-    ]);
+    }, [introFinished, ready, onFinish, reduceMotion, screenOpacity]);
 
     const version = Constants.expoConfig?.version;
 
-    const translateY = reveal.interpolate({
+    // Logo: subtle scale + fade
+    const logoScale = logoReveal.interpolate({
         inputRange: [0, 1],
-        outputRange: [reduceMotion ? 0 : 18, 0],
+        outputRange: [reduceMotion ? 1 : 0.94, 1],
     });
 
-    const scale = reveal.interpolate({
+    // Accent line: horizontal expand
+    const accentScaleX = accentReveal.interpolate({
         inputRange: [0, 1],
-        outputRange: [reduceMotion ? 1 : 0.96, 1],
+        outputRange: [0, 1],
+    });
+
+    // Text: slight upward slide + fade
+    const textTranslateY = textReveal.interpolate({
+        inputRange: [0, 1],
+        outputRange: [reduceMotion ? 0 : 10, 0],
     });
 
     return (
         <Animated.View
-            style={[
-                styles.container,
-                { opacity: screenOpacity },
-            ]}
+            style={[styles.container, { opacity: screenOpacity }]}
         >
-            <StatusBar style="light" />
+            <StatusBar style="dark" />
 
+            {/* Subtle vertical gradient for depth */}
             <LinearGradient
-                colors={["#202127", "#121316", "#101113"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+                colors={[COLORS.gradientTop, COLORS.gradientBottom]}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 1 }}
                 style={StyleSheet.absoluteFillObject}
             />
 
-            <View
-                pointerEvents="none"
-                accessible={false}
-                style={styles.backgroundArtwork}
-            >
-                <View style={styles.outerOrbit} />
-                <View style={styles.innerOrbit} />
-
-                <LinearGradient
-                    colors={[
-                        "rgba(234,181,77,0)",
-                        "rgba(234,181,77,0.16)",
-                        "rgba(234,181,77,0)",
-                    ]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.lightBeam}
-                />
-            </View>
-
             <SafeAreaView style={styles.safeArea}>
-                <View style={styles.header}>
-                    <View style={styles.brandMark} />
+                {/* Top: minimal brand tag */}
+                <Animated.View
+                    style={[
+                        styles.topBar,
+                        { opacity: textReveal },
+                    ]}
+                >
+                    <View style={styles.topAccent} />
+                    <Text style={styles.topText}>EST. 2024</Text>
+                </Animated.View>
 
-                    <Text style={styles.headerText}>
-                        VAYURATHA
-                    </Text>
-                </View>
-
+                {/* Main centered content */}
                 <View style={styles.main}>
                     <Animated.View
                         style={[
                             styles.brandContent,
                             {
-                                opacity: reveal,
-                                transform: [
-                                    { translateY },
-                                    { scale },
-                                ],
+                                opacity: logoReveal,
+                                transform: [{ scale: logoScale }],
                             },
                         ]}
                     >
-                        <View
-                            style={[
-                                styles.logoFrame,
-                                {
-                                    width: logoSize + 44,
-                                    height: logoSize + 44,
-                                    borderRadius: 38,
-                                },
-                            ]}
-                        >
-                            <LinearGradient
-                                colors={["#282A2F", "#191A1E"]}
-                                style={[
-                                    StyleSheet.absoluteFillObject,
-                                    { borderRadius: 37 },
-                                ]}
-                            />
+                        <Image
+                            source={require("../assets/logo.png")}
+                            resizeMode="contain"
+                            accessible={false}
+                            style={{
+                                width: logoSize,
+                                height: logoSize,
+                            }}
+                        />
+                    </Animated.View>
 
-                            <Image
-                                source={require("../assets/logo.png")}
-                                resizeMode="contain"
-                                accessible={false}
-                                style={{
-                                    width: logoSize,
-                                    height: logoSize,
-                                }}
-                            />
+                    {/* Accent divider line */}
+                    <Animated.View
+                        style={[
+                            styles.accentLine,
+                            {
+                                transform: [{ scaleX: accentScaleX }],
+                                opacity: accentReveal,
+                            },
+                        ]}
+                    />
 
-                            <View style={styles.logoUnderline} />
-                        </View>
-
+                    {/* Brand name + tagline */}
+                    <Animated.View
+                        style={[
+                            styles.textBlock,
+                            {
+                                opacity: textReveal,
+                                transform: [{ translateY: textTranslateY }],
+                            },
+                        ]}
+                    >
                         <Text
                             accessibilityRole="header"
                             style={[
                                 styles.brandName,
                                 {
-                                    fontSize: width < 360 ? 25 : 30,
-                                    marginTop: compact ? 24 : 34,
+                                    fontSize: width < 360 ? 20 : 24,
                                 },
                             ]}
                         >
                             VAYURATHA
                         </Text>
 
-                        <View style={styles.divider} />
-
-                        <Text style={styles.headline}>
-                            Taking flight.
-                            {"\n"}
-                            <Text style={styles.headlineAccent}>
-                                Defining tomorrow.
-                            </Text>
-                        </Text>
-
-                        <Text style={styles.description}>
-                            Drone Training & Certification
+                        <Text style={styles.tagline}>
+                            DRONE TRAINING & CERTIFICATION
                         </Text>
                     </Animated.View>
                 </View>
 
-                <View style={styles.footer}>
-                    <View
-                        accessible
-                        accessibilityLabel="Opening Vayuratha"
-                        style={styles.loadingRow}
-                    >
-                        {reduceMotion === false ? (
-                            <ActivityIndicator
-                                size="small"
-                                color={COLORS.gold}
-                                accessible={false}
-                            />
-                        ) : (
-                            <View style={styles.loadingDot} />
-                        )}
-
-                        <Text style={styles.loadingText}>
-                            Opening your experience
-                        </Text>
-                    </View>
-
+                {/* Bottom: professional footer */}
+                <Animated.View
+                    style={[
+                        styles.footer,
+                        { opacity: textReveal },
+                    ]}
+                >
                     <View style={styles.footerRule} />
 
                     <View style={styles.footerBottom}>
-                        <Text style={styles.footerBrand}>
-                            VAYURATHA
+                        <Text style={styles.footerCopyright}>
+                            © {new Date().getFullYear()} VAYURATHA
                         </Text>
 
                         {version ? (
@@ -297,7 +276,7 @@ export default function SplashScreen({
                             </Text>
                         ) : null}
                     </View>
-                </View>
+                </Animated.View>
             </SafeAreaView>
         </Animated.View>
     );
@@ -307,167 +286,106 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: COLORS.background,
-        overflow: "hidden",
     },
     safeArea: {
         flex: 1,
-        paddingHorizontal: 28,
+        paddingHorizontal: 32,
     },
-    backgroundArtwork: {
-        ...StyleSheet.absoluteFillObject,
-        overflow: "hidden",
-    },
-    outerOrbit: {
-        position: "absolute",
-        width: 520,
-        height: 520,
-        borderRadius: 260,
-        borderWidth: 1,
-        borderColor: "rgba(234,181,77,0.07)",
-        top: -310,
-        right: -230,
-    },
-    innerOrbit: {
-        position: "absolute",
-        width: 390,
-        height: 390,
-        borderRadius: 195,
-        borderWidth: 1,
-        borderColor: "rgba(234,181,77,0.05)",
-        bottom: -250,
-        left: -210,
-    },
-    lightBeam: {
-        position: "absolute",
-        width: 1,
-        height: 480,
-        top: -170,
-        right: 75,
-        transform: [{ rotate: "34deg" }],
-    },
-    header: {
+
+    /* ---------- Top Bar ---------- */
+    topBar: {
         flexDirection: "row",
         alignItems: "center",
-        paddingTop: 20,
-        gap: 9,
+        justifyContent: "center",
+        paddingTop: 16,
+        gap: 8,
     },
-    brandMark: {
-        width: 5,
-        height: 16,
+    topAccent: {
+        width: 4,
+        height: 4,
         borderRadius: 2,
         backgroundColor: COLORS.gold,
     },
-    headerText: {
-        fontSize: 10,
+    topText: {
+        fontSize: 9,
         fontWeight: "600",
         letterSpacing: 3,
-        color: "#B9B8B4",
+        color: COLORS.subtle,
     },
+
+    /* ---------- Main ---------- */
     main: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        paddingVertical: 24,
     },
     brandContent: {
-        width: "100%",
-        maxWidth: 420,
-        alignItems: "center",
-    },
-    logoFrame: {
         alignItems: "center",
         justifyContent: "center",
-        borderWidth: 1,
-        borderColor: "rgba(234,181,77,0.22)",
-        backgroundColor: COLORS.surface,
-        shadowColor: "#000000",
-        shadowOffset: { width: 0, height: 14 },
-        shadowOpacity: 0.24,
-        shadowRadius: 24,
-        elevation: 8,
     },
-    logoUnderline: {
-        position: "absolute",
-        bottom: -1,
-        width: 40,
-        height: 2,
+
+    accentLine: {
+        width: 56,
+        height: 1.5,
+        marginTop: 32,
+        marginBottom: 28,
         borderRadius: 1,
         backgroundColor: COLORS.gold,
     },
+
+    textBlock: {
+        alignItems: "center",
+        maxWidth: 340,
+    },
+    
     brandName: {
-        color: COLORS.white,
+        color: COLORS.dark,
         fontWeight: "700",
-        letterSpacing: 4,
+        letterSpacing: 6,
         textAlign: "center",
+        ...Platform.select({
+            ios: {
+                fontFamily: "System",
+            },
+            android: {
+                fontFamily: "sans-serif-medium",
+            },
+        }),
     },
-    divider: {
-        width: 32,
-        height: 1,
-        marginTop: 22,
-        marginBottom: 22,
-        backgroundColor: "rgba(234,181,77,0.6)",
-    },
-    headline: {
-        color: COLORS.white,
-        fontSize: 22,
-        lineHeight: 32,
-        fontWeight: "400",
-        textAlign: "center",
-    },
-    headlineAccent: {
-        color: COLORS.gold,
-    },
-    description: {
-        marginTop: 15,
+
+    tagline: {
+        marginTop: 14,
         color: COLORS.muted,
-        fontSize: 12,
-        lineHeight: 20,
-        letterSpacing: 0.5,
+        fontSize: 10,
+        fontWeight: "500",
+        letterSpacing: 2.5,
         textAlign: "center",
     },
+
     footer: {
-        paddingBottom: 18,
+        paddingBottom: 24,
         width: "100%",
         maxWidth: 480,
         alignSelf: "center",
     },
-    loadingRow: {
-        flexDirection: "row",
-        justifyContent: "center",
-        alignItems: "center",
-        gap: 10,
-        minHeight: 24,
-        marginBottom: 24,
-    },
-    loadingDot: {
-        width: 5,
-        height: 5,
-        borderRadius: 3,
-        backgroundColor: COLORS.gold,
-    },
-    loadingText: {
-        color: "#AEAFB4",
-        fontSize: 11,
-        letterSpacing: 0.4,
-    },
     footerRule: {
         height: 1,
-        backgroundColor: "rgba(255,255,255,0.07)",
-        marginBottom: 16,
+        backgroundColor: "rgba(15,17,21,0.06)",
+        marginBottom: 14,
     },
     footerBottom: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
     },
-    footerBrand: {
-        color: "#767981",
+    footerCopyright: {
+        color: COLORS.muted,
         fontSize: 9,
-        fontWeight: "600",
-        letterSpacing: 2,
+        fontWeight: "500",
+        letterSpacing: 1.5,
     },
     version: {
-        color: "#767981",
+        color: COLORS.muted,
         fontSize: 10,
         letterSpacing: 0.6,
     },
