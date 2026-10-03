@@ -146,65 +146,56 @@ export default function LoginScreen() {
                 Alert.alert("Error", res?.message || "Invalid email or password");
             }
         } catch (error) {
-            console.error("Login error:", error);
             Alert.alert("Error", error?.response?.data?.message || "Login failed. Please try again.");
         } finally {
             setIsLoading(false);
         }
     };
 
-    // const handleGoogleLogin = async () => {
-    //     setIsGoogleLoading(true);
-    //     try {
-    //         await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-    //         const signInResult = await GoogleSignin.signIn();
-    //         console.log("SIGN IN RESULT:", JSON.stringify(signInResult, null, 2));
+    const handleGoogleLogin = async () => {
+        setIsGoogleLoading(true);
+        try {
+            await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+            const signInResult = await GoogleSignin.signIn();
+            const tokens = await GoogleSignin.getTokens();
+            const idToken = tokens.idToken;
+            if (!idToken) {
+                Alert.alert("Error", "Could not get Google ID token. Please try again.");
+                return;
+            }
+            const res = await googleAuthUser(idToken);
+            if (res?.success) {
+                const userData = res.data;
+                dispatch(loginSuccess(userData));
+                await persistAuth({ user: userData, isLoggedIn: true });
 
-    //         const tokens = await GoogleSignin.getTokens();
-    //         const idToken = tokens.idToken;
-    //         console.log("ID TOKEN:", idToken ? idToken.substring(0, 50) + "..." : "NULL");
-    //         console.log("FULL ID TOKEN:", idToken);
-
-    //         if (!idToken) {
-    //             Alert.alert("Error", "Could not get Google ID token. Please try again.");
-    //             return;
-    //         }
-
-    //         const res = await googleAuthUser(idToken);
-    //         console.log("BACKEND RESPONSE:", JSON.stringify(res, null, 2));
-
-    //         if (res?.success) {
-    //             const userData = res.data;
-    //             dispatch(loginSuccess(userData));
-    //             await persistAuth({ user: userData, isLoggedIn: true });
-
-    //             if (returnTo === "ServiceBooking") {
-    //                 navigation.replace(returnTo, { serviceDetail });
-    //             } else if (returnTo) {
-    //                 navigation.replace(returnTo);
-    //             } else {
-    //                 navigation.replace("MainTabs");
-    //             }
-    //         } else {
-    //             Alert.alert("Error", res?.message || "Google login failed");
-    //         }
-    //     } catch (error) {
-    //         if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-    //             Toast({
-    //                 message: "Google Login is cancelled by the user",
-    //                 visible
-    //             })
-    //         } else if (error.code === statusCodes.IN_PROGRESS) {
-    //             Alert.alert("Please wait", "Sign-in already in progress");
-    //         } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-    //             Alert.alert("Error", "Google Play Services not available");
-    //         } else {
-    //             Alert.alert("Error", error?.response?.data?.message || "Google login failed. Please try again.");
-    //         }
-    //     } finally {
-    //         setIsGoogleLoading(false);
-    //     }
-    // };
+                if (returnTo === "ServiceBooking") {
+                    navigation.replace(returnTo, { serviceDetail });
+                } else if (returnTo) {
+                    navigation.replace(returnTo);
+                } else {
+                    navigation.replace("MainTabs");
+                }
+            } else {
+                Alert.alert("Error", res?.message || "Google login failed");
+            }
+        } catch (error) {
+            if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+                Toast({
+                    message: "Google Login is cancelled by the user",
+                    visible
+                })
+            } else if (error.code === statusCodes.IN_PROGRESS) {
+                Alert.alert("Please wait", "Sign-in already in progress");
+            } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+                Alert.alert("Error", "Google Play Services not available");
+            } else {
+                Alert.alert("Error", error?.response?.data?.message || "Google login failed. Please try again.");
+            }
+        } finally {
+            setIsGoogleLoading(false);
+        }
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -330,7 +321,7 @@ export default function LoginScreen() {
 
                     <TouchableOpacity
                         style={styles.googleButton}
-                        // onPress={handleGoogleLogin}
+                        onPress={handleGoogleLogin}
                         disabled={isGoogleLoading}
                     >
                         {isGoogleLoading ? (

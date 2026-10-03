@@ -47,7 +47,6 @@ export default function MenuScreen({ navigation }) {
             const data = await getAllProducts();
             setProducts(data.map(mapProduct));
         } catch (err) {
-            console.error("Failed to load products", err);
             setError("Failed to load products. Pull to refresh or check your connection.");
         } finally {
             setLoading(false);

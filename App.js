@@ -57,6 +57,7 @@ import { authenticateWithBiometrics } from "./utils/biometricAuth";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import OrderConfirmationScreen from "./screens/storeScreens/OrderConfirmationScreen";
+import RpcSlotSelectionScreen from "./screens/RpcSlotSelectionScreen";
 
 
 const Stack = createNativeStackNavigator();
@@ -151,7 +152,7 @@ useEffect(() => {
     } catch (error) {
       console.warn(
         "Push registration failed; will retry when app resumes:",
-        error.message
+        error
       );
     } finally {
       inFlight = false;
@@ -459,6 +460,12 @@ useEffect(() => {
             <Stack.Screen
             name="UserGuide"
             component={UserGuideScreen}
+            />
+
+            <Stack.Screen
+             name="RpcSlotSelection"
+             component={RpcSlotSelectionScreen}
+             options={{title: "Select RPC Batch",}}
             />
             
           </Stack.Navigator>

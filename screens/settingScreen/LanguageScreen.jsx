@@ -6,6 +6,7 @@ import {
     TouchableOpacity,
     StyleSheet,
     StatusBar,
+    Alert,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import i18n from "../../localization/i18n";
@@ -58,7 +59,7 @@ export default function LanguageScreen() {
             setShowSuccess(true);
             setTimeout(() => setShowSuccess(false), 2000);
         } catch (error) {
-            console.error("Language change failed:", error);
+            Alert.alert("Language change failed:", error);
         }
     };
 

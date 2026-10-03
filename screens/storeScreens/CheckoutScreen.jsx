@@ -86,8 +86,16 @@ export default function CheckoutScreen() {
                 address: `${selectedAddress?.address}, ${selectedAddress?.city}`,
             });
             if (res?.success) {
-                setRazorpayOrder(res);
+                const paymentOrder = {
+                    keyId: res.key_id,
+                    orderId: res.order_id,
+                    amount: res.amount,
+                    currency: res.currency || "INR",
+                };
+
+                setRazorpayOrder(paymentOrder);
                 setRazorpayVisible(true);
+
             } else {
                 Alert.alert("Error", res?.message || "Failed to initiate payment");
             }
@@ -198,21 +206,7 @@ export default function CheckoutScreen() {
                         />
                     </TouchableOpacity>
 
-                    <TouchableOpacity
-                        style={[styles.paymentOption, { backgroundColor: colors.background, borderColor: colors.border }, paymentMethod === "COD" && styles.paymentOptionActive]}
-                        onPress={() => setPaymentMethod("COD")}
-                    >
-                        <Ionicons name="cash-outline" size={22} color={paymentMethod === "COD" ? "#eab308" : colors.textSecondary} />
-                        <View style={{ flex: 1, marginLeft: 12 }}>
-                            <Text style={[styles.paymentTitle, { color: colors.text }]}>Cash on Delivery</Text>
-                            <Text style={[styles.paymentSubtitle, { color: colors.textSecondary }]}>Pay when your order arrives</Text>
-                        </View>
-                        <Ionicons
-                            name={paymentMethod === "COD" ? "radio-button-on" : "radio-button-off"}
-                            size={22}
-                            color={paymentMethod === "COD" ? "#eab308" : colors.border}
-                        />
-                    </TouchableOpacity>
+                  
                 </View>
             </ScrollView>
 

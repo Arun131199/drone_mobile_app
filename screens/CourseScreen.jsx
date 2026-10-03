@@ -13,13 +13,11 @@ import {
     ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { courseData } from "../utils/data/courseDatas";
 import { Ionicons } from "@expo/vector-icons";
 import CourseCard from "../components/cards/CourseCard";
 import { useDispatch, useSelector } from "react-redux";
 import { toggleWishlistItem } from "../redux/wishlistSlice";
 import { useNavigation } from "@react-navigation/native";
-import { LinearGradient } from "expo-linear-gradient";
 import { getAllCourses } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 

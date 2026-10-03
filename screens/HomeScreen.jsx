@@ -31,15 +31,11 @@ import { getServiceById } from "../service/serviceApi";
 import { getAllServices } from "../service/serviceApi";
 import { mapServiceToUI } from "../utils/serviceMapper";
 import { getAllProducts, getNewArrivals } from "../service/productApi";
-
-
 // import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { requestSpeechPermissions, startListening, stopListening } from "../utils/voiceSearch";
 import NotificationModal from "../components/NotificationModal";
 import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../service/notificationCenter";
-
 const { width } = Dimensions.get('window');
-
 const mapProduct = (p) => {
     const hasDiscount = p.discountPrice != null && p.discountPrice < p.price;
     return {
@@ -62,8 +58,6 @@ const mapProduct = (p) => {
     };
 };
 
-
-
 export default function HomeScreen() {
     const [search, setSearch] = useState("");
     const [_showCategories, setShowCategories] = useState(false);
@@ -84,7 +78,6 @@ export default function HomeScreen() {
     const [notifications, setNotifications] = useState([]);
     const [notificationsLoading, setNotificationsLoading] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
-
     const [searchResults, setSearchResults] = useState([]);
     const [searchLoading, setSearchLoading] = useState(false);
     const [showSearchResults, setShowSearchResults] = useState(false);
@@ -93,7 +86,6 @@ export default function HomeScreen() {
         state => state.auth.user
     )
     const wishlistItems = useSelector((state) => state.wishlist.items || []);
-
     // useSpeechRecognitionEvent("start", () => {
     //     setIsListening(true);
     //     setTimeout(() => {
@@ -204,7 +196,7 @@ export default function HomeScreen() {
                 }
             }
         } catch (error) {
-            console.log(error)
+            Alert.alert(error)
         }
     };
 

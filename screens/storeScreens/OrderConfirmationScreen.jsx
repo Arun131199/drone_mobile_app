@@ -32,7 +32,6 @@ export default function OrderConfirmationScreen() {
         try {
             await downloadInvoice(order.orderId);
         } catch (err) {
-            console.error("Invoice download error:", err);
             Alert.alert("Failed", err?.message || "Could not download invoice. Please try again.");
         } finally {
             setDownloading(false);

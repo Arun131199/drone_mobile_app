@@ -57,7 +57,7 @@ export default function AddressScreen() {
             const data = await getUserAddresses(currentUser.id);
             dispatch(setAddresses(data));
         } catch (error) {
-            console.error("Failed to load addresses", error);
+            Alert.alert("Failed to load addresses", error);
         } finally {
             setLoading(false);
         }
@@ -229,7 +229,7 @@ export default function AddressScreen() {
                 loadAddresses();
             }
         } catch (error) {
-            console.error("Failed to set default address", error);
+            Alert.alert("Failed to set default address", error);
         }
     };
 

@@ -101,7 +101,6 @@ export default function CertificationScreen() {
                 Alert.alert("Error", "Failed to download certificate.");
             }
         } catch (error) {
-            console.log("Certificate download error:", error);
             Alert.alert("Error", "Could not download the certificate. Please try again.");
         } finally {
             setDownloadingId(null);

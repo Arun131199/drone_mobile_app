@@ -143,7 +143,7 @@ export default function SupportScreen() {
             await markAllAsRead();
             setUnreadCount(0);
         } catch (error) {
-            console.log("Failed to load notifications", error);
+            Alert.alert("Failed to load notifications", error);
         } finally {
             setNotificationsLoading(false);
         }

@@ -3,8 +3,3 @@ const payload = JSON.parse(
     Buffer.from(idToken.split('.')[1], 'base64url').toString('utf-8')
 );
 
-console.log("aud:", payload.aud);
-console.log("iss:", payload.iss);
-console.log("exp:", new Date(payload.exp * 1000));
-console.log("iat:", new Date(payload.iat * 1000));
-console.log("Current time:", new Date());

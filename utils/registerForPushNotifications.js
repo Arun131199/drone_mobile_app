@@ -7,7 +7,7 @@ export const registerForPushNotificationsAsync = async () => {
 
   if (Constants.appOwnership === "expo") {
     throw new Error(
-      "Push notifications need an installed APK or development build. Use that instead of Expo Go."
+      "Push notifications need an installed APK or development build."
     );
   }
 
@@ -19,9 +19,8 @@ export const registerForPushNotificationsAsync = async () => {
 
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
-      name: "Order and booking updates",
+      name: "App Notifications",
       importance: Notifications.AndroidImportance.MAX,
-      sound: "default",
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#eab308",
     });
@@ -33,7 +32,9 @@ export const registerForPushNotificationsAsync = async () => {
     ({ status } = await Notifications.requestPermissionsAsync());
   }
 
-  if (status !== "granted") return null;
+  if (status !== "granted") {
+    return null;
+  }
 
   const projectId =
     Constants.expoConfig?.extra?.eas?.projectId ??

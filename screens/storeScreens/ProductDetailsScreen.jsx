@@ -46,7 +46,7 @@ export default function ProductDetailsScreen({ route }) {
         setReviewsLoading(true);
         getProductReviews(product.id)
             .then((data) => setProductReviews(data))
-            .catch((err) => console.error("Failed to load reviews", err))
+            .catch((err) => Alert.alert("Failed to load reviews", err))
             .finally(() => setReviewsLoading(false));
 
     };

@@ -17,10 +17,13 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { submitRpcEnrollment } from "../service/rpcApi";
+import { createRpcPaymentOrder, submitRpcEnrollment, verifyRpcPayment } from "../service/rpcApi";
 import Toast from "../components/Toast";
 import { useSelector } from "react-redux";
 import { useTheme } from "../contexts/ThemeContext";
+import * as DocumentPicker from "expo-document-picker";
+import { Pressable } from "react-native";
+
 
 export default function RpcBooking({ navigation }) {
     const [isLoading, setIsLoading] = useState(false);
@@ -30,6 +33,12 @@ export default function RpcBooking({ navigation }) {
     const [bookingFor, setBookingFor] = useState(null);
     const currentUser = useSelector((state) => state.auth.user);
     const { isDark, colors } = useTheme();
+
+    const [documents, setDocuments] = useState({
+        tenthMarksheet: null,
+        aadhaarCard: null,
+        passport: null,
+    });
 
     const {
         control,
@@ -53,6 +62,62 @@ export default function RpcBooking({ navigation }) {
         },
     });
 
+    const pickDocument = async (documentType) => {
+        try {
+            const result = await DocumentPicker.getDocumentAsync({
+                type: [
+                    "application/pdf",
+                    "image/jpeg",
+                    "image/jpg",
+                    "image/png",
+                ],
+                copyToCacheDirectory: true,
+                multiple: false,
+            });
+
+            if (result.canceled) {
+                return;
+            }
+
+            const file = result.assets[0];
+
+            // Optional 10 MB validation
+            const maxSize = 10 * 1024 * 1024;
+
+            if (file.size && file.size > maxSize) {
+                Alert.alert(
+                    "File Too Large",
+                    "Please select a file smaller than 10 MB."
+                );
+                return;
+            }
+
+            setDocuments((prev) => ({
+                ...prev,
+                [documentType]: {
+                    uri: file.uri,
+                    name: file.name,
+                    type: file.mimeType || "application/octet-stream",
+                    size: file.size || 0,
+                },
+            }));
+        } catch (error) {
+            console.error("Document picker error:", error);
+
+            Alert.alert(
+                "Upload Error",
+                "Unable to select the document. Please try again."
+            );
+        }
+    };
+
+    const removeDocument = (documentType) => {
+        setDocuments((prev) => ({
+            ...prev,
+            [documentType]: null,
+        }));
+    };
+
     useEffect(() => {
         Animated.timing(fadeAnim, {
             toValue: 1,
@@ -74,19 +139,153 @@ export default function RpcBooking({ navigation }) {
         }
     };
 
+
+    const validateMobile = (value) => {
+        const mobileRegex = /^[0-9]{10}$/;
+        return mobileRegex.test(value) || "Please enter a valid 10-digit mobile number";
+    };
+
+    const validateEmail = (value) => {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(value) || "Please enter a valid email address";
+    };
+
+    const DocumentUploadField = ({
+        title,
+        description,
+        documentType,
+        required = true,
+    }) => {
+        const file = documents[documentType];
+
+        return (
+            <View style={styles.documentContainer}>
+                {/* Title */}
+                <View style={styles.documentTitleRow}>
+                    <Text style={styles.documentTitle}>
+                        {title}
+                    </Text>
+
+                    {required && (
+                        <Text style={styles.requiredText}>*</Text>
+                    )}
+                </View>
+
+                {/* Description */}
+                <Text style={styles.documentDescription}>
+                    {description}
+                </Text>
+
+                {/* Selected File */}
+                {file ? (
+                    <View style={styles.selectedFileContainer}>
+                        <View style={styles.fileIconContainer}>
+                            <Ionicons
+                                name={
+                                    file.type === "application/pdf"
+                                        ? "document-text"
+                                        : "image"
+                                }
+                                size={26}
+                                color="#4F46E5"
+                            />
+                        </View>
+
+                        <View style={styles.fileInfo}>
+                            <Text
+                                style={styles.fileName}
+                                numberOfLines={1}
+                            >
+                                {file.name}
+                            </Text>
+
+                            <Text style={styles.fileSize}>
+                                {file.size
+                                    ? `${(file.size / 1024 / 1024).toFixed(2)} MB`
+                                    : "File selected"}
+                            </Text>
+                        </View>
+
+                        <Pressable
+                            style={styles.removeButton}
+                            onPress={() => removeDocument(documentType)}
+                        >
+                            <Ionicons
+                                name="close-circle"
+                                size={25}
+                                color="#DC2626"
+                            />
+                        </Pressable>
+                    </View>
+                ) : (
+                    /* Upload Button */
+                    <Pressable
+                        style={styles.uploadButton}
+                        onPress={() => pickDocument(documentType)}
+                    >
+                        <View style={styles.uploadIconContainer}>
+                            <Ionicons
+                                name="cloud-upload-outline"
+                                size={28}
+                                color="#4F46E5"
+                            />
+                        </View>
+
+                        <View style={styles.uploadTextContainer}>
+                            <Text style={styles.uploadTitle}>
+                                Upload Document
+                            </Text>
+
+                            <Text style={styles.uploadSubtitle}>
+                                PDF, JPG or PNG • Max 10 MB
+                            </Text>
+                        </View>
+
+                        <Ionicons
+                            name="chevron-forward"
+                            size={20}
+                            color="#777"
+                        />
+                    </Pressable>
+                )}
+            </View>
+        );
+    };
+
     const onSubmit = async (data) => {
         if (!bookingFor) {
-            Alert.alert("Selection Required", "Please select whether this booking is for you or someone else.");
+            Alert.alert(
+                "Selection Required",
+                "Please select whether this booking is for you or someone else."
+            );
             return;
         }
+
         if (!isAgreed) {
-            setToast({ visible: true, message: "Please agree to the terms and conditions", type: "error" });
+            setToast({
+                visible: true,
+                message: "Please agree to the terms and conditions",
+                type: "error",
+            });
+            return;
+        }
+
+        if (
+            !documents.tenthMarksheet ||
+            !documents.aadhaarCard ||
+            !documents.passport
+        ) {
+            Alert.alert(
+                "Documents Required",
+                "Please upload your 10th marksheet, Aadhaar card and passport."
+            );
             return;
         }
 
         setIsLoading(true);
+
         try {
-            const res = await submitRpcEnrollment({
+            const enrollmentResponse = await submitRpcEnrollment({
                 username: data.name,
                 email: data.email,
                 mobile: data.mobile,
@@ -97,33 +296,49 @@ export default function RpcBooking({ navigation }) {
                 age: data.age,
                 gender: data.gender,
                 country: "India",
+
+                tenthMarksheet: documents.tenthMarksheet,
+                aadhaarCard: documents.aadhaarCard,
+                passport: documents.passport,
             });
 
+            if (!enrollmentResponse?.success) {
+                throw new Error(
+                    enrollmentResponse?.message ||
+                    "Failed to create RPC enrollment"
+                );
+            }
+            const enrollmentId = enrollmentResponse.data;
+
+            if (!enrollmentId) {
+                throw new Error(
+                    "Enrollment ID was not returned from server."
+                );
+            }
+
             setIsLoading(false);
 
-            if (res?.success) {
-                setToast({ visible: true, message: "Booking submitted successfully! We'll contact you shortly.", type: "success" });
-                reset();
-                setTimeout(() => {
-                    navigation.goBack();
-                }, 1800);
-            } else {
-                setToast({ visible: true, message: res?.message || "Failed to submit booking. Please try again.", type: "error" });
-            }
+            navigation.navigate("RpcSlotSelection", {
+                enrollmentId,
+                userInfo: {
+                    name: data.name,
+                    email: data.email,
+                    mobile: data.mobile,
+                },
+            });
+
         } catch (error) {
             setIsLoading(false);
-            setToast({ visible: true, message: error?.response?.data?.message || "Failed to submit booking. Please try again.", type: "error" });
+            setToast({
+                visible: true,
+                message:
+                    error?.response?.data?.message ||
+                    error?.message ||
+                    "Something went wrong. Please try again.",
+
+                type: "error",
+            });
         }
-    };
-
-    const validateMobile = (value) => {
-        const mobileRegex = /^[0-9]{10}$/;
-        return mobileRegex.test(value) || "Please enter a valid 10-digit mobile number";
-    };
-
-    const validateEmail = (value) => {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(value) || "Please enter a valid email address";
     };
 
     return (
@@ -486,6 +701,40 @@ export default function RpcBooking({ navigation }) {
                         </View>
                     </View>
 
+                    <View style={styles.documentsSection}>
+
+                        <Text style={styles.sectionTitle}>
+                            Required Documents
+                        </Text>
+
+                        <Text style={styles.sectionDescription}>
+                            Please upload the following documents to complete your
+                            RPC enrollment.
+                        </Text>
+
+                        <DocumentUploadField
+                            title="10th Marksheet"
+                            description="Upload your 10th standard marksheet."
+                            documentType="tenthMarksheet"
+                            required={true}
+                        />
+
+                        <DocumentUploadField
+                            title="Aadhaar Card"
+                            description="Upload a clear copy of your Aadhaar card."
+                            documentType="aadhaarCard"
+                            required={true}
+                        />
+
+                        <DocumentUploadField
+                            title="Passport"
+                            description="Upload your passport document."
+                            documentType="passport"
+                            required={true}
+                        />
+
+                    </View>
+
                     {/* Terms & Conditions */}
                     <View style={styles.termsContainer}>
                         <TouchableOpacity
@@ -546,6 +795,7 @@ export default function RpcBooking({ navigation }) {
                     </View>
                 </View>
             </KeyboardAvoidingView>
+            
             <Toast
                 visible={toast.visible}
                 message={toast.message}
@@ -828,5 +1078,133 @@ const styles = StyleSheet.create({
     },
     bookingForTextActive: {
         color: "#FFFFFF",
+    },
+    documentsSection: {
+        marginTop: 24,
+        marginBottom: 20,
+    },
+
+    sectionTitle: {
+        fontSize: 20,
+        fontWeight: "700",
+        color: "#111827",
+        marginBottom: 6,
+    },
+
+    sectionDescription: {
+        fontSize: 13,
+        color: "#6B7280",
+        lineHeight: 19,
+        marginBottom: 18,
+    },
+
+    documentContainer: {
+        marginBottom: 18,
+    },
+
+    documentTitleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginBottom: 5,
+    },
+
+    documentTitle: {
+        fontSize: 15,
+        fontWeight: "600",
+        color: "#111827",
+    },
+
+    requiredText: {
+        color: "#DC2626",
+        fontSize: 16,
+        marginLeft: 3,
+    },
+
+    documentDescription: {
+        fontSize: 12,
+        color: "#6B7280",
+        marginBottom: 9,
+    },
+
+    uploadButton: {
+        minHeight: 82,
+        borderWidth: 1,
+        borderColor: "#D1D5DB",
+        borderStyle: "dashed",
+        borderRadius: 12,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#F9FAFB",
+    },
+
+    uploadIconContainer: {
+        width: 48,
+        height: 48,
+        borderRadius: 10,
+        backgroundColor: "#EEF2FF",
+        alignItems: "center",
+        justifyContent: "center",
+        marginRight: 12,
+    },
+
+    uploadTextContainer: {
+        flex: 1,
+    },
+
+    uploadTitle: {
+        fontSize: 14,
+        fontWeight: "600",
+        color: "#111827",
+        marginBottom: 4,
+    },
+
+    uploadSubtitle: {
+        fontSize: 11,
+        color: "#6B7280",
+    },
+
+    selectedFileContainer: {
+        minHeight: 78,
+        borderWidth: 1,
+        borderColor: "#C7D2FE",
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#F5F7FF",
+    },
+
+    fileIconContainer: {
+        width: 46,
+        height: 46,
+        borderRadius: 10,
+        backgroundColor: "#E0E7FF",
+        alignItems: "center",
+        justifyContent: "center",
+        marginRight: 12,
+    },
+
+    fileInfo: {
+        flex: 1,
+    },
+
+    fileName: {
+        fontSize: 13,
+        fontWeight: "600",
+        color: "#111827",
+        marginBottom: 4,
+    },
+
+    fileSize: {
+        fontSize: 11,
+        color: "#6B7280",
+    },
+
+    removeButton: {
+        padding: 5,
+        marginLeft: 8,
     },
 });
