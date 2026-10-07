@@ -2,8 +2,8 @@ import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
 
-const BASE_URL = "https://vayuratha-backend-894512817726.asia-south1.run.app/api";
-// const BASE_URL = "http://192.168.88.14:8083/api";
+// const BASE_URL = "https://api.vayuratha.com/api";
+const BASE_URL = "http://192.168.88.10:8083/api";
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -35,18 +35,11 @@ api.interceptors.request.use(
           config.headers.Authorization = `Bearer ${token}`;
         }
       }
-      if (config.data instanceof FormData) {
-        if (config.headers) {
-          delete config.headers["Content-Type"];
-          delete config.headers["content-type"];
-        }
-      }
 
+      return config;
     } catch (error) {
-      throw new Error(error);
+      return Promise.reject(error);
     }
-
-    return config;
   },
   (error) => Promise.reject(error)
 );

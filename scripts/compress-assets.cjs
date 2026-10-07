@@ -51,7 +51,7 @@ async function compress(file) {
         process.stdout.write(`${name}: ${beforeMb} MB -> ${afterMb} MB\n`);
       }
     } catch (err) {
-      console.error(`Skipped ${file}: ${err.message}`);
+      throw new Error(`Error compressing ${file}: ${err.message}`);
     }
   }
   process.stdout.write(`Total saved: ${(saved / 1048576).toFixed(1)} MB\n`);

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const PAYMENT_BASE_URL = " https://vayuratha-razorpay-api-856495932297.asia-south1.run.app/api/payment";
+const PAYMENT_BASE_URL = "https://payment.vayuratha.com/";
 
 export const createRazorpayOrder = async (amount, customerInfo) => {
   const res = await axios.post(`${PAYMENT_BASE_URL}/create-order`, {

@@ -35,29 +35,29 @@ const formatBatchDate = (value) => {
 };
 
 const RpcSlotSelectionScreen = ({ route, navigation }) => {
-
+    const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const { enrollmentId, userInfo } = route.params;
-
     const [slots, setSlots] = useState([]);
     const [selectedSlot, setSelectedSlot] = useState(null);
-
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState(false);
-
     const [error, setError] = useState("");
-
-    // Seat that is currently held for this student (chosen, payment not finished yet)
     const [heldSlotId, setHeldSlotId] = useState(null);
     const [holdMinutes, setHoldMinutes] = useState(DEFAULT_HOLD_MINUTES);
-    // true when payment is already done and only the batch is missing
     const [alreadyPaid, setAlreadyPaid] = useState(false);
-
     const [paymentVisible, setPaymentVisible] = useState(false);
     const [paymentOrder, setPaymentOrder] = useState(null);
 
     useEffect(() => {
         loadSlots();
     }, []);
+
+    const formatBatchDateWithDay = (value) => {
+        if (!value || typeof value !== "string") return "";
+        const [y, m, d] = value.split("-").map(Number);
+        if (!y || !m || !d) return value;
+        return ` ${String(d).padStart(2, "0")} ${MONTHS[m - 1]} ${y}`;
+    };
 
     const loadSlots = async () => {
         try {
@@ -67,7 +67,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             const slotData = Array.isArray(response?.data) ? response.data : [];
             setSlots(slotData);
         } catch (err) {
-            console.error("RPC slots error:", err?.response?.status, err?.response?.data || err?.message);
+          
             setError(
                 err?.response?.data?.message ||
                 "Unable to load available batches"
@@ -135,8 +135,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             setPaymentVisible(true);
 
         } catch (err) {
-            console.error("RPC reserve/payment error:", err?.response?.data || err?.message || err);
-
+        
             const status = err?.response?.status;
             Alert.alert(
                 "Booking Failed",
@@ -189,7 +188,6 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 [{ text: "OK", onPress: goToBookings }]
             );
         } catch (err) {
-            console.error("RPC payment verification error:", err?.response?.data || err?.message || err);
             Alert.alert(
                 "Payment Verification Failed",
                 err?.response?.data?.message || err?.message || "Unable to verify the payment."
@@ -245,19 +243,17 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 <View style={styles.slotInfo}>
                     <View style={styles.dayBadge}>
                         <Text style={styles.dayBadgeText}>
-                            {item.batchDay === "MONDAY"
-                                ? "MON"
-                                : "THU"}
+                            {item.batchName || item.batchDay}
                         </Text>
                     </View>
 
 
                     <View style={styles.dateContainer}>
                         <Text style={styles.batchDay}>
-                            {item.batchDay}
+                            {formatBatchDateWithDay(item.batchDate)}
                         </Text>
                         <Text style={styles.date}>
-                            {formatBatchDate(item.batchDate)}
+                            {formatBatchDate(item.batchDay)}
                         </Text>
                     </View>
                 </View>
@@ -529,7 +525,7 @@ const styles = StyleSheet.create({
     },
 
     dayBadgeText: {
-        fontSize: 12,
+        fontSize: 20,
         fontWeight: "800",
         color: PRIMARY_COLOR,
     },

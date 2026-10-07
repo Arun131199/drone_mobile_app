@@ -102,8 +102,6 @@ export default function RpcBooking({ navigation }) {
                 },
             }));
         } catch (error) {
-            console.error("Document picker error:", error);
-
             Alert.alert(
                 "Upload Error",
                 "Unable to select the document. Please try again."
