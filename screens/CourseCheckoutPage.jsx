@@ -104,9 +104,21 @@ export default function CourseCheckoutScreen({ route }) {
 
             if (res?.success) {
                 reset();
-                Alert.alert("Success", res?.message || "Course enrolled successfully!", [
-                    { text: "View Courses", onPress: () => navigation.navigate("MyCourses") },
-                ]);
+                Alert.alert(
+                    "Success",
+                    res?.message || "Course enrolled successfully!",
+                    [
+                        {
+                            text: "View Courses",
+                            onPress: () => {
+                                navigation.reset({
+                                    index: 0,
+                                    routes: [{ name: "MyCourses" }],
+                                });
+                            },
+                        },
+                    ],
+                );
             } else {
                 Alert.alert("Enrollment Failed", res?.message || "Something went wrong while enrolling in the course.");
             }
@@ -127,12 +139,17 @@ export default function CourseCheckoutScreen({ route }) {
         }
         setIsLoading(true);
         try {
-            const res = await createRazorpayOrder(course.price || 499, {
-                name: formData.name,
-                email: formData.email,
-                phone: formData.mobile,
-                address: formData.address,
-            });
+            const res = await createRazorpayOrder(
+                course.price || 499,
+                {
+                    name: formData.name,
+                    email: formData.email,
+                    phone: formData.mobile,
+                    address: formData.address,
+                },
+                "COURSE",
+                course.id?.toString()
+            );
 
             if (res?.success) {
                 setRazorpayOrder({ ...res, _formData: formData });
@@ -152,11 +169,15 @@ export default function CourseCheckoutScreen({ route }) {
         setRazorpayVisible(false);
         setIsLoading(true);
         try {
-            const verifyRes = await verifyRazorpayPayment({
-                razorpay_order_id: data.razorpay_order_id,
-                razorpay_payment_id: data.razorpay_payment_id,
-                razorpay_signature: data.razorpay_signature,
-            });
+            const verifyRes = await verifyRazorpayPayment(
+                {
+                    razorpay_order_id: data.razorpay_order_id,
+                    razorpay_payment_id: data.razorpay_payment_id,
+                    razorpay_signature: data.razorpay_signature,
+                },
+                "COURSE",
+                course.id?.toString()
+            );
 
             if (verifyRes?.success) {
                 await finalizeEnrollment(razorpayOrder._formData, {
@@ -491,7 +512,7 @@ export default function CourseCheckoutScreen({ route }) {
                                 <Text style={styles.termsLink} onPress={() => navigation.navigate("PrivacyPolicy")}>
                                     Privacy Policy
                                 </Text>
-                            </Text> 
+                            </Text>
                         </TouchableOpacity>
                     </View>
 

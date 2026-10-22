@@ -31,11 +31,12 @@ const statusColors = {
     DROPPED: { bg: "#FEE2E2", text: "#DC2626" },
 };
 
-export default function MyCourseScreen() {
+export default function MyCourseScreen({ route }) {
     const [searchQuery, setSearchQuery] = useState("");
     const [activeTab, setActiveTab] = useState("all");
     const [myCourse, setMyCourse] = useState([]);
     const [loadingCourses, setLoadingCourses] = useState(true);
+    const rpcBooking = route?.params?.rpcBooking;
     const { isDark, colors } = useTheme();
     const currentUser = useSelector((state) => state.auth.user);
     const navigation = useNavigation();
@@ -89,6 +90,24 @@ export default function MyCourseScreen() {
 
         return matchesSearch && matchesTab;
     });
+
+    const rpcSearchText = [
+        "rpc training",
+        rpcBooking?.userInfo?.name,
+        rpcBooking?.enrollmentId,
+        rpcBooking?.slot?.batchName,
+        rpcBooking?.slot?.batchDay,
+    ].filter(Boolean).join(" ").toLowerCase();
+    const showRpcBooking = Boolean(
+        rpcBooking && (!searchQuery || rpcSearchText.includes(searchQuery.toLowerCase()))
+    );
+
+    const formatRpcDate = (value) => {
+        if (!value) return "To be announced";
+        const [year, month, day] = String(value).split("T")[0].split("-").map(Number);
+        const monthName = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month - 1];
+        return year && monthName && day ? `${String(day).padStart(2, "0")} ${monthName} ${year}` : String(value);
+    };
 
     const renderCourseCard = ({ item }) => {
         const statusStyle = statusColors[item.status] || statusColors.PENDING;
@@ -248,6 +267,43 @@ export default function MyCourseScreen() {
                     }}
                 />
 
+                {showRpcBooking && (
+                    <View style={[styles.rpcCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <View style={styles.rpcCardHeader}>
+                            <View style={styles.rpcIconContainer}>
+                                <Ionicons name="airplane-outline" size={22} color="#FFFFFF" />
+                            </View>
+                            <View style={styles.rpcHeading}>
+                                <Text style={[styles.rpcTitle, { color: colors.text }]}>RPC Training</Text>
+                                <Text style={[styles.rpcSubtitle, { color: colors.textSecondary }]}>Remote Pilot Certificate</Text>
+                            </View>
+                            <View style={styles.rpcStatus}>
+                                <Text style={styles.rpcStatusText}>CONFIRMED</Text>
+                            </View>
+                        </View>
+                        <View style={styles.rpcDetails}>
+                            <View style={styles.rpcDetailRow}>
+                                <Text style={[styles.rpcDetailLabel, { color: colors.textSecondary }]}>Student</Text>
+                                <Text style={[styles.rpcDetailValue, { color: colors.text }]}>{rpcBooking.userInfo?.name || "N/A"}</Text>
+                            </View>
+                            <View style={styles.rpcDetailRow}>
+                                <Text style={[styles.rpcDetailLabel, { color: colors.textSecondary }]}>Batch</Text>
+                                <Text style={[styles.rpcDetailValue, { color: colors.text }]}>
+                                    {rpcBooking.slot?.batchName || rpcBooking.slot?.batchDay || "Selected batch"}
+                                </Text>
+                            </View>
+                            <View style={styles.rpcDetailRow}>
+                                <Text style={[styles.rpcDetailLabel, { color: colors.textSecondary }]}>Date</Text>
+                                <Text style={[styles.rpcDetailValue, { color: colors.text }]}>{formatRpcDate(rpcBooking.slot?.batchDate)}</Text>
+                            </View>
+                            <View style={[styles.rpcDetailRow, styles.rpcEnrollmentRow]}>
+                                <Text style={[styles.rpcDetailLabel, { color: colors.textSecondary }]}>Enrollment ID</Text>
+                                <Text style={[styles.rpcDetailValue, { color: colors.text }]}>{String(rpcBooking.enrollmentId)}</Text>
+                            </View>
+                        </View>
+                    </View>
+                )}
+
                 {loadingCourses ? (
                     <View style={{ paddingVertical: 40, alignItems: 'center' }}>
                         <ActivityIndicator size="large" color="#eab308" />
@@ -260,6 +316,8 @@ export default function MyCourseScreen() {
                         showsVerticalScrollIndicator={false}
                         contentContainerStyle={styles.coursesList}
                     />
+                ) : showRpcBooking ? (
+                    null
                 ) : (
                     <View style={styles.emptyContainer}>
                         <Ionicons name="book-outline" size={64} color={colors.textSecondary} />
@@ -408,6 +466,72 @@ const styles = StyleSheet.create({
         overflow: "hidden",
         borderWidth: 1,
         borderColor: "#E5E7EB",
+    },
+    rpcCard: {
+        borderRadius: 16,
+        marginBottom: 16,
+        padding: 16,
+        borderWidth: 1,
+    },
+    rpcCardHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginBottom: 16,
+    },
+    rpcIconContainer: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: "#4F46E5",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    rpcHeading: {
+        flex: 1,
+        marginLeft: 12,
+    },
+    rpcTitle: {
+        fontSize: 17,
+        fontWeight: "700",
+    },
+    rpcSubtitle: {
+        fontSize: 12,
+        marginTop: 3,
+    },
+    rpcStatus: {
+        backgroundColor: "#D1FAE5",
+        borderRadius: 12,
+        paddingHorizontal: 9,
+        paddingVertical: 5,
+    },
+    rpcStatusText: {
+        color: "#047857",
+        fontSize: 10,
+        fontWeight: "700",
+    },
+    rpcDetails: {
+        borderTopWidth: 1,
+        borderTopColor: "#E5E7EB",
+        paddingTop: 12,
+    },
+    rpcDetailRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 10,
+    },
+    rpcEnrollmentRow: {
+        marginBottom: 0,
+    },
+    rpcDetailLabel: {
+        fontSize: 13,
+    },
+    rpcDetailValue: {
+        flex: 1,
+        fontSize: 13,
+        fontWeight: "600",
+        textAlign: "right",
+        marginLeft: 12,
     },
     courseImage: {
         width: "100%",

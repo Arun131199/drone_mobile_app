@@ -43,58 +43,57 @@ export default function ProductGrid({
 
   return (
     <FlatList
-      data={filteredProducts}
-      keyExtractor={(item) => item.id.toString()}
-      numColumns={2}
-      columnWrapperStyle={styles.columnWrapper}
-      contentContainerStyle={styles.contentContainer}
-      showsVerticalScrollIndicator={false}
-      renderItem={({ item, index }) => (
-        <StoreCard
-          image={item.images?.[0]}
-          name={item.name}
-          price={item.price}
-          ratings={item.rating}
-          discount={item.discount}
-          originalPrice={item.originalPrice}
-          category={item.category}
-          inStock={item.inStock !== false}
-          description={item.description}
-          index={index}
-          onAddCard={() => {
-            onAddToCart?.(item);
-          }}
-          onBuy={() => {
-            onBuyNow?.(item);
-          }}
-          onPress={() => {
-            onProductPress?.(item);
-          }}
-        />
-      )}
+    style={{ flex: 1 }}
+    contentContainerStyle={styles.contentContainer}
+    data={filteredProducts}
+    keyExtractor={(item) => item.id.toString()}
+    numColumns={2}
+    columnWrapperStyle={styles.columnWrapper}
+    showsVerticalScrollIndicator={false}
+    renderItem={({ item, index }) => (
+    <StoreCard
+      image={item.images?.[0]}
+      name={item.name}
+      price={item.price}
+      ratings={item.rating}
+      discount={item.discount}
+      originalPrice={item.originalPrice}
+      category={item.category}
+      inStock={item.inStock !== false}
+      description={item.description}
+      index={index}
+      onAddCard={() => onAddToCart?.(item)}
+      onBuy={() => onBuyNow?.(item)}
+      onPress={() => onProductPress?.(item)}
     />
+  )}
+/>
   );
 }
 
 const styles = StyleSheet.create({
+  list: {
+    flex: 1,
+  },
   columnWrapper: {
-    justifyContent: 'space-between',
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     gap: 12,
   },
   contentContainer: {
-    paddingVertical: 12,
-    paddingBottom: 40,
+    paddingTop: 12,
+    paddingBottom: 24,
   },
+  
   emptyContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 40,
   },
   emptyText: {
     fontSize: 16,
-    color: '#6B7280',
-    textAlign: 'center',
+    color: "#6B7280",
+    textAlign: "center",
   },
 });

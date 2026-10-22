@@ -2,7 +2,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { Animated, View, Text, StyleSheet, Platform, TouchableOpacity } from "react-native";
 import { useRef, useEffect } from "react";
-
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HomeScreen from "../screens/HomeScreen";
 import CardScreen from "../screens/CardScreen";
 import ProfileScreen from "../screens/ProfileScreen";
@@ -115,6 +115,7 @@ const TabIcon = ({ focused, color, size, iconName, badgeCount }) => {
 export default function TabNavigator() {
   const cartCount = useSelector((state) => state.cart.totalQuantity);
   const { isDark, colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tab.Navigator
@@ -125,6 +126,18 @@ export default function TabNavigator() {
           {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
+
+            height:
+              Platform.OS === "android"
+                ? 60 + insets.bottom
+                : 90,
+
+            paddingBottom:
+              Platform.OS === "android"
+                ? insets.bottom
+                : 25,
+
+            paddingTop: 5,
           },
         ],
         tabBarActiveTintColor: "#eab308",
@@ -222,8 +235,6 @@ export default function TabNavigator() {
 const styles = StyleSheet.create({
   tabBarStyle: {
     borderTopWidth: 1,
-    height: Platform.OS === 'ios' ? 90 : 70,
-    paddingBottom: Platform.OS === 'ios' ? 25 : 10,
     paddingTop: 5,
     elevation: 8,
     shadowColor: "#000",

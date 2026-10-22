@@ -85,7 +85,7 @@ export default function ProductCard({
         const stars = [];
         const fullStars = Math.floor(rating);
         const hasHalfStar = rating % 1 >= 0.5;
-        const starSize = compact ? 12 : 14;
+        const starSize = compact ? 11 : 13;
 
         for (let i = 0; i < fullStars; i++) {
             stars.push(
@@ -141,9 +141,9 @@ export default function ProductCard({
     };
 
     const cardWidth = compact ? width - 200 : width - 32;
-    const imageHeight = compact ? 120 : 180;
-    const paddingSize = compact ? 12 : 16;
-    const fontSize = compact ? 14 : 18;
+    const imageHeight = compact ? 130 : 200;
+    const fontSize = compact ? 14 : 16;
+    const catColor = getCategoryColor(category);
 
     return (
         <Animated.View
@@ -164,9 +164,17 @@ export default function ProductCard({
                 onPressOut={handlePressOut}
                 style={styles.touchable}
             >
-                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }, featured && styles.featuredCard]}>
+                <View style={[
+                    styles.card,
+                    {
+                        backgroundColor: colors.card,
+                        borderColor: featured ? '#eab308' : (isDark ? 'rgba(255,255,255,0.06)' : '#EEF2FF'),
+                    },
+                    featured && styles.featuredCard,
+                ]}>
                     {/* Category Badge */}
-                    <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(category) }]}>
+                    <View style={[styles.categoryBadge, { backgroundColor: catColor }]}>
+                        <View style={styles.categoryDot} />
                         <Text style={styles.categoryText}>{category}</Text>
                     </View>
 
@@ -179,109 +187,89 @@ export default function ProductCard({
                                 end={{ x: 1, y: 0 }}
                                 style={styles.featuredBadgeGradient}
                             >
-                                <Text style={styles.featuredBadgeText}>⭐</Text>
+                                <Ionicons name="star" size={10} color="#FFFFFF" />
+                                <Text style={styles.featuredBadgeText}>Featured</Text>
                             </LinearGradient>
                         </View>
                     )}
 
-                    {/* Product Image */}
-                    <View style={[styles.imageContainer, { height: imageHeight, backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
-                        <Image source={typeof primaryImage === "string" ? { uri: primaryImage } : primaryImage} style={styles.image} resizeMode="cover" />
+                    {/* IMAGE */}
+                    <View style={[
+                        styles.imageContainer,
+                        { height: imageHeight, backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }
+                    ]}>
+                        <Image
+                            source={typeof primaryImage === "string" ? { uri: primaryImage } : primaryImage}
+                            style={styles.image}
+                            resizeMode="cover"
+                        />
                         <LinearGradient
-                            colors={['transparent', 'rgba(0,0,0,0.3)']}
+                            colors={['transparent', 'rgba(0,0,0,0.25)']}
                             style={styles.imageOverlay}
                         />
                     </View>
 
-                    {/* Content */}
-                    <View style={[styles.contentContainer, { padding: paddingSize }]}>
-                        {/* Product Name & Price */}
-                        <View style={styles.headerRow}>
-                            <View style={styles.nameContainer}>
-                                <Text style={[styles.productName, { fontSize: fontSize, color: colors.text }]} numberOfLines={1}>
-                                    {productName}
-                                </Text>
-                                {!compact && (
-                                    <Text style={[styles.slug, { color: colors.textSecondary }]}>{slug}</Text>
-                                )}
-                            </View>
+                    {/* CONTENT */}
+                    <View style={styles.contentContainer}>
+                        {/* 1. Product Name */}
+                        <Text
+                            style={[styles.productName, { fontSize: fontSize, color: colors.text }]}
+                            numberOfLines={1}
+                        >
+                            {productName}
+                        </Text>
+
+                        {/* 2. Price (₹) + Rating (4.5★) */}
+                        <View style={styles.priceRatingRow}>
                             <View style={styles.priceContainer}>
-                                {!compact && (
-                                    <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Price</Text>
-                                )}
-                                <Text style={[styles.price, { fontSize: compact ? 16 : 18 }]}>
-                                    {price}
-                                </Text>
+                                <Text style={styles.currency}>₹</Text>
+                                <Text style={styles.price}>{price}</Text>
+                            </View>
+
+                            <View style={[
+                                styles.ratingPill,
+                                { backgroundColor: isDark ? 'rgba(251,191,36,0.15)' : '#FEF9C3' }
+                            ]}>
+                                <Text style={styles.ratingValue}>{rating}</Text>
+                                <Ionicons name="star" size={12} color="#F59E0B" />
                             </View>
                         </View>
 
-                        {/* Rating */}
-                        <View style={styles.ratingContainer}>
-                            <View style={styles.starsContainer}>
-                                {renderStars()}
-                            </View>
-                            <Text style={[styles.ratingText, { fontSize: compact ? 12 : 13, color: colors.text }]}>
-                                {rating}
-                            </Text>
-                        </View>
-
-                        {/* Description - Hide in compact mode */}
-                        {!compact && description && (
-                            <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>
-                                {description}
-                            </Text>
-                        )}
-
-                        {/* Key Features - Show fewer in compact mode */}
-                        {keyFeature && keyFeature.length > 0 && (
-                            <View style={[styles.featuresContainer, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC' }, compact && styles.compactFeatures]}>
-                                {!compact && (
-                                    <Text style={[styles.featuresTitle, { color: colors.textSecondary }]}>Key Features</Text>
-                                )}
-                                <View style={styles.featuresGrid}>
-                                    {(compact ? keyFeature.slice(0, 2) : keyFeature.slice(0, 3)).map((feature) => (
-                                        <View key={feature.id} style={[styles.featureItem, { backgroundColor: colors.card }, compact && styles.compactFeatureItem]}>
-                                            <View style={[styles.featureIconContainer, { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#EEF2FF' }, compact && styles.compactIcon]}>
-                                                <Ionicons
-                                                    name={getFeatureIcon(feature.title)}
-                                                    size={compact ? 12 : 16}
-                                                    color="#eab308"
-                                                />
-                                            </View>
-                                            <View style={styles.featureTextContainer}>
-                                                {!compact && (
-                                                    <Text style={[styles.featureTitle, { color: colors.textSecondary }]} numberOfLines={1}>
-                                                        {feature.title}
-                                                    </Text>
-                                                )}
-                                                <Text style={[styles.featureValue, { fontSize: compact ? 9 : 10, color: colors.text }]} numberOfLines={1}>
-                                                    {feature.value}
-                                                </Text>
-                                            </View>
-                                        </View>
-                                    ))}
-                                </View>
-                            </View>
-                        )}
-
-                        {/* Action Buttons */}
+                        {/* 3. Buttons */}
                         <View style={styles.actionContainer}>
                             <TouchableOpacity
-                                style={[styles.detailsButton, { backgroundColor: isDark ? 'rgba(234,179,8,0.12)' : '#EEF2FF' }, compact && styles.compactButton]}
-                                activeOpacity={0.8}
+                                style={[
+                                    styles.detailsButton,
+                                    { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#FEF9C3' },
+                                    compact && styles.compactButton
+                                ]}
+                                activeOpacity={0.85}
                             >
-                                <Text style={[styles.detailsButtonText, { fontSize: compact ? 12 : 14 }]}>
+                                <Text style={[styles.detailsButtonText, { fontSize: compact ? 12 : 13 }]}>
                                     {compact ? 'View' : 'View Details'}
                                 </Text>
-                                <Ionicons name="arrow-forward" size={compact ? 14 : 18} color="#eab308" />
+                                <Ionicons name="arrow-forward" size={compact ? 13 : 15} color="#a16207" />
                             </TouchableOpacity>
 
                             <TouchableOpacity
-                                style={[styles.wishlistButton, { backgroundColor: isDark ? 'rgba(239,68,68,0.12)' : '#FEF2F2', borderColor: isDark ? 'rgba(239,68,68,0.25)' : '#FEE2E2' }, compact && styles.compactWishlist]}
-                                activeOpacity={0.8}
+                                style={[
+                                    styles.wishlistButton,
+                                    {
+                                        backgroundColor: isFavorite
+                                            ? '#FEE2E2'
+                                            : (isDark ? 'rgba(239,68,68,0.1)' : '#FFF1F2'),
+                                        borderColor: isFavorite ? '#FCA5A5' : (isDark ? 'rgba(239,68,68,0.2)' : '#FECDD3'),
+                                    },
+                                    compact && styles.compactWishlist
+                                ]}
+                                activeOpacity={0.85}
                                 onPress={handleWishlistToggle}
                             >
-                                <Ionicons name={isFavorite ? "heart" : "heart-outline"} size={compact ? 18 : 22} color="#EF4444" />
+                                <Ionicons
+                                    name={isFavorite ? "heart" : "heart-outline"}
+                                    size={compact ? 18 : 20}
+                                    color="#EF4444"
+                                />
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -297,291 +285,198 @@ const styles = StyleSheet.create({
     },
 
     touchable: {
-        borderRadius: 16,
+        borderRadius: 20,
     },
 
     card: {
         backgroundColor: '#FFFFFF',
-        borderRadius: 16,
+        borderRadius: 20,
         overflow: 'hidden',
-        shadowColor: '#000',
-        shadowOpacity: 0.08,
-        shadowRadius: 15,
-        shadowOffset: {
-            width: 0,
-            height: 8,
-        },
-        elevation: 6,
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.1,
+        shadowRadius: 18,
+        shadowOffset: { width: 0, height: 10 },
+        elevation: 8,
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.1)',
+        borderColor: '#EEF2FF',
     },
 
     featuredCard: {
         borderWidth: 2,
         borderColor: '#eab308',
-        shadowOpacity: 0.15,
-        shadowRadius: 20,
+        shadowColor: '#eab308',
+        shadowOpacity: 0.22,
+        shadowRadius: 22,
     },
 
+    /* Category badge */
     categoryBadge: {
         position: 'absolute',
-        top: 8,
-        left: 8,
+        top: 12,
+        left: 12,
         zIndex: 10,
+        flexDirection: 'row',
+        alignItems: 'center',
         paddingHorizontal: 10,
-        paddingVertical: 3,
-        borderRadius: 10,
+        paddingVertical: 5,
+        borderRadius: 20,
+        gap: 5,
         shadowColor: '#000',
-        shadowOpacity: 0.15,
+        shadowOpacity: 0.2,
         shadowRadius: 6,
-        shadowOffset: {
-            width: 0,
-            height: 2,
-        },
-        elevation: 3,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 4,
     },
-
+    categoryDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: '#FFFFFF',
+    },
     categoryText: {
         color: '#FFFFFF',
         fontSize: 9,
-        fontWeight: '700',
+        fontWeight: '800',
         textTransform: 'uppercase',
+        letterSpacing: 0.4,
+    },
+
+    /* Featured badge */
+    featuredBadge: {
+        position: 'absolute',
+        top: 12,
+        right: 12,
+        zIndex: 10,
+        borderRadius: 20,
+        overflow: 'hidden',
+        shadowColor: '#F59E0B',
+        shadowOpacity: 0.35,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 4,
+    },
+    featuredBadgeGradient: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 9,
+        paddingVertical: 5,
+    },
+    featuredBadgeText: {
+        color: '#FFFFFF',
+        fontSize: 9,
+        fontWeight: '800',
         letterSpacing: 0.3,
     },
 
-    featuredBadge: {
-        position: 'absolute',
-        top: 8,
-        right: 8,
-        zIndex: 10,
-        borderRadius: 10,
+    /* Image */
+    imageContainer: {
+        position: 'relative',
         overflow: 'hidden',
     },
-
-    featuredBadgeGradient: {
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-    },
-
-    featuredBadgeText: {
-        color: '#FFFFFF',
-        fontSize: 12,
-        fontWeight: '700',
-    },
-
-    imageContainer: {
-        backgroundColor: '#F8FAFC',
-        position: 'relative',
-    },
-
     image: {
         width: '100%',
         height: '100%',
     },
-
     imageOverlay: {
         position: 'absolute',
         bottom: 0,
         left: 0,
         right: 0,
-        height: '25%',
+        height: '35%',
     },
 
+    /* Content */
     contentContainer: {
         padding: 14,
     },
 
-    headerRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        marginBottom: 6,
-    },
-
-    nameContainer: {
-        flex: 1,
-        marginRight: 10,
-    },
-
+    /* 1. Name */
     productName: {
-        fontWeight: '700',
+        fontWeight: '800',
         color: '#1F2937',
         lineHeight: 20,
+        letterSpacing: -0.2,
+        marginBottom: 10,
     },
 
-    slug: {
-        fontSize: 10,
-        color: '#9CA3AF',
-        fontWeight: '500',
-        marginTop: 1,
+    /* 2. Price + Rating row */
+    priceRatingRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 14,
     },
-
     priceContainer: {
-        alignItems: 'flex-end',
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        gap: 2,
     },
-
-    priceLabel: {
-        fontSize: 9,
-        color: '#9CA3AF',
-        fontWeight: '500',
-    },
-
-    price: {
+    currency: {
+        fontSize: 15,
         fontWeight: '800',
         color: '#eab308',
     },
+    price: {
+        fontSize: 20,
+        fontWeight: '900',
+        color: '#eab308',
+        letterSpacing: -0.4,
+    },
 
-    ratingContainer: {
+    /* Simple 4.5★ rating pill */
+    ratingPill: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        marginBottom: 6,
+        paddingHorizontal: 9,
+        paddingVertical: 5,
+        borderRadius: 8,
+    },
+    ratingValue: {
+        fontSize: 13,
+        fontWeight: '800',
+        color: '#a16207',
     },
 
-    starsContainer: {
-        flexDirection: 'row',
-        gap: 1,
-    },
-
-    ratingText: {
-        fontWeight: '600',
-        color: '#1F2937',
-    },
-
-    description: {
-        fontSize: 12,
-        color: '#6B7280',
-        lineHeight: 16,
-        marginBottom: 10,
-    },
-
-    featuresContainer: {
-        marginBottom: 10,
-        backgroundColor: '#F8FAFC',
-        borderRadius: 10,
-        padding: 10,
-    },
-
-    compactFeatures: {
-        padding: 6,
-        marginBottom: 8,
-    },
-
-    featuresTitle: {
-        fontSize: 10,
-        fontWeight: '600',
-        color: '#6B7280',
-        textTransform: 'uppercase',
-        letterSpacing: 0.3,
-        marginBottom: 6,
-    },
-
-    featuresGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 6,
-    },
-
-    featureItem: {
-        flex: 1,
-        minWidth: '30%',
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        backgroundColor: '#FFFFFF',
-        borderRadius: 6,
-        paddingHorizontal: 6,
-        paddingVertical: 4,
-        shadowColor: '#000',
-        shadowOpacity: 0.02,
-        shadowRadius: 3,
-        shadowOffset: {
-            width: 0,
-            height: 1,
-        },
-        elevation: 1,
-    },
-
-    compactFeatureItem: {
-        paddingHorizontal: 4,
-        paddingVertical: 3,
-        minWidth: '45%',
-    },
-
-    featureIconContainer: {
-        width: 22,
-        height: 22,
-        borderRadius: 11,
-        backgroundColor: '#EEF2FF',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-
-    compactIcon: {
-        width: 18,
-        height: 18,
-        borderRadius: 9,
-    },
-
-    featureTextContainer: {
-        flex: 1,
-    },
-
-    featureTitle: {
-        fontSize: 8,
-        color: '#9CA3AF',
-        fontWeight: '500',
-    },
-
-    featureValue: {
-        fontWeight: '600',
-        color: '#1F2937',
-    },
-
+    /* 3. Buttons */
     actionContainer: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
         gap: 10,
     },
-
     detailsButton: {
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#EEF2FF',
-        paddingVertical: 8,
-        paddingHorizontal: 12,
-        borderRadius: 10,
-        gap: 4,
+        paddingVertical: 11,
+        paddingHorizontal: 14,
+        borderRadius: 12,
+        gap: 6,
     },
-
     compactButton: {
-        paddingVertical: 6,
+        paddingVertical: 8,
         paddingHorizontal: 10,
-        borderRadius: 8,
-    },
-
-    detailsButtonText: {
-        color: '#eab308',
-        fontWeight: '600',
-    },
-
-    wishlistButton: {
-        width: 38,
-        height: 38,
         borderRadius: 10,
-        backgroundColor: '#FEF2F2',
+    },
+    detailsButtonText: {
+        color: '#a16207',
+        fontWeight: '800',
+        letterSpacing: 0.1,
+    },
+    wishlistButton: {
+        width: 42,
+        height: 42,
+        borderRadius: 12,
         justifyContent: 'center',
         alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#FEE2E2',
+        borderWidth: 1.5,
     },
-
     compactWishlist: {
-        width: 32,
-        height: 32,
-        borderRadius: 8,
+        width: 34,
+        height: 34,
+        borderRadius: 10,
     },
 });

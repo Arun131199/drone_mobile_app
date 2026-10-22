@@ -62,10 +62,10 @@ import RpcSlotSelectionScreen from "./screens/RpcSlotSelectionScreen";
 
 const Stack = createNativeStackNavigator();
 
-// GoogleSingin.configure({
-//   webClientId:"",
-//   offlineAccess:false
-// })
+GoogleSingin.configure({
+  webClientId:"86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
+  offlineAccess:false
+})
 
 function AppContent() {
   const [appLockEnabled, setAppLockEnabled] = useState(false);
@@ -477,7 +477,7 @@ useEffect(() => {
         onDismiss={() => setOrderUpdateQueue((prev) => prev.slice(1))}
         onPress={() => {
           setOrderUpdateQueue((prev) => prev.slice(1));
-          // navigation.navigate("TrackOrders") — வேணும்னா add பண்ணலாம்
+          // navigation.navigate("TrackOrders")
         }}
       />
     </GestureHandlerRootView>

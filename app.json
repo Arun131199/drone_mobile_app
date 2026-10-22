@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "Vcom",
-    "slug": "vayuratha-ecom",
+    "name": "Vayuratha",
+    "slug": "vayuratha-mobile-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/logo.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -17,7 +17,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/logo.png",
         "backgroundColor": "#ffffff"
       },
       "package": "com.arun1311.vayurathaecom",
@@ -30,7 +30,7 @@
       ],
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyDvDJAEUMRTAsa95PNDa8baXYIBUHqf27E"
+          "apiKey": "AIzaSyDqSPnQj5aQY2_Belf1cHZisOLV8Ih3HAY"
         }
       }
     },
@@ -38,6 +38,12 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "react-native-maps",
+        {
+          "androidGoogleMapsApiKey": "AIzaSyDqSPnQj5aQY2_Belf1cHZisOLV8Ih3HAY"
+        }
+      ],
       "expo-font",
       "expo-localization",
       "@react-native-google-signin/google-signin",
@@ -57,7 +63,7 @@
           "speechRecognitionPermission": "Allow Vayuratha to use speech recognition for voice search."
         }
       ],
-            "expo-sharing",
+      "expo-sharing",
       [
         "expo-notifications",
         {
@@ -69,15 +75,18 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": false,
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
           }
         }
       ]
     ],
     "extra": {
       "eas": {
-        "projectId": "9c3dfa75-4c57-4838-89f9-1bd547fb331c"
+        "projectId": "109580cc-1e78-4eac-b919-2d3e8783fc4e"
       }
-    }
+    },
+    "owner": "vayurath"
   }
 }

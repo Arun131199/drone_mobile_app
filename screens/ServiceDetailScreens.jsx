@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, Dimensions } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
@@ -15,6 +15,7 @@ const { width } = Dimensions.get('window');
 export default function ServiceDetailScreens({ route }) {
     const { isDark, colors } = useTheme();
     const { service } = route.params;
+    const insets = useSafeAreaInsets();
     const navigation = useNavigation();
     const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
     const dispatch = useDispatch();
@@ -125,11 +126,21 @@ export default function ServiceDetailScreens({ route }) {
                 )}
 
                 {/* Bottom Spacer for Action Button */}
-                <View style={{ height: 80 }} />
+                <View style={{ height: 100 + insets.bottom }} />
             </ScrollView>
 
             {/* Bottom Action Bar */}
-            <View style={[styles.bottomBar, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+            <View
+                style={[
+                    styles.bottomBar,
+                    {
+                        backgroundColor: colors.card,
+                        borderTopColor: colors.border,
+                        bottom: 0,
+                        paddingBottom: Math.max(insets.bottom, 12),
+                    },
+                ]}
+            >
                 <TouchableOpacity
                     style={[styles.cartButton, { backgroundColor: colors.background, borderColor: colors.border }]}
                     onPress={handleAddToCart}
@@ -358,7 +369,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         paddingHorizontal: 20,
-        paddingVertical: 16,
+        paddingTop: 12,
         backgroundColor: "#fff",
         borderTopWidth: 1,
         borderTopColor: "#f0f0f5",

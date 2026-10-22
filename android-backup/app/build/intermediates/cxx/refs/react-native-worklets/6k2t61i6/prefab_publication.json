@@ -1,0 +1,27 @@
+{
+  "installationFolder": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native-worklets\\android\\build\\intermediates\\prefab_package\\debug\\prefab",
+  "gradlePath": ":react-native-worklets",
+  "packageInfo": {
+    "packageName": "react-native-worklets",
+    "packageVersion": "0.10.1",
+    "packageSchemaVersion": 2,
+    "packageDependencies": [],
+    "modules": [
+      {
+        "moduleName": "worklets",
+        "moduleHeaders": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native-worklets\\android\\build\\prefab-headers\\worklets",
+        "moduleExportLibraries": [],
+        "abis": [
+          {
+            "abiName": "x86",
+            "abiApi": 24,
+            "abiNdkMajor": 27,
+            "abiStl": "c++_shared",
+            "abiLibrary": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native-worklets\\android\\build\\intermediates\\cxx\\Debug\\1kr2r4u2\\obj\\x86\\libworklets.so",
+            "abiAndroidGradleBuildJsonFile": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native-worklets\\android\\.cxx\\Debug\\1kr2r4u2\\x86\\android_gradle_build.json"
+          }
+        ]
+      }
+    ]
+  }
+}

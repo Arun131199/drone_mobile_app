@@ -1,0 +1,42 @@
+CMake Warning in C:/Users/Arun/OneDrive/Desktop/vayuratha_mobile_app/vayuratha-ecom/node_modules/@react-native-google-signin/google-signin/android/build/generated/source/codegen/jni/CMakeLists.txt:
+  The object file directory
+
+    C:/Users/Arun/OneDrive/Desktop/vayuratha_mobile_app/vayuratha-ecom/android/app/.cxx/Debug/5w6x5w9j/x86_64/RNGoogleSignInCGen_autolinked_build/CMakeFiles/react_codegen_RNGoogleSignInCGen.dir/./
+
+  has 192 characters.  The maximum full path to an object file is 250
+  characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+    react/renderer/components/RNGoogleSignInCGen/ComponentDescriptors.cpp.o
+
+  cannot be safely placed under this directory.  The build may not work
+  correctly.
+
+
+CMake Warning in C:/Users/Arun/OneDrive/Desktop/vayuratha_mobile_app/vayuratha-ecom/node_modules/react-native-gesture-handler/android/build/generated/source/codegen/jni/CMakeLists.txt:
+  The object file directory
+
+    C:/Users/Arun/OneDrive/Desktop/vayuratha_mobile_app/vayuratha-ecom/android/app/.cxx/Debug/5w6x5w9j/x86_64/rngesturehandler_codegen_autolinked_build/CMakeFiles/react_codegen_rngesturehandler_codegen.dir/./
+
+  has 204 characters.  The maximum full path to an object file is 250
+  characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+    react/renderer/components/rngesturehandler_codegen/ComponentDescriptors.cpp.o
+
+  cannot be safely placed under this directory.  The build may not work
+  correctly.
+
+
+CMake Warning in C:/Users/Arun/OneDrive/Desktop/vayuratha_mobile_app/vayuratha-ecom/node_modules/react-native-razorpay/android/build/generated/source/codegen/jni/CMakeLists.txt:
+  The object file directory
+
+    C:/Users/Arun/OneDrive/Desktop/vayuratha_mobile_app/vayuratha-ecom/android/app/.cxx/Debug/5w6x5w9j/x86_64/RNRazorpayCheckoutSpec_autolinked_build/CMakeFiles/react_codegen_RNRazorpayCheckoutSpec.dir/./
+
+  has 200 characters.  The maximum full path to an object file is 250
+  characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+    react/renderer/components/RNRazorpayCheckoutSpec/EventEmitters.cpp.o
+
+  cannot be safely placed under this directory.  The build may not work
+  correctly.
+
+

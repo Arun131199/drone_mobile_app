@@ -104,6 +104,7 @@ const styles = StyleSheet.create({
     content: {
         flex: 1,
         flexDirection: "row",
+        minHeight: 0,
     },
     errorBanner: {
         backgroundColor: "#FEE2E2",

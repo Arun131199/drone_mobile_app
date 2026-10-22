@@ -78,7 +78,15 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
         }
     };
 
-    const goToBookings = () => navigation.navigate("MyBookings");
+    const goToMyCourses = () =>
+        navigation.navigate("MyCourses", {
+            rpcBooking: {
+                enrollmentId,
+                userInfo,
+                slot: selectedSlot,
+                status: "CONFIRMED",
+            },
+        });
 
     // Step 1: hold the seat.  Step 2: start the payment.
     const handleConfirm = async () => {
@@ -114,7 +122,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 Alert.alert(
                     "Booking Confirmed",
                     "Your RPC batch has been successfully selected.",
-                    [{ text: "OK", onPress: goToBookings }]
+                    [{ text: "OK", onPress: goToMyCourses }]
                 );
                 return;
             }
@@ -185,7 +193,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             Alert.alert(
                 "Booking Confirmed",
                 "Payment successful and your RPC batch is confirmed.",
-                [{ text: "OK", onPress: goToBookings }]
+                [{ text: "OK", onPress: goToMyCourses }]
             );
         } catch (err) {
             Alert.alert(

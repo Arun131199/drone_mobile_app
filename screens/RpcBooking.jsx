@@ -80,8 +80,6 @@ export default function RpcBooking({ navigation }) {
             }
 
             const file = result.assets[0];
-
-            // Optional 10 MB validation
             const maxSize = 10 * 1024 * 1024;
 
             if (file.size && file.size > maxSize) {
@@ -136,7 +134,6 @@ export default function RpcBooking({ navigation }) {
             setValue("mobile", "");
         }
     };
-
 
     const validateMobile = (value) => {
         const mobileRegex = /^[0-9]{10}$/;

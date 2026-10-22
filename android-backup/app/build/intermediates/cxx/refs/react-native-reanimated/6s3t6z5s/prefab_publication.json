@@ -1,0 +1,18 @@
+{
+  "installationFolder": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native-reanimated\\android\\build\\intermediates\\prefab_package\\debug\\prefab",
+  "gradlePath": ":react-native-reanimated",
+  "packageInfo": {
+    "packageName": "react-native-reanimated",
+    "packageVersion": "4.5.1",
+    "packageSchemaVersion": 2,
+    "packageDependencies": [],
+    "modules": [
+      {
+        "moduleName": "reanimated",
+        "moduleHeaders": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native-reanimated\\android\\build\\prefab-headers\\reanimated",
+        "moduleExportLibraries": [],
+        "abis": []
+      }
+    ]
+  }
+}

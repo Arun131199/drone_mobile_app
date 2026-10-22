@@ -1,0 +1,184 @@
+[
+  {
+    "level_": 0,
+    "message_": "Start JSON generation. Platform version: 24 min SDK version: x86",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "rebuilding JSON C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\android\\app\\.cxx\\Debug\\5w6x5w9j\\x86\\android_gradle_build.json due to:",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "- no fingerprint file, will remove stale configuration folder",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "@echo off\n\"C:\\\\Users\\\\Arun\\\\.gradle\\\\jdks\\\\eclipse_adoptium-17-amd64-windows.2\\\\bin\\\\java\" ^\n  --class-path ^\n  \"C:\\\\Users\\\\Arun\\\\.gradle\\\\caches\\\\modules-2\\\\files-2.1\\\\com.google.prefab\\\\cli\\\\2.1.0\\\\aa32fec809c44fa531f01dcfb739b5b3304d3050\\\\cli-2.1.0-all.jar\" ^\n  com.google.prefab.cli.AppKt ^\n  --build-system ^\n  cmake ^\n  --platform ^\n  android ^\n  --abi ^\n  x86 ^\n  --os-version ^\n  24 ^\n  --stl ^\n  c++_shared ^\n  --ndk-version ^\n  27 ^\n  --output ^\n  \"C:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Temp\\\\agp-prefab-staging9095278284091331471\\\\staged-cli-output\" ^\n  \"C:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\build\\\\intermediates\\\\cxx\\\\refs\\\\react-native-reanimated\\\\5e6a5p45\" ^\n  \"C:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\build\\\\intermediates\\\\cxx\\\\refs\\\\react-native-worklets\\\\6k2t61i6\" ^\n  \"C:\\\\Users\\\\Arun\\\\.gradle\\\\caches\\\\9.3.1\\\\transforms\\\\d73dbafd10dd0e47b6105d90090437d8\\\\workspace\\\\transformed\\\\react-android-0.86.3-debug\\\\prefab\" ^\n  \"C:\\\\Users\\\\Arun\\\\.gradle\\\\caches\\\\9.3.1\\\\transforms\\\\96a24aa8a0d3f24e4cea7ee6e4d426c0\\\\workspace\\\\transformed\\\\hermes-android-250829098.0.17-debug\\\\prefab\" ^\n  \"C:\\\\Users\\\\Arun\\\\.gradle\\\\caches\\\\9.3.1\\\\transforms\\\\067e6fc4b5d2e9be31768abf4b39ac64\\\\workspace\\\\transformed\\\\fbjni-0.7.0\\\\prefab\"\n",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "Received process result: 0",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "removing stale contents from \u0027C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\android\\app\\.cxx\\Debug\\5w6x5w9j\\x86\u0027",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "created folder \u0027C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\android\\app\\.cxx\\Debug\\5w6x5w9j\\x86\u0027",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "executing cmake @echo off\n\"C:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\cmake\\\\3.22.1\\\\bin\\\\cmake.exe\" ^\n  \"-HC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\node_modules\\\\react-native\\\\ReactAndroid\\\\cmake-utils\\\\default-app-setup\" ^\n  \"-DCMAKE_SYSTEM_NAME\u003dAndroid\" ^\n  \"-DCMAKE_EXPORT_COMPILE_COMMANDS\u003dON\" ^\n  \"-DCMAKE_SYSTEM_VERSION\u003d24\" ^\n  \"-DANDROID_PLATFORM\u003dandroid-24\" ^\n  \"-DANDROID_ABI\u003dx86\" ^\n  \"-DCMAKE_ANDROID_ARCH_ABI\u003dx86\" ^\n  \"-DANDROID_NDK\u003dC:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\ndk\\\\27.1.12297006\" ^\n  \"-DCMAKE_ANDROID_NDK\u003dC:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\ndk\\\\27.1.12297006\" ^\n  \"-DCMAKE_TOOLCHAIN_FILE\u003dC:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\ndk\\\\27.1.12297006\\\\build\\\\cmake\\\\android.toolchain.cmake\" ^\n  \"-DCMAKE_MAKE_PROGRAM\u003dC:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\cmake\\\\3.22.1\\\\bin\\\\ninja.exe\" ^\n  \"-DCMAKE_LIBRARY_OUTPUT_DIRECTORY\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\build\\\\intermediates\\\\cxx\\\\Debug\\\\5w6x5w9j\\\\obj\\\\x86\" ^\n  \"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\build\\\\intermediates\\\\cxx\\\\Debug\\\\5w6x5w9j\\\\obj\\\\x86\" ^\n  \"-DCMAKE_BUILD_TYPE\u003dDebug\" ^\n  \"-DCMAKE_FIND_ROOT_PATH\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\.cxx\\\\Debug\\\\5w6x5w9j\\\\prefab\\\\x86\\\\prefab\" ^\n  \"-BC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\.cxx\\\\Debug\\\\5w6x5w9j\\\\x86\" ^\n  -GNinja ^\n  \"-DPROJECT_BUILD_DIR\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\build\" ^\n  \"-DPROJECT_ROOT_DIR\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\" ^\n  \"-DREACT_ANDROID_DIR\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\node_modules\\\\react-native\\\\ReactAndroid\" ^\n  \"-DANDROID_STL\u003dc++_shared\" ^\n  \"-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES\u003dON\"\n",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "@echo off\n\"C:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\cmake\\\\3.22.1\\\\bin\\\\cmake.exe\" ^\n  \"-HC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\node_modules\\\\react-native\\\\ReactAndroid\\\\cmake-utils\\\\default-app-setup\" ^\n  \"-DCMAKE_SYSTEM_NAME\u003dAndroid\" ^\n  \"-DCMAKE_EXPORT_COMPILE_COMMANDS\u003dON\" ^\n  \"-DCMAKE_SYSTEM_VERSION\u003d24\" ^\n  \"-DANDROID_PLATFORM\u003dandroid-24\" ^\n  \"-DANDROID_ABI\u003dx86\" ^\n  \"-DCMAKE_ANDROID_ARCH_ABI\u003dx86\" ^\n  \"-DANDROID_NDK\u003dC:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\ndk\\\\27.1.12297006\" ^\n  \"-DCMAKE_ANDROID_NDK\u003dC:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\ndk\\\\27.1.12297006\" ^\n  \"-DCMAKE_TOOLCHAIN_FILE\u003dC:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\ndk\\\\27.1.12297006\\\\build\\\\cmake\\\\android.toolchain.cmake\" ^\n  \"-DCMAKE_MAKE_PROGRAM\u003dC:\\\\Users\\\\Arun\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\cmake\\\\3.22.1\\\\bin\\\\ninja.exe\" ^\n  \"-DCMAKE_LIBRARY_OUTPUT_DIRECTORY\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\build\\\\intermediates\\\\cxx\\\\Debug\\\\5w6x5w9j\\\\obj\\\\x86\" ^\n  \"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\build\\\\intermediates\\\\cxx\\\\Debug\\\\5w6x5w9j\\\\obj\\\\x86\" ^\n  \"-DCMAKE_BUILD_TYPE\u003dDebug\" ^\n  \"-DCMAKE_FIND_ROOT_PATH\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\.cxx\\\\Debug\\\\5w6x5w9j\\\\prefab\\\\x86\\\\prefab\" ^\n  \"-BC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\.cxx\\\\Debug\\\\5w6x5w9j\\\\x86\" ^\n  -GNinja ^\n  \"-DPROJECT_BUILD_DIR\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\\\\app\\\\build\" ^\n  \"-DPROJECT_ROOT_DIR\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\android\" ^\n  \"-DREACT_ANDROID_DIR\u003dC:\\\\Users\\\\Arun\\\\OneDrive\\\\Desktop\\\\vayuratha_mobile_app\\\\vayuratha-ecom\\\\node_modules\\\\react-native\\\\ReactAndroid\" ^\n  \"-DANDROID_STL\u003dc++_shared\" ^\n  \"-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES\u003dON\"\n",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "Received process result: 0",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "Exiting generation of C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\android\\app\\.cxx\\Debug\\5w6x5w9j\\x86\\compile_commands.json.bin normally",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "done executing cmake",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "hard linked C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\android\\app\\.cxx\\Debug\\5w6x5w9j\\x86\\compile_commands.json to C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\android\\app\\.cxx\\tools\\debug\\x86\\compile_commands.json",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  },
+  {
+    "level_": 0,
+    "message_": "JSON generation completed without problems",
+    "file_": "C:\\Users\\Arun\\OneDrive\\Desktop\\vayuratha_mobile_app\\vayuratha-ecom\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt",
+    "tag_": "debug|x86",
+    "diagnosticCode_": 0,
+    "memoizedIsInitialized": 1,
+    "unknownFields": {
+      "fields": {}
+    },
+    "memoizedSize": -1,
+    "memoizedHashCode": 0
+  }
+]

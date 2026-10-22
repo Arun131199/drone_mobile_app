@@ -1,22 +1,59 @@
-import axios from "axios";
+import api from "./api";
 
-const PAYMENT_BASE_URL = "https://payment.vayuratha.com/";
+export const createRazorpayOrder = async (
+  amount,
+  customerInfo = {},
+  paymentType = "PRODUCT",
+  referenceId = null
+) => {
+  try {
+  
 
-export const createRazorpayOrder = async (amount, customerInfo) => {
-  const res = await axios.post(`${PAYMENT_BASE_URL}/create-order`, {
-    amount,
-    name: customerInfo?.name || "Customer",
-    email: customerInfo?.email || "customer@example.com",
-    phone: customerInfo?.phone,
-    course_name: "Product Order",
-    education: "N/A",
-    address: customerInfo?.address || "N/A",
-    testMode: "Online",
-    bookingType: "product_order",
-  });
-  return res.data;
+    const response = await api.post("/v1/payment/create-order", {
+      amount: Number(amount),
+      paymentType,
+      referenceId,
+    });
+    const body = response.data;
+
+    if (!body?.success) {
+      throw new Error(body?.message || "Payment order creation failed");
+    }
+
+    return {
+      ...body,
+      ...(body.data || {}),
+    };
+  } catch (error) {
+    throw error;
+  }
 };
-export const verifyRazorpayPayment = async (paymentData) => {
-  const res = await axios.post(`${PAYMENT_BASE_URL}/verify`, paymentData);
-  return res.data;
+
+export const verifyRazorpayPayment = async (
+  paymentData,
+  paymentType = "PRODUCT",
+  referenceId = null
+) => {
+  try {
+    const response = await api.post("/v1/payment/verify", {
+      razorpayOrderId: paymentData?.razorpay_order_id,
+      razorpayPaymentId: paymentData?.razorpay_payment_id,
+      razorpaySignature: paymentData?.razorpay_signature,
+      paymentType,
+      referenceId,
+    });
+
+    const body = response.data;
+
+    if (!body?.success) {
+      throw new Error(body?.message || "Payment verification failed");
+    }
+
+    return {
+      ...body,
+      ...(body.data || {}),
+    };
+  } catch (error) {
+    throw error;
+  }
 };

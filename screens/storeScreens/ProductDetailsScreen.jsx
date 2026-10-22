@@ -1,5 +1,5 @@
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, FlatList, Dimensions, StatusBar, Animated, TextInput, ActivityIndicator, Alert } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets, } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef, useEffect } from "react";
@@ -14,6 +14,7 @@ const { width, height } = Dimensions.get("window");
 export default function ProductDetailsScreen({ route }) {
     const { product } = route.params;
     const { isDark, colors } = useTheme();
+    const insets = useSafeAreaInsets();
     const [activeImage, setActiveImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
     const [isFavorite, setIsFavorite] = useState(false);
@@ -506,7 +507,17 @@ export default function ProductDetailsScreen({ route }) {
                 </Animated.View>
             </ScrollView>
 
-            <View style={[styles.bottomContainer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+            <View
+                style={[
+                    styles.bottomContainer,
+                    {
+                        backgroundColor: colors.card,
+                        borderTopColor: colors.border,
+                        bottom: 0,
+                        paddingBottom: Math.max(insets.bottom, 12),
+                    },
+                ]}
+            >
                 <View style={styles.bottomPrice}>
                     <Text style={[styles.bottomPriceText, { color: colors.text }]}>{formatPrice(product.price)}</Text>
                     {product.originalPrice && product.originalPrice > product.price && (
@@ -902,15 +913,17 @@ const styles = StyleSheet.create({
         color: '#9CA3AF',
     },
     bottomContainer: {
-        position: 'absolute',
+        position: "absolute",
         bottom: 0,
         left: 0,
         right: 0,
-        backgroundColor: '#FFFFFF',
-        padding: 16,
+        backgroundColor: "#FFFFFF",
+        paddingHorizontal: 16,
+        paddingTop: 16,
+        paddingBottom: 12,
         borderTopWidth: 1,
-        borderTopColor: '#F0F0F5',
-        shadowColor: '#000',
+        borderTopColor: "#F0F0F5",
+        shadowColor: "#000",
         shadowOffset: { width: 0, height: -4 },
         shadowOpacity: 0.05,
         shadowRadius: 8,

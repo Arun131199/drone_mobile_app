@@ -31,7 +31,7 @@ import { getServiceById } from "../service/serviceApi";
 import { getAllServices } from "../service/serviceApi";
 import { mapServiceToUI } from "../utils/serviceMapper";
 import { getAllProducts, getNewArrivals } from "../service/productApi";
-// import { useSpeechRecognitionEvent } from "expo-speech-recognition";
+import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { requestSpeechPermissions, startListening, stopListening } from "../utils/voiceSearch";
 import NotificationModal from "../components/NotificationModal";
 import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../service/notificationCenter";
@@ -60,7 +60,7 @@ const mapProduct = (p) => {
 
 export default function HomeScreen() {
     const [search, setSearch] = useState("");
-    const [_showCategories, setShowCategories] = useState(false);
+    const [_showCategories, _setShowCategories] = useState(false);
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(30)).current;
     const [getServiceData, setServiceData] = useState([])
@@ -86,25 +86,25 @@ export default function HomeScreen() {
         state => state.auth.user
     )
     const wishlistItems = useSelector((state) => state.wishlist.items || []);
-    // useSpeechRecognitionEvent("start", () => {
-    //     setIsListening(true);
-    //     setTimeout(() => {
-    //         stopListening();
-    //     }, 12000);
-    // });
+    useSpeechRecognitionEvent("start", () => {
+        setIsListening(true);
+        setTimeout(() => {
+            stopListening();
+        }, 12000);
+    });
 
-    // useSpeechRecognitionEvent("end", () => setIsListening(false));
+    useSpeechRecognitionEvent("end", () => setIsListening(false));
 
-    // useSpeechRecognitionEvent("result", (event) => {
-    //     const transcript = event.results?.[0]?.transcript;
-    //     if (transcript && event.isFinal) {
-    //         setSearch(transcript);
-    //     }
-    // });
+    useSpeechRecognitionEvent("result", (event) => {
+        const transcript = event.results?.[0]?.transcript;
+        if (transcript && event.isFinal) {
+            setSearch(transcript);
+        }
+    });
 
-    // useSpeechRecognitionEvent("error", (event) => {
-    //     setIsListening(false);
-    // });
+    useSpeechRecognitionEvent("error", (event) => {
+        setIsListening(false);
+    });
 
     const dispatch = useDispatch()
 
@@ -286,7 +286,10 @@ export default function HomeScreen() {
 
 
     return (
-        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <SafeAreaView
+            edges={["top", "left", "right"]}
+            style={[styles.container, { backgroundColor: colors.background }]}
+        >
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}

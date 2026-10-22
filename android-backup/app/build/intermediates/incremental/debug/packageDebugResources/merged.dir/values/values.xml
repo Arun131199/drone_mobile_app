@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#023c69</color>
+    <color name="iconBackground">#ffffff</color>
+    <color name="notification_icon_color">#eab308</color>
+    <color name="splashscreen_background">#ffffff</color>
+    <integer name="react_native_dev_server_port">8081</integer>
+    <string name="app_name">Vayuratha</string>
+    <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
+    <string name="gcm_defaultSenderId" translatable="false">917171195138</string>
+    <string name="google_api_key" translatable="false">AIzaSyAmgyXt_zaUXJ0WzDoJrC-ZEE8geSEDXi8</string>
+    <string name="google_app_id" translatable="false">1:917171195138:android:f54416ba8ab39adf80461b</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyAmgyXt_zaUXJ0WzDoJrC-ZEE8geSEDXi8</string>
+    <string name="google_storage_bucket" translatable="false">vayu-mobile-app.firebasestorage.app</string>
+    <string name="project_id" translatable="false">vayu-mobile-app</string>
+    <string name="react_native_dev_server_ip" translatable="false">172.24.128.1</string>
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+    <item name="colorPrimary">@color/colorPrimary</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
+    <style name="Theme.App.SplashScreen" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">@color/splashscreen_background</item>
+    <item name="windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item>
+    <item name="postSplashScreenTheme">@style/AppTheme</item>
+    <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+  </style>
+</resources>

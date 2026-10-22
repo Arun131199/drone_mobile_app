@@ -250,9 +250,7 @@ export default function SplashScreen({ onFinish, ready = true }) {
                             VAYURATHA
                         </Text>
 
-                        <Text style={styles.tagline}>
-                            DRONE TRAINING & CERTIFICATION
-                        </Text>
+                       
                     </Animated.View>
                 </View>
 

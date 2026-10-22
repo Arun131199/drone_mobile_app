@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import { requestLocationPermission, getCurrentLocation, reverseGeocode } from "../utils/reverseGeocode";
@@ -70,6 +70,7 @@ export default function MapPickerModal({ visible, onClose, onConfirm }) {
                 <MapView
                     ref={mapRef}
                     style={{ flex: 1 }}
+                    provider={PROVIDER_GOOGLE}
                     initialRegion={{
                         ...marker,
                         latitudeDelta: 0.05,

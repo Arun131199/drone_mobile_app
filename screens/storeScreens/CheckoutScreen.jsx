@@ -79,16 +79,21 @@ export default function CheckoutScreen() {
         }
         setProcessing(true);
         try {
-            const res = await createRazorpayOrder(totalPrice, {
-                name: selectedAddress?.fullName,
-                email: currentUser?.email,
-                phone: selectedAddress?.mobile,
-                address: `${selectedAddress?.address}, ${selectedAddress?.city}`,
-            });
+            const res = await createRazorpayOrder(
+                totalPrice,
+                {
+                    name: selectedAddress?.fullName,
+                    email: currentUser?.email,
+                    phone: selectedAddress?.mobile,
+                    address: `${selectedAddress?.address}, ${selectedAddress?.city}`,
+                },
+                "PRODUCT",
+                `PRODUCT_${currentUser?.id}`
+            );
             if (res?.success) {
                 const paymentOrder = {
-                    keyId: res.key_id,
-                    orderId: res.order_id,
+                    keyId: res.keyId,
+                    orderId: res.razorpayOrderId,
                     amount: res.amount,
                     currency: res.currency || "INR",
                 };
@@ -110,11 +115,15 @@ export default function CheckoutScreen() {
         setRazorpayVisible(false);
         setProcessing(true);
         try {
-            const verifyRes = await verifyRazorpayPayment({
-                razorpay_order_id: data.razorpay_order_id,
-                razorpay_payment_id: data.razorpay_payment_id,
-                razorpay_signature: data.razorpay_signature,
-            });
+            const verifyRes = await verifyRazorpayPayment(
+                {
+                    razorpay_order_id: data.razorpay_order_id,
+                    razorpay_payment_id: data.razorpay_payment_id,
+                    razorpay_signature: data.razorpay_signature,
+                },
+                "PRODUCT",
+                `PRODUCT_${currentUser?.id}`
+            );
 
             if (verifyRes?.success) {
                 await finalizeOrder({
@@ -206,7 +215,7 @@ export default function CheckoutScreen() {
                         />
                     </TouchableOpacity>
 
-                  
+
                 </View>
             </ScrollView>
 

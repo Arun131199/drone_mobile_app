@@ -21,7 +21,7 @@ import { Controller, useForm } from "react-hook-form";
 import { logout, updateProfile } from "../redux/authSlice";
 import * as ImagePicker from "expo-image-picker";
 import { getUserCourseSummary } from "../service/courseApi";
-
+import Constants from "expo-constants";
 import { useTheme } from "../contexts/ThemeContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { registerForPushNotificationsAsync } from "../utils/registerForPushNotifications";
@@ -337,7 +337,10 @@ export default function ProfileScreen() {
     };
 
     return (
-        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <SafeAreaView
+            edges={["top", "left", "right"]}
+            style={[styles.container, { backgroundColor: colors.background }]}
+        >
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
@@ -599,7 +602,9 @@ export default function ProfileScreen() {
                         )
                     }
 
-                    <Text style={styles.versionText}>Version 2.0.1</Text>
+                    <Text style={styles.versionText}>
+                        Version {Constants.expoConfig?.version ?? "1.0.0"}
+                    </Text>
                 </Animated.View>
             </ScrollView>
             <Modal
@@ -799,7 +804,7 @@ const styles = StyleSheet.create({
     },
 
     scrollContent: {
-        paddingBottom: 30,
+        paddingBottom: 10,
     },
 
     header: {

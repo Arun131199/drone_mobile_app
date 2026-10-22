@@ -1,0 +1,14 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : [],
+		"files" : [],
+		"nodes" : []
+	},
+	"installers" : [],
+	"paths" : 
+	{
+		"build" : "RNCWebViewSpec_autolinked_build",
+		"source" : "C:/Users/Arun/OneDrive/Desktop/vayuratha_mobile_app/vayuratha-ecom/node_modules/react-native-webview/android/build/generated/source/codegen/jni"
+	}
+}

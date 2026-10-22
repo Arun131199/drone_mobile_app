@@ -1,0 +1,1355 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.arun1311.vayurathaecom"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="24"
+9        android:targetSdkVersion="36" />
+10
+11    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+11-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:8:3-75
+11-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:8:20-73
+12    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+12-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:2:3-78
+12-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:2:20-76
+13    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+13-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:3:3-76
+13-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:3:20-74
+14    <uses-permission android:name="android.permission.INTERNET" />
+14-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:4:3-64
+14-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:4:20-62
+15    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+15-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:5:3-74
+15-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:5:20-72
+16    <uses-permission
+16-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:6:3-142
+17        android:name="android.permission.READ_EXTERNAL_STORAGE"
+17-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:6:20-75
+18        android:maxSdkVersion="32" />
+18-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:6:76-102
+19    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+19-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:7:3-68
+19-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:7:20-66
+20    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+20-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:9:3-69
+20-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:9:20-67
+21    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+21-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:10:3-71
+21-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:10:20-69
+22    <uses-permission android:name="android.permission.VIBRATE" />
+22-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:11:3-63
+22-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:11:20-61
+23    <uses-permission
+23-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:12:3-143
+24        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+24-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:12:20-76
+25        android:maxSdkVersion="32" />
+25-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:12:77-103
+26
+27    <queries>
+27-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:13:3-19:13
+28        <intent>
+28-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:14:5-18:14
+29            <action android:name="android.intent.action.VIEW" />
+29-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:7-58
+29-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:15-56
+30
+31            <category android:name="android.intent.category.BROWSABLE" />
+31-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:7-67
+31-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:17-65
+32
+33            <data android:scheme="https" />
+33-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+33-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:13-35
+34        </intent>
+35        <intent>
+35-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:8:9-10:18
+36            <action android:name="org.chromium.intent.action.PAY" />
+36-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:9:13-69
+36-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:9:21-66
+37        </intent>
+38        <intent>
+38-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:11:9-13:18
+39            <action android:name="org.chromium.intent.action.IS_READY_TO_PAY" />
+39-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:12:13-81
+39-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:12:21-78
+40        </intent>
+41        <intent>
+41-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:14:9-16:18
+42            <action android:name="org.chromium.intent.action.UPDATE_PAYMENT_DETAILS" />
+42-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:15:13-88
+42-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:15:21-85
+43        </intent>
+44
+45        <package android:name="host.exp.exponent" /> <!-- Query open documents -->
+45-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:10:9-53
+45-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:10:18-50
+46        <intent>
+46-->[host.exp.exponent:expo.modules.filesystem:57.0.7] C:\Users\Arun\.gradle\caches\9.3.1\transforms\32e13e36a79449e61486b7db7e1f32f7\workspace\transformed\expo.modules.filesystem-57.0.7\AndroidManifest.xml:19:9-21:18
+47            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
+47-->[host.exp.exponent:expo.modules.filesystem:57.0.7] C:\Users\Arun\.gradle\caches\9.3.1\transforms\32e13e36a79449e61486b7db7e1f32f7\workspace\transformed\expo.modules.filesystem-57.0.7\AndroidManifest.xml:20:13-79
+47-->[host.exp.exponent:expo.modules.filesystem:57.0.7] C:\Users\Arun\.gradle\caches\9.3.1\transforms\32e13e36a79449e61486b7db7e1f32f7\workspace\transformed\expo.modules.filesystem-57.0.7\AndroidManifest.xml:20:21-76
+48        </intent>
+49        <intent>
+49-->[host.exp.exponent:expo.modules.sharing:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e7cffc5e2d5af072c49b2954831b227c\workspace\transformed\expo.modules.sharing-57.0.23\AndroidManifest.xml:8:9-14:18
+50
+51            <!-- Required for file sharing if targeting API 30 -->
+52            <action android:name="android.intent.action.SEND" />
+52-->[host.exp.exponent:expo.modules.sharing:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e7cffc5e2d5af072c49b2954831b227c\workspace\transformed\expo.modules.sharing-57.0.23\AndroidManifest.xml:11:13-65
+52-->[host.exp.exponent:expo.modules.sharing:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e7cffc5e2d5af072c49b2954831b227c\workspace\transformed\expo.modules.sharing-57.0.23\AndroidManifest.xml:11:21-62
+53
+54            <data android:mimeType="*/*" />
+54-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+55        </intent> <!-- Query open documents -->
+56        <intent>
+56-->[host.exp.exponent:expo.modules.documentpicker:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\7fcc3387796a916e46cae6e2454f11e9\workspace\transformed\expo.modules.documentpicker-57.0.3\AndroidManifest.xml:10:9-17:18
+57            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+57-->[host.exp.exponent:expo.modules.documentpicker:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\7fcc3387796a916e46cae6e2454f11e9\workspace\transformed\expo.modules.documentpicker-57.0.3\AndroidManifest.xml:11:13-74
+57-->[host.exp.exponent:expo.modules.documentpicker:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\7fcc3387796a916e46cae6e2454f11e9\workspace\transformed\expo.modules.documentpicker-57.0.3\AndroidManifest.xml:11:21-71
+58
+59            <category android:name="android.intent.category.DEFAULT" />
+59-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:42:9-67
+59-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:42:19-65
+60            <category android:name="android.intent.category.OPENABLE" />
+60-->[host.exp.exponent:expo.modules.documentpicker:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\7fcc3387796a916e46cae6e2454f11e9\workspace\transformed\expo.modules.documentpicker-57.0.3\AndroidManifest.xml:14:13-73
+60-->[host.exp.exponent:expo.modules.documentpicker:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\7fcc3387796a916e46cae6e2454f11e9\workspace\transformed\expo.modules.documentpicker-57.0.3\AndroidManifest.xml:14:23-70
+61
+62            <data android:mimeType="*/*" />
+62-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+63        </intent>
+64        <intent>
+64-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:19:9-23:18
+65
+66            <!-- Required for picking images from the camera roll if targeting API 30 -->
+67            <action android:name="android.media.action.IMAGE_CAPTURE" />
+67-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:22:13-73
+67-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:22:21-70
+68        </intent>
+69        <intent>
+69-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:24:9-28:18
+70
+71            <!-- Required for picking images from the camera if targeting API 30 -->
+72            <action android:name="android.media.action.ACTION_VIDEO_CAPTURE" />
+72-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:27:13-80
+72-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:27:21-77
+73        </intent>
+74        <intent>
+74-->[host.exp.exponent:expo.modules.webbrowser:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27ba4c50f6aeb796cbb76b536c12fcd\workspace\transformed\expo.modules.webbrowser-57.0.3\AndroidManifest.xml:8:9-12:18
+75
+76            <!-- Required for opening tabs if targeting API 30 -->
+77            <action android:name="android.support.customtabs.action.CustomTabsService" />
+77-->[host.exp.exponent:expo.modules.webbrowser:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27ba4c50f6aeb796cbb76b536c12fcd\workspace\transformed\expo.modules.webbrowser-57.0.3\AndroidManifest.xml:11:13-90
+77-->[host.exp.exponent:expo.modules.webbrowser:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27ba4c50f6aeb796cbb76b536c12fcd\workspace\transformed\expo.modules.webbrowser-57.0.3\AndroidManifest.xml:11:21-87
+78        </intent>
+79        <intent>
+79-->[com.vanniktech:android-image-cropper:4.7.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d6ad6fe11c0088b9c1ac9b9745204a12\workspace\transformed\android-image-cropper-4.7.0\AndroidManifest.xml:8:9-14:18
+80            <action android:name="android.intent.action.GET_CONTENT" />
+80-->[com.vanniktech:android-image-cropper:4.7.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d6ad6fe11c0088b9c1ac9b9745204a12\workspace\transformed\android-image-cropper-4.7.0\AndroidManifest.xml:9:13-72
+80-->[com.vanniktech:android-image-cropper:4.7.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d6ad6fe11c0088b9c1ac9b9745204a12\workspace\transformed\android-image-cropper-4.7.0\AndroidManifest.xml:9:21-69
+81
+82            <category android:name="android.intent.category.OPENABLE" />
+82-->[host.exp.exponent:expo.modules.documentpicker:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\7fcc3387796a916e46cae6e2454f11e9\workspace\transformed\expo.modules.documentpicker-57.0.3\AndroidManifest.xml:14:13-73
+82-->[host.exp.exponent:expo.modules.documentpicker:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\7fcc3387796a916e46cae6e2454f11e9\workspace\transformed\expo.modules.documentpicker-57.0.3\AndroidManifest.xml:14:23-70
+83
+84            <data android:mimeType="*/*" />
+84-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+85        </intent>
+86        <intent>
+86-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:16:9-22:18
+87            <action android:name="android.intent.action.VIEW" />
+87-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:7-58
+87-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:15-56
+88
+89            <data
+89-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+90                android:mimeType="*/*"
+91                android:scheme="*" />
+91-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:13-35
+92        </intent>
+93        <intent>
+93-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:23:9-32:18
+94            <action android:name="android.intent.action.VIEW" />
+94-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:7-58
+94-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:15-56
+95
+96            <category android:name="android.intent.category.BROWSABLE" />
+96-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:7-67
+96-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:17-65
+97
+98            <data
+98-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+99                android:host="pay"
+100                android:mimeType="*/*"
+101                android:scheme="upi" />
+101-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:13-35
+102        </intent>
+103        <intent>
+103-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:33:9-35:18
+104            <action android:name="android.intent.action.MAIN" />
+104-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:37:9-60
+104-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:37:17-58
+105        </intent>
+106        <intent>
+106-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:41:9-43:18
+107            <action android:name="rzp.device_token.share" />
+107-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:42:13-61
+107-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:42:21-58
+108        </intent> <!-- Needs to be explicitly declared on Android R+ -->
+109        <package android:name="com.google.android.apps.maps" />
+109-->[com.google.android.gms:play-services-maps:19.1.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\97687d95ace5d020df2691169211c0aa\workspace\transformed\play-services-maps-19.1.0\AndroidManifest.xml:29:7-61
+109-->[com.google.android.gms:play-services-maps:19.1.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\97687d95ace5d020df2691169211c0aa\workspace\transformed\play-services-maps-19.1.0\AndroidManifest.xml:29:16-59
+110
+111        <intent>
+111-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:17:9-21:18
+112            <action android:name="android.intent.action.VIEW" />
+112-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:7-58
+112-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:15-56
+113
+114            <data android:scheme="upi" />
+114-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+114-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:13-35
+115        </intent>
+116        <!--
+117             Package visibility (API 30+) for CRED discovery: BaseUtils queries
+118             credpay:// handlers (e.g. credpay://bio_auth/check for CRED biometric
+119             capability, credpay://checkout for CRED app detection)
+120        -->
+121        <intent>
+121-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:27:9-31:18
+122            <action android:name="android.intent.action.VIEW" />
+122-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:7-58
+122-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:15-56
+123
+124            <data android:scheme="credpay" />
+124-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+124-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:13-35
+125        </intent>
+126    </queries>
+127    <queries>
+127-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:13:3-19:13
+128        <package android:name="com.google.android.googlequicksearchbox" />
+129
+130        <intent>
+131            <action android:name="android.speech.RecognitionService" />
+132        </intent>
+133    </queries>
+134
+135    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+135-->[:react-native-community_netinfo] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\@react-native-community\netinfo\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:7:5-79
+135-->[:react-native-community_netinfo] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\@react-native-community\netinfo\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:7:22-76
+136    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+136-->[:react-native-community_netinfo] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\@react-native-community\netinfo\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:8:5-76
+136-->[:react-native-community_netinfo] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\@react-native-community\netinfo\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:8:22-73
+137    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" /> <!-- Required for picking images from camera directly -->
+137-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:7:5-86
+137-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:7:22-83
+138    <uses-permission android:name="android.permission.CAMERA" />
+138-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:8:5-65
+138-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:8:22-62
+139    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+139-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:7:5-81
+139-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:7:22-78
+140    <uses-permission android:name="android.permission.WAKE_LOCK" />
+140-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:23:5-68
+140-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:23:22-65
+141    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+141-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:26:5-77
+141-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:26:22-74
+142    <uses-permission android:name="android.permission.NFC" />
+142-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:9:5-62
+142-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:9:22-59
+143
+144    <uses-feature
+144-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:11:5-13:36
+145        android:name="android.hardware.nfc"
+145-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:12:9-44
+146        android:required="false" />
+146-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:13:9-33
+147    <uses-feature
+147-->[com.google.android.gms:play-services-maps:19.1.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\97687d95ace5d020df2691169211c0aa\workspace\transformed\play-services-maps-19.1.0\AndroidManifest.xml:22:5-24:33
+148        android:glEsVersion="0x00020000"
+148-->[com.google.android.gms:play-services-maps:19.1.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\97687d95ace5d020df2691169211c0aa\workspace\transformed\play-services-maps-19.1.0\AndroidManifest.xml:23:8-40
+149        android:required="true" /> <!-- Required by older versions of Google Play services to create IID tokens -->
+149-->[com.google.android.gms:play-services-maps:19.1.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\97687d95ace5d020df2691169211c0aa\workspace\transformed\play-services-maps-19.1.0\AndroidManifest.xml:24:8-31
+150    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
+150-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:26:5-82
+150-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:26:22-79
+151
+152    <permission
+152-->[androidx.core:core:1.18.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\fe57996b2f0c187c6bdb882a4d2f5b00\workspace\transformed\core-1.18.0\AndroidManifest.xml:22:5-24:47
+153        android:name="com.arun1311.vayurathaecom.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+153-->[androidx.core:core:1.18.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\fe57996b2f0c187c6bdb882a4d2f5b00\workspace\transformed\core-1.18.0\AndroidManifest.xml:23:9-81
+154        android:protectionLevel="signature" />
+154-->[androidx.core:core:1.18.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\fe57996b2f0c187c6bdb882a4d2f5b00\workspace\transformed\core-1.18.0\AndroidManifest.xml:24:9-44
+155
+156    <uses-permission android:name="com.arun1311.vayurathaecom.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+156-->[androidx.core:core:1.18.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\fe57996b2f0c187c6bdb882a4d2f5b00\workspace\transformed\core-1.18.0\AndroidManifest.xml:26:5-97
+156-->[androidx.core:core:1.18.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\fe57996b2f0c187c6bdb882a4d2f5b00\workspace\transformed\core-1.18.0\AndroidManifest.xml:26:22-94
+157    <uses-permission android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE" /> <!-- for android -->
+157-->[com.android.installreferrer:installreferrer:2.2] C:\Users\Arun\.gradle\caches\9.3.1\transforms\c5402532236af96e20c213b99fb73883\workspace\transformed\installreferrer-2.2\AndroidManifest.xml:9:5-110
+157-->[com.android.installreferrer:installreferrer:2.2] C:\Users\Arun\.gradle\caches\9.3.1\transforms\c5402532236af96e20c213b99fb73883\workspace\transformed\installreferrer-2.2\AndroidManifest.xml:9:22-107
+158    <!-- <uses-permission android:name="com.android.launcher.permission.READ_SETTINGS"/> -->
+159    <!-- <uses-permission android:name="com.android.launcher.permission.WRITE_SETTINGS"/> -->
+160    <!-- <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" /> -->
+161    <!-- <uses-permission android:name="com.android.launcher.permission.UNINSTALL_SHORTCUT" /> -->
+162    <!-- for Samsung -->
+163    <uses-permission android:name="com.sec.android.provider.badge.permission.READ" />
+163-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:19:5-86
+163-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:19:22-83
+164    <uses-permission android:name="com.sec.android.provider.badge.permission.WRITE" /> <!-- for htc -->
+164-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:20:5-87
+164-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:20:22-84
+165    <uses-permission android:name="com.htc.launcher.permission.READ_SETTINGS" />
+165-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:23:5-81
+165-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:23:22-78
+166    <uses-permission android:name="com.htc.launcher.permission.UPDATE_SHORTCUT" /> <!-- for sony -->
+166-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:24:5-83
+166-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:24:22-80
+167    <uses-permission android:name="com.sonyericsson.home.permission.BROADCAST_BADGE" />
+167-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:27:5-88
+167-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:27:22-85
+168    <uses-permission android:name="com.sonymobile.home.permission.PROVIDER_INSERT_BADGE" /> <!-- for apex -->
+168-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:28:5-92
+168-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:28:22-89
+169    <uses-permission android:name="com.anddoes.launcher.permission.UPDATE_COUNT" /> <!-- for solid -->
+169-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:31:5-84
+169-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:31:22-81
+170    <uses-permission android:name="com.majeur.launcher.permission.UPDATE_BADGE" /> <!-- for huawei -->
+170-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:34:5-83
+170-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:34:22-80
+171    <uses-permission android:name="com.huawei.android.launcher.permission.CHANGE_BADGE" />
+171-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:37:5-91
+171-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:37:22-88
+172    <uses-permission android:name="com.huawei.android.launcher.permission.READ_SETTINGS" />
+172-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:38:5-92
+172-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:38:22-89
+173    <uses-permission android:name="com.huawei.android.launcher.permission.WRITE_SETTINGS" /> <!-- for ZUK -->
+173-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:39:5-93
+173-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:39:22-90
+174    <uses-permission android:name="android.permission.READ_APP_BADGE" /> <!-- for OPPO -->
+174-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:42:5-73
+174-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:42:22-70
+175    <uses-permission android:name="com.oppo.launcher.permission.READ_SETTINGS" />
+175-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:45:5-82
+175-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:45:22-79
+176    <uses-permission android:name="com.oppo.launcher.permission.WRITE_SETTINGS" /> <!-- for EvMe -->
+176-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:46:5-83
+176-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:46:22-80
+177    <uses-permission android:name="me.everything.badger.permission.BADGE_COUNT_READ" />
+177-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:49:5-88
+177-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:49:22-85
+178    <uses-permission android:name="me.everything.badger.permission.BADGE_COUNT_WRITE" /> <!-- Normal permission, automatically granted on API 23+ -->
+178-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:50:5-89
+178-->[me.leolin:ShortcutBadger:1.1.22] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b53bf9b07c712276e50710e624b7e429\workspace\transformed\ShortcutBadger-1.1.22\AndroidManifest.xml:50:22-86
+179    <uses-permission android:name="android.permission.READ_BASIC_PHONE_STATE" />
+179-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:10:5-81
+179-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:10:22-78
+180
+181    <application
+181-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:3-48:17
+182        android:name="com.arun1311.vayurathaecom.MainApplication"
+182-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:16-47
+183        android:allowBackup="true"
+183-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:162-188
+184        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+184-->[androidx.core:core:1.18.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\fe57996b2f0c187c6bdb882a4d2f5b00\workspace\transformed\core-1.18.0\AndroidManifest.xml:28:18-86
+185        android:debuggable="true"
+186        android:enableOnBackInvokedCallback="false"
+186-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:248-291
+187        android:extractNativeLibs="false"
+188        android:icon="@mipmap/ic_launcher"
+188-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:81-115
+189        android:label="@string/app_name"
+189-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:48-80
+190        android:roundIcon="@mipmap/ic_launcher_round"
+190-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:116-161
+191        android:supportsRtl="true"
+191-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:221-247
+192        android:theme="@style/AppTheme"
+192-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:189-220
+193        android:usesCleartextTraffic="true" >
+193-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:26:292-327
+194        <meta-data
+194-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:27:5-119
+195            android:name="com.google.android.geo.API_KEY"
+195-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:27:16-61
+196            android:value="AIzaSyDvDJAEUMRTAsa95PNDa8baXYIBUHqf27E" />
+196-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:27:62-117
+197        <meta-data
+197-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:28:5-118
+198            android:name="com.google.firebase.messaging.default_notification_channel_id"
+198-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:28:16-92
+199            android:value="default" />
+199-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:28:93-116
+200        <meta-data
+200-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:29:5-139
+201            android:name="com.google.firebase.messaging.default_notification_color"
+201-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:29:16-87
+202            android:resource="@color/notification_icon_color" />
+202-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:29:88-137
+203        <meta-data
+203-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:30:5-136
+204            android:name="expo.modules.notifications.default_notification_color"
+204-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:30:16-84
+205            android:resource="@color/notification_icon_color" />
+205-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:30:85-134
+206        <meta-data
+206-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:31:5-83
+207            android:name="expo.modules.updates.ENABLED"
+207-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:31:16-59
+208            android:value="false" />
+208-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:31:60-81
+209        <meta-data
+209-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:32:5-102
+210            android:name="expo.modules.updates.ENABLE_BSDIFF_PATCH_SUPPORT"
+210-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:32:16-79
+211            android:value="true" />
+211-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:32:80-100
+212        <meta-data
+212-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:33:5-105
+213            android:name="expo.modules.updates.EXPO_UPDATES_CHECK_ON_LAUNCH"
+213-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:33:16-80
+214            android:value="ALWAYS" />
+214-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:33:81-103
+215        <meta-data
+215-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:34:5-99
+216            android:name="expo.modules.updates.EXPO_UPDATES_LAUNCH_WAIT_MS"
+216-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:34:16-79
+217            android:value="0" />
+217-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:34:80-97
+218
+219        <activity
+219-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:35:5-46:16
+220            android:name="com.arun1311.vayurathaecom.MainActivity"
+220-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:35:15-43
+221            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize|assetsPaths|locale|layoutDirection"
+221-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:35:44-188
+222            android:exported="true"
+222-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:35:310-333
+223            android:launchMode="singleTask"
+223-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:35:189-220
+224            android:screenOrientation="portrait"
+224-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:35:334-370
+225            android:theme="@style/Theme.App.SplashScreen"
+225-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:35:264-309
+226            android:windowSoftInputMode="adjustResize" >
+226-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:35:221-263
+227            <intent-filter>
+227-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:36:7-39:23
+228                <action android:name="android.intent.action.MAIN" />
+228-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:37:9-60
+228-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:37:17-58
+229
+230                <category android:name="android.intent.category.LAUNCHER" />
+230-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:38:9-68
+230-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:38:19-66
+231            </intent-filter>
+232            <intent-filter>
+232-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:40:7-45:23
+233                <action android:name="android.intent.action.VIEW" />
+233-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:7-58
+233-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:15-56
+234
+235                <category android:name="android.intent.category.DEFAULT" />
+235-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:42:9-67
+235-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:42:19-65
+236                <category android:name="android.intent.category.BROWSABLE" />
+236-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:7-67
+236-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:17-65
+237
+238                <data android:scheme="exp+vcom" />
+238-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+238-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:13-35
+239            </intent-filter>
+240        </activity>
+241
+242        <uses-library
+242-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:47:5-83
+243            android:name="org.apache.http.legacy"
+243-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:47:19-56
+244            android:required="false" />
+244-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:47:57-81
+245
+246        <provider
+246-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:20:9-28:20
+247            android:name="com.reactnativecommunity.webview.RNCWebViewFileProvider"
+247-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:21:13-83
+248            android:authorities="com.arun1311.vayurathaecom.fileprovider"
+248-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:22:13-64
+249            android:exported="false"
+249-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:23:13-37
+250            android:grantUriPermissions="true" >
+250-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:24:13-47
+251            <meta-data
+251-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:25:13-27:63
+252                android:name="android.support.FILE_PROVIDER_PATHS"
+252-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:26:17-67
+253                android:resource="@xml/file_provider_paths" />
+253-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:27:17-60
+254        </provider>
+255
+256        <meta-data
+256-->[:expo-modules-core] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-modules-core\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:9:9-11:89
+257            android:name="org.unimodules.core.AppLoader#react-native-headless"
+257-->[:expo-modules-core] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-modules-core\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:10:13-79
+258            android:value="expo.modules.adapters.react.apploader.RNHeadlessAppLoader" />
+258-->[:expo-modules-core] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-modules-core\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:11:13-86
+259        <meta-data
+259-->[:expo-modules-core] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-modules-core\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:12:9-15:45
+260            android:name="com.facebook.soloader.enabled"
+260-->[:expo-modules-core] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-modules-core\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:13:13-57
+261            android:value="true" />
+261-->[:expo-modules-core] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-modules-core\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:14:13-33
+262
+263        <activity
+263-->[:react-native-razorpay] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-razorpay\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:8:9-10:86
+264            android:name="com.razorpay.CheckoutActivity"
+264-->[:react-native-razorpay] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-razorpay\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:9:13-57
+265            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+265-->[:react-native-razorpay] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-razorpay\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:10:13-83
+266            android:exported="false"
+266-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:50:13-37
+267            android:theme="@style/CheckoutTheme" >
+267-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:51:13-49
+268            <intent-filter>
+268-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:52:13-54:29
+269                <action android:name="android.intent.action.MAIN" />
+269-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:37:9-60
+269-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:37:17-58
+270            </intent-filter>
+271        </activity>
+272
+273        <meta-data
+273-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:14:9-16:42
+274            android:name="com.google.mlkit.vision.DEPENDENCIES"
+274-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:15:13-64
+275            android:value="barcode_ui" />
+275-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:16:13-39
+276
+277        <activity
+277-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:18:9-22:75
+278            android:name="expo.modules.devlauncher.launcher.DevLauncherActivity"
+278-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:19:13-81
+279            android:exported="true"
+279-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:20:13-36
+280            android:launchMode="singleTask"
+280-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:21:13-44
+281            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar" />
+281-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:22:13-72
+282        <activity
+282-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:23:9-36:20
+283            android:name="expo.modules.devlauncher.compose.AuthActivity"
+283-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:24:13-73
+284            android:exported="true"
+284-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:25:13-36
+285            android:launchMode="singleTask"
+285-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:26:13-44
+286            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar" >
+286-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:27:13-72
+287            <intent-filter>
+287-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:28:13-35:29
+288                <action android:name="android.intent.action.VIEW" />
+288-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:7-58
+288-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:15-56
+289
+290                <category android:name="android.intent.category.DEFAULT" />
+290-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:42:9-67
+290-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:42:19-65
+291                <category android:name="android.intent.category.BROWSABLE" />
+291-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:7-67
+291-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:17-65
+292
+293                <data android:scheme="expo-dev-launcher" />
+293-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+293-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:13-35
+294            </intent-filter>
+295        </activity>
+296        <activity
+296-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:37:9-40:70
+297            android:name="expo.modules.devlauncher.launcher.errors.DevLauncherErrorActivity"
+297-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:38:13-93
+298            android:screenOrientation="portrait"
+298-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:39:13-49
+299            android:theme="@style/Theme.DevLauncher.ErrorActivity" />
+299-->[:expo-dev-launcher] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\expo-dev-launcher\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:40:13-67
+300
+301        <provider
+301-->[host.exp.exponent:expo.modules.filesystem:57.0.7] C:\Users\Arun\.gradle\caches\9.3.1\transforms\32e13e36a79449e61486b7db7e1f32f7\workspace\transformed\expo.modules.filesystem-57.0.7\AndroidManifest.xml:25:9-34:20
+302            android:name="expo.modules.filesystem.FileSystemFileProvider"
+302-->[host.exp.exponent:expo.modules.filesystem:57.0.7] C:\Users\Arun\.gradle\caches\9.3.1\transforms\32e13e36a79449e61486b7db7e1f32f7\workspace\transformed\expo.modules.filesystem-57.0.7\AndroidManifest.xml:26:13-74
+303            android:authorities="com.arun1311.vayurathaecom.FileSystemFileProvider"
+303-->[host.exp.exponent:expo.modules.filesystem:57.0.7] C:\Users\Arun\.gradle\caches\9.3.1\transforms\32e13e36a79449e61486b7db7e1f32f7\workspace\transformed\expo.modules.filesystem-57.0.7\AndroidManifest.xml:27:13-74
+304            android:exported="false"
+304-->[host.exp.exponent:expo.modules.filesystem:57.0.7] C:\Users\Arun\.gradle\caches\9.3.1\transforms\32e13e36a79449e61486b7db7e1f32f7\workspace\transformed\expo.modules.filesystem-57.0.7\AndroidManifest.xml:28:13-37
+305            android:grantUriPermissions="true" >
+305-->[host.exp.exponent:expo.modules.filesystem:57.0.7] C:\Users\Arun\.gradle\caches\9.3.1\transforms\32e13e36a79449e61486b7db7e1f32f7\workspace\transformed\expo.modules.filesystem-57.0.7\AndroidManifest.xml:29:13-47
+306            <meta-data
+306-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:25:13-27:63
+307                android:name="android.support.FILE_PROVIDER_PATHS"
+307-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:26:17-67
+308                android:resource="@xml/file_system_provider_paths" />
+308-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:27:17-60
+309        </provider>
+310        <provider
+310-->[host.exp.exponent:expo.modules.sharing:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e7cffc5e2d5af072c49b2954831b227c\workspace\transformed\expo.modules.sharing-57.0.23\AndroidManifest.xml:18:9-26:20
+311            android:name="expo.modules.sharing.SharingFileProvider"
+311-->[host.exp.exponent:expo.modules.sharing:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e7cffc5e2d5af072c49b2954831b227c\workspace\transformed\expo.modules.sharing-57.0.23\AndroidManifest.xml:19:13-68
+312            android:authorities="com.arun1311.vayurathaecom.SharingFileProvider"
+312-->[host.exp.exponent:expo.modules.sharing:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e7cffc5e2d5af072c49b2954831b227c\workspace\transformed\expo.modules.sharing-57.0.23\AndroidManifest.xml:20:13-71
+313            android:exported="false"
+313-->[host.exp.exponent:expo.modules.sharing:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e7cffc5e2d5af072c49b2954831b227c\workspace\transformed\expo.modules.sharing-57.0.23\AndroidManifest.xml:21:13-37
+314            android:grantUriPermissions="true" >
+314-->[host.exp.exponent:expo.modules.sharing:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e7cffc5e2d5af072c49b2954831b227c\workspace\transformed\expo.modules.sharing-57.0.23\AndroidManifest.xml:22:13-47
+315            <meta-data
+315-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:25:13-27:63
+316                android:name="android.support.FILE_PROVIDER_PATHS"
+316-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:26:17-67
+317                android:resource="@xml/sharing_provider_paths" />
+317-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:27:17-60
+318        </provider>
+319
+320        <activity
+320-->[com.facebook.react:react-android:0.86.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d73dbafd10dd0e47b6105d90090437d8\workspace\transformed\react-android-0.86.3-debug\AndroidManifest.xml:19:9-21:40
+321            android:name="com.facebook.react.devsupport.DevSettingsActivity"
+321-->[com.facebook.react:react-android:0.86.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d73dbafd10dd0e47b6105d90090437d8\workspace\transformed\react-android-0.86.3-debug\AndroidManifest.xml:20:13-77
+322            android:exported="false" />
+322-->[com.facebook.react:react-android:0.86.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d73dbafd10dd0e47b6105d90090437d8\workspace\transformed\react-android-0.86.3-debug\AndroidManifest.xml:21:13-37
+323
+324        <service
+324-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:32:9-44:19
+325            android:name="com.google.android.gms.metadata.ModuleDependencies"
+325-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:33:13-78
+326            android:enabled="false"
+326-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:34:13-36
+327            android:exported="false" >
+327-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:35:13-37
+328            <intent-filter>
+328-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:37:13-39:29
+329                <action android:name="com.google.android.gms.metadata.MODULE_DEPENDENCIES" />
+329-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:38:17-94
+329-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:38:25-91
+330            </intent-filter>
+331
+332            <meta-data
+332-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:41:13-43:36
+333                android:name="photopicker_activity:0:required"
+333-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:42:17-63
+334                android:value="" />
+334-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:43:17-33
+335        </service>
+336        <!--
+337         Prevent external apps from directly invoking the underlying cropper library activity.
+338         The library declares this activity with exported="true".
+339        -->
+340        <activity
+340-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:50:9-53:48
+341            android:name="com.canhub.cropper.CropImageActivity"
+341-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:51:13-64
+342            android:exported="false" />
+342-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:52:13-37
+343        <activity
+343-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:54:9-58:48
+344            android:name="expo.modules.imagepicker.ExpoCropImageActivity"
+344-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:55:13-74
+345            android:exported="false"
+345-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:56:13-37
+346            android:theme="@style/Theme.AppCompat.DayNight" /> <!-- https://developer.android.com/guide/topics/manifest/provider-element.html -->
+346-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:57:13-60
+347        <provider
+347-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:60:9-68:20
+348            android:name="expo.modules.imagepicker.fileprovider.ImagePickerFileProvider"
+348-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:61:13-89
+349            android:authorities="com.arun1311.vayurathaecom.ImagePickerFileProvider"
+349-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:62:13-75
+350            android:exported="false"
+350-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:63:13-37
+351            android:grantUriPermissions="true" >
+351-->[host.exp.exponent:expo.modules.imagepicker:57.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\0d0880e31bc5fa1f9c64120a3f43ceaa\workspace\transformed\expo.modules.imagepicker-57.0.20\AndroidManifest.xml:64:13-47
+352            <meta-data
+352-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:25:13-27:63
+353                android:name="android.support.FILE_PROVIDER_PATHS"
+353-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:26:17-67
+354                android:resource="@xml/image_picker_provider_paths" />
+354-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:27:17-60
+355        </provider>
+356
+357        <service
+357-->[host.exp.exponent:expo.modules.location:57.0.21] C:\Users\Arun\.gradle\caches\9.3.1\transforms\9b3ac15233707cf99bfe49192face686\workspace\transformed\expo.modules.location-57.0.21\AndroidManifest.xml:11:9-14:56
+358            android:name="expo.modules.location.services.LocationTaskService"
+358-->[host.exp.exponent:expo.modules.location:57.0.21] C:\Users\Arun\.gradle\caches\9.3.1\transforms\9b3ac15233707cf99bfe49192face686\workspace\transformed\expo.modules.location-57.0.21\AndroidManifest.xml:12:13-78
+359            android:exported="false"
+359-->[host.exp.exponent:expo.modules.location:57.0.21] C:\Users\Arun\.gradle\caches\9.3.1\transforms\9b3ac15233707cf99bfe49192face686\workspace\transformed\expo.modules.location-57.0.21\AndroidManifest.xml:13:13-37
+360            android:foregroundServiceType="location" />
+360-->[host.exp.exponent:expo.modules.location:57.0.21] C:\Users\Arun\.gradle\caches\9.3.1\transforms\9b3ac15233707cf99bfe49192face686\workspace\transformed\expo.modules.location-57.0.21\AndroidManifest.xml:14:13-53
+361        <service
+361-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:11:9-17:19
+362            android:name="expo.modules.notifications.service.ExpoFirebaseMessagingService"
+362-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:12:13-91
+363            android:exported="false" >
+363-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:13:13-37
+364            <intent-filter android:priority="-1" >
+364-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:14:13-16:29
+364-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:14:28-49
+365                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+365-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:15:17-78
+365-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:15:25-75
+366            </intent-filter>
+367        </service>
+368
+369        <receiver
+369-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:19:9-31:20
+370            android:name="expo.modules.notifications.service.NotificationsService"
+370-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:20:13-83
+371            android:enabled="true"
+371-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:21:13-35
+372            android:exported="false" >
+372-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:22:13-37
+373            <intent-filter android:priority="-1" >
+373-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:23:13-30:29
+373-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:23:28-49
+374                <action android:name="expo.modules.notifications.NOTIFICATION_EVENT" />
+374-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:24:17-88
+374-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:24:25-85
+375                <action android:name="android.intent.action.BOOT_COMPLETED" />
+375-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:25:17-79
+375-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:25:25-76
+376                <action android:name="android.intent.action.REBOOT" />
+376-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:26:17-71
+376-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:26:25-68
+377                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+377-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:27:17-82
+377-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:27:25-79
+378                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+378-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:28:17-82
+378-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:28:25-79
+379                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+379-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:29:17-84
+379-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:29:25-81
+380            </intent-filter>
+381        </receiver>
+382
+383        <activity
+383-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:33:9-40:75
+384            android:name="expo.modules.notifications.service.NotificationForwarderActivity"
+384-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:34:13-92
+385            android:excludeFromRecents="true"
+385-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:35:13-46
+386            android:exported="false"
+386-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:36:13-37
+387            android:launchMode="standard"
+387-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:37:13-42
+388            android:noHistory="true"
+388-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:38:13-37
+389            android:taskAffinity=""
+389-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:39:13-36
+390            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+390-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:40:13-72
+391        <activity
+391-->[host.exp.exponent:expo.modules.webbrowser:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27ba4c50f6aeb796cbb76b536c12fcd\workspace\transformed\expo.modules.webbrowser-57.0.3\AndroidManifest.xml:16:9-21:75
+392            android:name="expo.modules.webbrowser.BrowserProxyActivity"
+392-->[host.exp.exponent:expo.modules.webbrowser:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27ba4c50f6aeb796cbb76b536c12fcd\workspace\transformed\expo.modules.webbrowser-57.0.3\AndroidManifest.xml:17:13-72
+393            android:exported="false"
+393-->[host.exp.exponent:expo.modules.webbrowser:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27ba4c50f6aeb796cbb76b536c12fcd\workspace\transformed\expo.modules.webbrowser-57.0.3\AndroidManifest.xml:18:13-37
+394            android:launchMode="singleTop"
+394-->[host.exp.exponent:expo.modules.webbrowser:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27ba4c50f6aeb796cbb76b536c12fcd\workspace\transformed\expo.modules.webbrowser-57.0.3\AndroidManifest.xml:19:13-43
+395            android:taskAffinity=".webContainer"
+395-->[host.exp.exponent:expo.modules.webbrowser:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27ba4c50f6aeb796cbb76b536c12fcd\workspace\transformed\expo.modules.webbrowser-57.0.3\AndroidManifest.xml:20:13-49
+396            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+396-->[host.exp.exponent:expo.modules.webbrowser:57.0.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27ba4c50f6aeb796cbb76b536c12fcd\workspace\transformed\expo.modules.webbrowser-57.0.3\AndroidManifest.xml:21:13-72
+397
+398        <provider
+398-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:29:9-37:20
+399            android:name="androidx.startup.InitializationProvider"
+399-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:30:13-67
+400            android:authorities="com.arun1311.vayurathaecom.androidx-startup"
+400-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:31:13-68
+401            android:exported="false" >
+401-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:32:13-37
+402            <meta-data
+402-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:34:13-36:52
+403                android:name="androidx.work.WorkManagerInitializer"
+403-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:35:17-68
+404                android:value="androidx.startup" />
+404-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:36:17-49
+405            <meta-data
+405-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:62:13-64:52
+406                android:name="com.razorpay.RazorpayInitializer"
+406-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:63:17-64
+407                android:value="androidx.startup" />
+407-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:64:17-49
+408            <meta-data
+408-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:65:13-67:52
+409                android:name="com.razorpay.CoreInitializer"
+409-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:66:17-60
+410                android:value="androidx.startup" />
+410-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:67:17-49
+411            <meta-data
+411-->[androidx.emoji2:emoji2:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bb45a7dfac6c630a137606392ce7b121\workspace\transformed\emoji2-1.4.0\AndroidManifest.xml:29:13-31:52
+412                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+412-->[androidx.emoji2:emoji2:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bb45a7dfac6c630a137606392ce7b121\workspace\transformed\emoji2-1.4.0\AndroidManifest.xml:30:17-75
+413                android:value="androidx.startup" />
+413-->[androidx.emoji2:emoji2:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bb45a7dfac6c630a137606392ce7b121\workspace\transformed\emoji2-1.4.0\AndroidManifest.xml:31:17-49
+414            <meta-data
+414-->[androidx.lifecycle:lifecycle-process:2.10.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\3f8e1b11fe0cd1be383651de2f7449e5\workspace\transformed\lifecycle-process-2.10.0\AndroidManifest.xml:29:13-31:52
+415                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+415-->[androidx.lifecycle:lifecycle-process:2.10.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\3f8e1b11fe0cd1be383651de2f7449e5\workspace\transformed\lifecycle-process-2.10.0\AndroidManifest.xml:30:17-78
+416                android:value="androidx.startup" />
+416-->[androidx.lifecycle:lifecycle-process:2.10.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\3f8e1b11fe0cd1be383651de2f7449e5\workspace\transformed\lifecycle-process-2.10.0\AndroidManifest.xml:31:17-49
+417            <meta-data
+417-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:29:13-31:52
+418                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+418-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:30:17-85
+419                android:value="androidx.startup" />
+419-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:31:17-49
+420        </provider>
+421
+422        <service
+422-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:39:9-45:35
+423            android:name="androidx.work.impl.background.systemalarm.SystemAlarmService"
+423-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:40:13-88
+424            android:directBootAware="false"
+424-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:41:13-44
+425            android:enabled="@bool/enable_system_alarm_service_default"
+425-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:42:13-72
+426            android:exported="false" />
+426-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:43:13-37
+427        <service
+427-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:46:9-52:35
+428            android:name="androidx.work.impl.background.systemjob.SystemJobService"
+428-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:47:13-84
+429            android:directBootAware="false"
+429-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:48:13-44
+430            android:enabled="@bool/enable_system_job_service_default"
+430-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:49:13-70
+431            android:exported="true"
+431-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:50:13-36
+432            android:permission="android.permission.BIND_JOB_SERVICE" />
+432-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:51:13-69
+433        <service
+433-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:53:9-59:35
+434            android:name="androidx.work.impl.foreground.SystemForegroundService"
+434-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:54:13-81
+435            android:directBootAware="false"
+435-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:55:13-44
+436            android:enabled="@bool/enable_system_foreground_service_default"
+436-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:56:13-77
+437            android:exported="false" />
+437-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:57:13-37
+438
+439        <receiver
+439-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:61:9-66:35
+440            android:name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver"
+440-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:62:13-88
+441            android:directBootAware="false"
+441-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:63:13-44
+442            android:enabled="true"
+442-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:64:13-35
+443            android:exported="false" />
+443-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:65:13-37
+444        <receiver
+444-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:67:9-77:20
+445            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy"
+445-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:68:13-106
+446            android:directBootAware="false"
+446-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:69:13-44
+447            android:enabled="false"
+447-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:70:13-36
+448            android:exported="false" >
+448-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:71:13-37
+449            <intent-filter>
+449-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:73:13-76:29
+450                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+450-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:74:17-87
+450-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:74:25-84
+451                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+451-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:75:17-90
+451-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:75:25-87
+452            </intent-filter>
+453        </receiver>
+454        <receiver
+454-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:78:9-88:20
+455            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy"
+455-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:79:13-104
+456            android:directBootAware="false"
+456-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:80:13-44
+457            android:enabled="false"
+457-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:81:13-36
+458            android:exported="false" >
+458-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:82:13-37
+459            <intent-filter>
+459-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:84:13-87:29
+460                <action android:name="android.intent.action.BATTERY_OKAY" />
+460-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:85:17-77
+460-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:85:25-74
+461                <action android:name="android.intent.action.BATTERY_LOW" />
+461-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:86:17-76
+461-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:86:25-73
+462            </intent-filter>
+463        </receiver>
+464        <receiver
+464-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:89:9-99:20
+465            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy"
+465-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:90:13-104
+466            android:directBootAware="false"
+466-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:91:13-44
+467            android:enabled="false"
+467-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:92:13-36
+468            android:exported="false" >
+468-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:93:13-37
+469            <intent-filter>
+469-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:95:13-98:29
+470                <action android:name="android.intent.action.DEVICE_STORAGE_LOW" />
+470-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:96:17-83
+470-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:96:25-80
+471                <action android:name="android.intent.action.DEVICE_STORAGE_OK" />
+471-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:97:17-82
+471-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:97:25-79
+472            </intent-filter>
+473        </receiver>
+474        <receiver
+474-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:100:9-109:20
+475            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy"
+475-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:101:13-103
+476            android:directBootAware="false"
+476-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:102:13-44
+477            android:enabled="false"
+477-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:103:13-36
+478            android:exported="false" >
+478-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:104:13-37
+479            <intent-filter>
+479-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:106:13-108:29
+480                <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
+480-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:107:17-79
+480-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:107:25-76
+481            </intent-filter>
+482        </receiver>
+483        <receiver
+483-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:110:9-121:20
+484            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
+484-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:111:13-88
+485            android:directBootAware="false"
+485-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:112:13-44
+486            android:enabled="false"
+486-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:113:13-36
+487            android:exported="false" >
+487-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:114:13-37
+488            <intent-filter>
+488-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:116:13-120:29
+489                <action android:name="android.intent.action.BOOT_COMPLETED" />
+489-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:25:17-79
+489-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:25:25-76
+490                <action android:name="android.intent.action.TIME_SET" />
+490-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:118:17-73
+490-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:118:25-70
+491                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+491-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:119:17-81
+491-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:119:25-78
+492            </intent-filter>
+493        </receiver>
+494        <receiver
+494-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:122:9-131:20
+495            android:name="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver"
+495-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:123:13-99
+496            android:directBootAware="false"
+496-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:124:13-44
+497            android:enabled="@bool/enable_system_alarm_service_default"
+497-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:125:13-72
+498            android:exported="false" >
+498-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:126:13-37
+499            <intent-filter>
+499-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:128:13-130:29
+500                <action android:name="androidx.work.impl.background.systemalarm.UpdateProxies" />
+500-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:129:17-98
+500-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:129:25-95
+501            </intent-filter>
+502        </receiver>
+503        <receiver
+503-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:132:9-142:20
+504            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+504-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:133:13-78
+505            android:directBootAware="false"
+505-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:134:13-44
+506            android:enabled="true"
+506-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:135:13-35
+507            android:exported="true"
+507-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:136:13-36
+508            android:permission="android.permission.DUMP" >
+508-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:137:13-57
+509            <intent-filter>
+509-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:139:13-141:29
+510                <action android:name="androidx.work.diagnostics.REQUEST_DIAGNOSTICS" />
+510-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:140:17-88
+510-->[androidx.work:work-runtime:2.9.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b3fe71824d14edfc9ffc4949c7d55dd7\workspace\transformed\work-runtime-2.9.1\AndroidManifest.xml:140:25-85
+511            </intent-filter>
+512        </receiver>
+513
+514        <meta-data
+514-->[com.google.maps.android:android-maps-utils:3.10.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5ca6a5ce17a036abd87a43bb2bf52af8\workspace\transformed\android-maps-utils-3.10.0\AndroidManifest.xml:23:9-25:69
+515            android:name="com.google.android.gms.version"
+515-->[com.google.maps.android:android-maps-utils:3.10.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5ca6a5ce17a036abd87a43bb2bf52af8\workspace\transformed\android-maps-utils-3.10.0\AndroidManifest.xml:24:13-58
+516            android:value="@integer/google_play_services_version" />
+516-->[com.google.maps.android:android-maps-utils:3.10.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5ca6a5ce17a036abd87a43bb2bf52af8\workspace\transformed\android-maps-utils-3.10.0\AndroidManifest.xml:25:13-66
+517
+518        <provider
+518-->[com.vanniktech:android-image-cropper:4.7.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d6ad6fe11c0088b9c1ac9b9745204a12\workspace\transformed\android-image-cropper-4.7.0\AndroidManifest.xml:21:9-29:20
+519            android:name="com.canhub.cropper.CropFileProvider"
+519-->[com.vanniktech:android-image-cropper:4.7.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d6ad6fe11c0088b9c1ac9b9745204a12\workspace\transformed\android-image-cropper-4.7.0\AndroidManifest.xml:22:13-63
+520            android:authorities="com.arun1311.vayurathaecom.cropper.fileprovider"
+520-->[com.vanniktech:android-image-cropper:4.7.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d6ad6fe11c0088b9c1ac9b9745204a12\workspace\transformed\android-image-cropper-4.7.0\AndroidManifest.xml:23:13-72
+521            android:exported="false"
+521-->[com.vanniktech:android-image-cropper:4.7.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d6ad6fe11c0088b9c1ac9b9745204a12\workspace\transformed\android-image-cropper-4.7.0\AndroidManifest.xml:24:13-37
+522            android:grantUriPermissions="true" >
+522-->[com.vanniktech:android-image-cropper:4.7.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\d6ad6fe11c0088b9c1ac9b9745204a12\workspace\transformed\android-image-cropper-4.7.0\AndroidManifest.xml:25:13-47
+523            <meta-data
+523-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:25:13-27:63
+524                android:name="android.support.FILE_PROVIDER_PATHS"
+524-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:26:17-67
+525                android:resource="@xml/cropper_library_file_paths" />
+525-->[:react-native-webview] C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\node_modules\react-native-webview\android\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:27:17-60
+526        </provider>
+527        <!--
+528        This activity is an invisible delegate activity to start scanner activity
+529        and receive result, so it's unnecessary to support screen orientation and
+530        we can avoid any side effect from activity recreation in any case.
+531        -->
+532        <activity
+532-->[com.google.android.gms:play-services-code-scanner:16.1.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27cddeb6b5673de44ac0d09bb2b5d02\workspace\transformed\play-services-code-scanner-16.1.0\AndroidManifest.xml:15:9-20:20
+533            android:name="com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity"
+533-->[com.google.android.gms:play-services-code-scanner:16.1.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27cddeb6b5673de44ac0d09bb2b5d02\workspace\transformed\play-services-code-scanner-16.1.0\AndroidManifest.xml:16:13-107
+534            android:exported="false"
+534-->[com.google.android.gms:play-services-code-scanner:16.1.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27cddeb6b5673de44ac0d09bb2b5d02\workspace\transformed\play-services-code-scanner-16.1.0\AndroidManifest.xml:17:13-37
+535            android:screenOrientation="portrait" >
+535-->[com.google.android.gms:play-services-code-scanner:16.1.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\f27cddeb6b5673de44ac0d09bb2b5d02\workspace\transformed\play-services-code-scanner-16.1.0\AndroidManifest.xml:18:13-49
+536        </activity>
+537
+538        <service
+538-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\25c3c226d4d979a4b7d96a0ba333053f\workspace\transformed\play-services-mlkit-barcode-scanning-18.3.1\AndroidManifest.xml:9:9-15:19
+539            android:name="com.google.mlkit.common.internal.MlKitComponentDiscoveryService"
+539-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\25c3c226d4d979a4b7d96a0ba333053f\workspace\transformed\play-services-mlkit-barcode-scanning-18.3.1\AndroidManifest.xml:10:13-91
+540            android:directBootAware="true"
+540-->[com.google.mlkit:common:18.11.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\367d01a0115e5fa172d0ee023912cd7a\workspace\transformed\common-18.11.0\AndroidManifest.xml:17:13-43
+541            android:exported="false" >
+541-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\25c3c226d4d979a4b7d96a0ba333053f\workspace\transformed\play-services-mlkit-barcode-scanning-18.3.1\AndroidManifest.xml:11:13-37
+542            <meta-data
+542-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\25c3c226d4d979a4b7d96a0ba333053f\workspace\transformed\play-services-mlkit-barcode-scanning-18.3.1\AndroidManifest.xml:12:13-14:85
+543                android:name="com.google.firebase.components:com.google.mlkit.vision.barcode.internal.BarcodeRegistrar"
+543-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\25c3c226d4d979a4b7d96a0ba333053f\workspace\transformed\play-services-mlkit-barcode-scanning-18.3.1\AndroidManifest.xml:13:17-120
+544                android:value="com.google.firebase.components.ComponentRegistrar" />
+544-->[com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\25c3c226d4d979a4b7d96a0ba333053f\workspace\transformed\play-services-mlkit-barcode-scanning-18.3.1\AndroidManifest.xml:14:17-82
+545            <meta-data
+545-->[com.google.mlkit:vision-common:17.3.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\935ee2c9f64d2c335765954b18b8093d\workspace\transformed\vision-common-17.3.0\AndroidManifest.xml:12:13-14:85
+546                android:name="com.google.firebase.components:com.google.mlkit.vision.common.internal.VisionCommonRegistrar"
+546-->[com.google.mlkit:vision-common:17.3.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\935ee2c9f64d2c335765954b18b8093d\workspace\transformed\vision-common-17.3.0\AndroidManifest.xml:13:17-124
+547                android:value="com.google.firebase.components.ComponentRegistrar" />
+547-->[com.google.mlkit:vision-common:17.3.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\935ee2c9f64d2c335765954b18b8093d\workspace\transformed\vision-common-17.3.0\AndroidManifest.xml:14:17-82
+548            <meta-data
+548-->[com.google.mlkit:common:18.11.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\367d01a0115e5fa172d0ee023912cd7a\workspace\transformed\common-18.11.0\AndroidManifest.xml:20:13-22:85
+549                android:name="com.google.firebase.components:com.google.mlkit.common.internal.CommonComponentRegistrar"
+549-->[com.google.mlkit:common:18.11.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\367d01a0115e5fa172d0ee023912cd7a\workspace\transformed\common-18.11.0\AndroidManifest.xml:21:17-120
+550                android:value="com.google.firebase.components.ComponentRegistrar" />
+550-->[com.google.mlkit:common:18.11.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\367d01a0115e5fa172d0ee023912cd7a\workspace\transformed\common-18.11.0\AndroidManifest.xml:22:17-82
+551        </service>
+552
+553        <provider
+553-->[com.google.mlkit:common:18.11.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\367d01a0115e5fa172d0ee023912cd7a\workspace\transformed\common-18.11.0\AndroidManifest.xml:9:9-13:38
+554            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+554-->[com.google.mlkit:common:18.11.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\367d01a0115e5fa172d0ee023912cd7a\workspace\transformed\common-18.11.0\AndroidManifest.xml:10:13-78
+555            android:authorities="com.arun1311.vayurathaecom.mlkitinitprovider"
+555-->[com.google.mlkit:common:18.11.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\367d01a0115e5fa172d0ee023912cd7a\workspace\transformed\common-18.11.0\AndroidManifest.xml:11:13-69
+556            android:exported="false"
+556-->[com.google.mlkit:common:18.11.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\367d01a0115e5fa172d0ee023912cd7a\workspace\transformed\common-18.11.0\AndroidManifest.xml:12:13-37
+557            android:initOrder="99" />
+557-->[com.google.mlkit:common:18.11.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\367d01a0115e5fa172d0ee023912cd7a\workspace\transformed\common-18.11.0\AndroidManifest.xml:13:13-35
+558
+559        <activity
+559-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:70:9-73:75
+560            android:name="com.razorpay.MagicXActivity"
+560-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:71:13-55
+561            android:exported="false"
+561-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:72:13-37
+562            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+562-->[com.razorpay:standard-core:1.7.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\b4334e51d5b7f2b05a3ac5c41c0d89ee\workspace\transformed\standard-core-1.7.20\AndroidManifest.xml:73:13-72
+563        <activity
+563-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:23:9-27:75
+564            android:name="com.google.android.gms.auth.api.signin.internal.SignInHubActivity"
+564-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:24:13-93
+565            android:excludeFromRecents="true"
+565-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:25:13-46
+566            android:exported="false"
+566-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:26:13-37
+567            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+567-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:27:13-72
+568        <!--
+569            Service handling Google Sign-In user revocation. For apps that do not integrate with
+570            Google Sign-In, this service will never be started.
+571        -->
+572        <service
+572-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:33:9-37:51
+573            android:name="com.google.android.gms.auth.api.signin.RevocationBoundService"
+573-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:34:13-89
+574            android:exported="true"
+574-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:35:13-36
+575            android:permission="com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION"
+575-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:36:13-107
+576            android:visibleToInstantApps="true" />
+576-->[com.google.android.gms:play-services-auth:21.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\6733581c082c4a246a1fbea3670458e4\workspace\transformed\play-services-auth-21.4.0\AndroidManifest.xml:37:13-48
+577
+578        <receiver
+578-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:29:9-40:20
+579            android:name="com.google.firebase.iid.FirebaseInstanceIdReceiver"
+579-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:30:13-78
+580            android:exported="true"
+580-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:31:13-36
+581            android:permission="com.google.android.c2dm.permission.SEND" >
+581-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:32:13-73
+582            <intent-filter>
+582-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:33:13-35:29
+583                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+583-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:34:17-81
+583-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:34:25-78
+584            </intent-filter>
+585
+586            <meta-data
+586-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:37:13-39:40
+587                android:name="com.google.android.gms.cloudmessaging.FINISHED_AFTER_HANDLED"
+587-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:38:17-92
+588                android:value="true" />
+588-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:39:17-37
+589        </receiver>
+590        <!--
+591             FirebaseMessagingService performs security checks at runtime,
+592             but set to not exported to explicitly avoid allowing another app to call it.
+593        -->
+594        <service
+594-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:46:9-53:19
+595            android:name="com.google.firebase.messaging.FirebaseMessagingService"
+595-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:47:13-82
+596            android:directBootAware="true"
+596-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:48:13-43
+597            android:exported="false" >
+597-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:49:13-37
+598            <intent-filter android:priority="-500" >
+598-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:14:13-16:29
+598-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:14:28-49
+599                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+599-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:15:17-78
+599-->[host.exp.exponent:expo.modules.notifications:57.0.23] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4cb988c61743a5ff7222bf11a55f293f\workspace\transformed\expo.modules.notifications-57.0.23\AndroidManifest.xml:15:25-75
+600            </intent-filter>
+601        </service>
+602        <service
+602-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:54:9-63:19
+603            android:name="com.google.firebase.components.ComponentDiscoveryService"
+603-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:55:13-84
+604            android:directBootAware="true"
+604-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:32:13-43
+605            android:exported="false" >
+605-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:56:13-37
+606            <meta-data
+606-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:57:13-59:85
+607                android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar"
+607-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:58:17-122
+608                android:value="com.google.firebase.components.ComponentRegistrar" />
+608-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:59:17-82
+609            <meta-data
+609-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:60:13-62:85
+610                android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar"
+610-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:61:17-119
+611                android:value="com.google.firebase.components.ComponentRegistrar" />
+611-->[com.google.firebase:firebase-messaging:25.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\bc59bc13a21ea31ce92d28e2e29d1d64\workspace\transformed\firebase-messaging-25.0.1\AndroidManifest.xml:62:17-82
+612            <meta-data
+612-->[com.google.firebase:firebase-installations:18.0.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a68d4ef348816ec38a32608309ed1655\workspace\transformed\firebase-installations-18.0.0\AndroidManifest.xml:15:13-17:85
+613                android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar"
+613-->[com.google.firebase:firebase-installations:18.0.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a68d4ef348816ec38a32608309ed1655\workspace\transformed\firebase-installations-18.0.0\AndroidManifest.xml:16:17-130
+614                android:value="com.google.firebase.components.ComponentRegistrar" />
+614-->[com.google.firebase:firebase-installations:18.0.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a68d4ef348816ec38a32608309ed1655\workspace\transformed\firebase-installations-18.0.0\AndroidManifest.xml:17:17-82
+615            <meta-data
+615-->[com.google.firebase:firebase-installations:18.0.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a68d4ef348816ec38a32608309ed1655\workspace\transformed\firebase-installations-18.0.0\AndroidManifest.xml:18:13-20:85
+616                android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar"
+616-->[com.google.firebase:firebase-installations:18.0.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a68d4ef348816ec38a32608309ed1655\workspace\transformed\firebase-installations-18.0.0\AndroidManifest.xml:19:17-127
+617                android:value="com.google.firebase.components.ComponentRegistrar" />
+617-->[com.google.firebase:firebase-installations:18.0.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a68d4ef348816ec38a32608309ed1655\workspace\transformed\firebase-installations-18.0.0\AndroidManifest.xml:20:17-82
+618            <meta-data
+618-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:35:13-37:85
+619                android:name="com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar"
+619-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:36:17-109
+620                android:value="com.google.firebase.components.ComponentRegistrar" />
+620-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:37:17-82
+621            <meta-data
+621-->[com.google.firebase:firebase-datatransport:18.2.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\affd46925ffa7a28a2b1c3544d70c7bd\workspace\transformed\firebase-datatransport-18.2.0\AndroidManifest.xml:25:13-27:85
+622                android:name="com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar"
+622-->[com.google.firebase:firebase-datatransport:18.2.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\affd46925ffa7a28a2b1c3544d70c7bd\workspace\transformed\firebase-datatransport-18.2.0\AndroidManifest.xml:26:17-115
+623                android:value="com.google.firebase.components.ComponentRegistrar" />
+623-->[com.google.firebase:firebase-datatransport:18.2.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\affd46925ffa7a28a2b1c3544d70c7bd\workspace\transformed\firebase-datatransport-18.2.0\AndroidManifest.xml:27:17-82
+624        </service>
+625
+626        <activity
+626-->[com.google.android.gms:play-services-base:18.5.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\173f53c5194e38bfc8b8d9b5e83f96ac\workspace\transformed\play-services-base-18.5.0\AndroidManifest.xml:5:9-173
+627            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+627-->[com.google.android.gms:play-services-base:18.5.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\173f53c5194e38bfc8b8d9b5e83f96ac\workspace\transformed\play-services-base-18.5.0\AndroidManifest.xml:5:19-85
+628            android:exported="false"
+628-->[com.google.android.gms:play-services-base:18.5.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\173f53c5194e38bfc8b8d9b5e83f96ac\workspace\transformed\play-services-base-18.5.0\AndroidManifest.xml:5:146-170
+629            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+629-->[com.google.android.gms:play-services-base:18.5.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\173f53c5194e38bfc8b8d9b5e83f96ac\workspace\transformed\play-services-base-18.5.0\AndroidManifest.xml:5:86-145
+630
+631        <provider
+631-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:23:9-28:39
+632            android:name="com.google.firebase.provider.FirebaseInitProvider"
+632-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:24:13-77
+633            android:authorities="com.arun1311.vayurathaecom.firebaseinitprovider"
+633-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:25:13-72
+634            android:directBootAware="true"
+634-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:26:13-43
+635            android:exported="false"
+635-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:27:13-37
+636            android:initOrder="100" />
+636-->[com.google.firebase:firebase-common:22.0.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\292a12c09914fea7874007e042b7739b\workspace\transformed\firebase-common-22.0.1\AndroidManifest.xml:28:13-36
+637
+638        <uses-library
+638-->[androidx.window:window:1.5.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a8c8d5558d300f81273cfbc5bf259f67\workspace\transformed\window-1.5.1\AndroidManifest.xml:23:9-25:40
+639            android:name="androidx.window.extensions"
+639-->[androidx.window:window:1.5.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a8c8d5558d300f81273cfbc5bf259f67\workspace\transformed\window-1.5.1\AndroidManifest.xml:24:13-54
+640            android:required="false" />
+640-->[androidx.window:window:1.5.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a8c8d5558d300f81273cfbc5bf259f67\workspace\transformed\window-1.5.1\AndroidManifest.xml:25:13-37
+641        <uses-library
+641-->[androidx.window:window:1.5.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a8c8d5558d300f81273cfbc5bf259f67\workspace\transformed\window-1.5.1\AndroidManifest.xml:26:9-28:40
+642            android:name="androidx.window.sidecar"
+642-->[androidx.window:window:1.5.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a8c8d5558d300f81273cfbc5bf259f67\workspace\transformed\window-1.5.1\AndroidManifest.xml:27:13-51
+643            android:required="false" />
+643-->[androidx.window:window:1.5.1] C:\Users\Arun\.gradle\caches\9.3.1\transforms\a8c8d5558d300f81273cfbc5bf259f67\workspace\transformed\window-1.5.1\AndroidManifest.xml:28:13-37
+644
+645        <provider
+645-->[org.jetbrains.compose.components:components-resources-android:1.9.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\1c0c121f7d448db5625de0f75cf2b68d\workspace\transformed\library-release\AndroidManifest.xml:8:9-13:20
+646            android:name="org.jetbrains.compose.resources.AndroidContextProvider"
+646-->[org.jetbrains.compose.components:components-resources-android:1.9.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\1c0c121f7d448db5625de0f75cf2b68d\workspace\transformed\library-release\AndroidManifest.xml:9:13-82
+647            android:authorities="com.arun1311.vayurathaecom.resources.AndroidContextProvider"
+647-->[org.jetbrains.compose.components:components-resources-android:1.9.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\1c0c121f7d448db5625de0f75cf2b68d\workspace\transformed\library-release\AndroidManifest.xml:10:13-84
+648            android:enabled="true"
+648-->[org.jetbrains.compose.components:components-resources-android:1.9.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\1c0c121f7d448db5625de0f75cf2b68d\workspace\transformed\library-release\AndroidManifest.xml:11:13-35
+649            android:exported="false" >
+649-->[org.jetbrains.compose.components:components-resources-android:1.9.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\1c0c121f7d448db5625de0f75cf2b68d\workspace\transformed\library-release\AndroidManifest.xml:12:13-37
+650        </provider>
+651
+652        <activity
+652-->[androidx.compose.ui:ui-tooling-android:1.9.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\84140bc7f2e24ed26d9aec2eb2eba446\workspace\transformed\ui-tooling\AndroidManifest.xml:23:9-25:39
+653            android:name="androidx.compose.ui.tooling.PreviewActivity"
+653-->[androidx.compose.ui:ui-tooling-android:1.9.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\84140bc7f2e24ed26d9aec2eb2eba446\workspace\transformed\ui-tooling\AndroidManifest.xml:24:13-71
+654            android:exported="true" />
+654-->[androidx.compose.ui:ui-tooling-android:1.9.3] C:\Users\Arun\.gradle\caches\9.3.1\transforms\84140bc7f2e24ed26d9aec2eb2eba446\workspace\transformed\ui-tooling\AndroidManifest.xml:25:13-36
+655
+656        <service
+656-->[androidx.room:room-runtime:2.5.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e5c5b710e83fe8a3f46a039ceb78fdaa\workspace\transformed\room-runtime-2.5.0\AndroidManifest.xml:24:9-28:63
+657            android:name="androidx.room.MultiInstanceInvalidationService"
+657-->[androidx.room:room-runtime:2.5.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e5c5b710e83fe8a3f46a039ceb78fdaa\workspace\transformed\room-runtime-2.5.0\AndroidManifest.xml:25:13-74
+658            android:directBootAware="true"
+658-->[androidx.room:room-runtime:2.5.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e5c5b710e83fe8a3f46a039ceb78fdaa\workspace\transformed\room-runtime-2.5.0\AndroidManifest.xml:26:13-43
+659            android:exported="false" />
+659-->[androidx.room:room-runtime:2.5.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\e5c5b710e83fe8a3f46a039ceb78fdaa\workspace\transformed\room-runtime-2.5.0\AndroidManifest.xml:27:13-37
+660
+661        <receiver
+661-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:34:9-52:20
+662            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+662-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:35:13-76
+663            android:directBootAware="false"
+663-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:36:13-44
+664            android:enabled="true"
+664-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:37:13-35
+665            android:exported="true"
+665-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:38:13-36
+666            android:permission="android.permission.DUMP" >
+666-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:39:13-57
+667            <intent-filter>
+667-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:40:13-42:29
+668                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+668-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:41:17-91
+668-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:41:25-88
+669            </intent-filter>
+670            <intent-filter>
+670-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:43:13-45:29
+671                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+671-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:44:17-85
+671-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:44:25-82
+672            </intent-filter>
+673            <intent-filter>
+673-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:46:13-48:29
+674                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+674-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:47:17-88
+674-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:47:25-85
+675            </intent-filter>
+676            <intent-filter>
+676-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:49:13-51:29
+677                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+677-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:50:17-95
+677-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Arun\.gradle\caches\9.3.1\transforms\4c62fabd4aa4c0bdf9abc5ef32c83f9b\workspace\transformed\profileinstaller-1.4.0\AndroidManifest.xml:50:25-92
+678            </intent-filter>
+679        </receiver>
+680
+681        <service
+681-->[com.google.android.datatransport:transport-backend-cct:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\89a7d2754b2e58cc710bb3ca512877e6\workspace\transformed\transport-backend-cct-3.1.9\AndroidManifest.xml:28:9-34:19
+682            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+682-->[com.google.android.datatransport:transport-backend-cct:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\89a7d2754b2e58cc710bb3ca512877e6\workspace\transformed\transport-backend-cct-3.1.9\AndroidManifest.xml:29:13-103
+683            android:exported="false" >
+683-->[com.google.android.datatransport:transport-backend-cct:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\89a7d2754b2e58cc710bb3ca512877e6\workspace\transformed\transport-backend-cct-3.1.9\AndroidManifest.xml:30:13-37
+684            <meta-data
+684-->[com.google.android.datatransport:transport-backend-cct:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\89a7d2754b2e58cc710bb3ca512877e6\workspace\transformed\transport-backend-cct-3.1.9\AndroidManifest.xml:31:13-33:39
+685                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+685-->[com.google.android.datatransport:transport-backend-cct:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\89a7d2754b2e58cc710bb3ca512877e6\workspace\transformed\transport-backend-cct-3.1.9\AndroidManifest.xml:32:17-94
+686                android:value="cct" />
+686-->[com.google.android.datatransport:transport-backend-cct:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\89a7d2754b2e58cc710bb3ca512877e6\workspace\transformed\transport-backend-cct-3.1.9\AndroidManifest.xml:33:17-36
+687        </service>
+688        <service
+688-->[com.google.android.datatransport:transport-runtime:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5db4d5ceede3998bea4b7154c9f8989d\workspace\transformed\transport-runtime-3.1.9\AndroidManifest.xml:26:9-30:19
+689            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+689-->[com.google.android.datatransport:transport-runtime:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5db4d5ceede3998bea4b7154c9f8989d\workspace\transformed\transport-runtime-3.1.9\AndroidManifest.xml:27:13-117
+690            android:exported="false"
+690-->[com.google.android.datatransport:transport-runtime:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5db4d5ceede3998bea4b7154c9f8989d\workspace\transformed\transport-runtime-3.1.9\AndroidManifest.xml:28:13-37
+691            android:permission="android.permission.BIND_JOB_SERVICE" >
+691-->[com.google.android.datatransport:transport-runtime:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5db4d5ceede3998bea4b7154c9f8989d\workspace\transformed\transport-runtime-3.1.9\AndroidManifest.xml:29:13-69
+692        </service>
+693
+694        <receiver
+694-->[com.google.android.datatransport:transport-runtime:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5db4d5ceede3998bea4b7154c9f8989d\workspace\transformed\transport-runtime-3.1.9\AndroidManifest.xml:32:9-34:40
+695            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+695-->[com.google.android.datatransport:transport-runtime:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5db4d5ceede3998bea4b7154c9f8989d\workspace\transformed\transport-runtime-3.1.9\AndroidManifest.xml:33:13-132
+696            android:exported="false" />
+696-->[com.google.android.datatransport:transport-runtime:3.1.9] C:\Users\Arun\.gradle\caches\9.3.1\transforms\5db4d5ceede3998bea4b7154c9f8989d\workspace\transformed\transport-runtime-3.1.9\AndroidManifest.xml:34:13-37
+697
+698        <activity
+698-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:35:9-49:20
+699            android:name="com.razorpay.DeeplinkActivity"
+699-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:36:13-57
+700            android:exported="true"
+700-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:37:13-36
+701            android:theme="@style/CheckoutTheme" >
+701-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:38:13-49
+702            <intent-filter>
+702-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:39:13-48:29
+703                <action android:name="android.intent.action.VIEW" />
+703-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:7-58
+703-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:15:15-56
+704
+705                <category android:name="android.intent.category.DEFAULT" />
+705-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:42:9-67
+705-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:42:19-65
+706                <category android:name="android.intent.category.BROWSABLE" />
+706-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:7-67
+706-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:16:17-65
+707
+708                <data
+708-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:7-37
+709                    android:host="com.arun1311.vayurathaecom"
+710                    android:scheme="razorpay" />
+710-->C:\Users\Arun\OneDrive\Desktop\vayuratha_mobile_app\vayuratha-ecom\android\app\src\main\AndroidManifest.xml:17:13-35
+711            </intent-filter>
+712        </activity>
+713
+714        <receiver
+714-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:51:9-53:40
+715            android:name="com.razorpay.UpiChooserSelectionReceiver"
+715-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:52:13-68
+716            android:exported="false" />
+716-->[com.razorpay:core:1.0.20] C:\Users\Arun\.gradle\caches\9.3.1\transforms\da762c021e0a1ab78e31773856b02a65\workspace\transformed\core-1.0.20\AndroidManifest.xml:53:13-37
+717    </application>
+718
+719</manifest>
