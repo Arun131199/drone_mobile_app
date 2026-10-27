@@ -13,7 +13,7 @@ import {
     ActivityIndicator,
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { toggleWishlistItem } from "../redux/wishlistSlice";
@@ -25,6 +25,7 @@ const { width, height } = Dimensions.get("window");
 export default function CourseViewPage({ route, navigation }) {
     const { data } = route.params;
     const dispatch = useDispatch();
+    const insets = useSafeAreaInsets();
     const wishlistItems = useSelector((state) => state.wishlist.items || []);
     const [isExpanded, setIsExpanded] = useState(false);
     const scrollY = useRef(new Animated.Value(0)).current;
@@ -313,7 +314,7 @@ export default function CourseViewPage({ route, navigation }) {
                                 </View>
 
                                 <Text style={styles.scheduleHeading}>
-                                    {item.day || item.topic}
+                                    {item.topic}
                                 </Text>
 
                                 {item.content?.map((content, i) => (
@@ -418,18 +419,14 @@ export default function CourseViewPage({ route, navigation }) {
             </Animated.ScrollView>
 
             {/* Bottom Action Bar */}
-            <Animated.View style={[
-                styles.bottomContainer,
-                {
-                    transform: [{
-                        translateY: scrollY.interpolate({
-                            inputRange: [0, 300],
-                            outputRange: [0, 100],
-                            extrapolate: 'clamp',
-                        })
-                    }]
-                }
-            ]}>
+            <Animated.View
+                style={[
+                    styles.bottomContainer,
+                    {
+                        paddingBottom: Math.max(insets.bottom, 12) + 8,
+                    },
+                ]}
+            >
                 <TouchableOpacity
                     style={styles.wishlistButton}
                     onPress={toggleWishlist}
@@ -927,12 +924,12 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         backgroundColor: "#FFFFFF",
-        padding: 16,
+        paddingHorizontal: 16,
+        paddingTop: 16,
         flexDirection: "row",
         alignItems: "center",
         borderTopWidth: 1,
         borderTopColor: "#E5E7EB",
-        paddingBottom: 16,
     },
 
     wishlistButton: {

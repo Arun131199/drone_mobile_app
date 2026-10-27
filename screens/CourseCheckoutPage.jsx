@@ -133,35 +133,57 @@ export default function CourseCheckoutScreen({ route }) {
         if (course?.isEnrolled) {
             Alert.alert(
                 "Already Enrolled",
-                "You are already enrolled in this course. No need to pay again."
+                "You are already enrolled in this course."
             );
             return;
         }
-        setIsLoading(true);
-        try {
-            const res = await createRazorpayOrder(
-                course.price || 499,
-                {
-                    name: formData.name,
-                    email: formData.email,
-                    phone: formData.mobile,
-                    address: formData.address,
-                },
-                "COURSE",
-                course.id?.toString()
-            );
 
-            if (res?.success) {
-                setRazorpayOrder({ ...res, _formData: formData });
-                setRazorpayVisible(true);
-                setIsLoading(false);
-            } else {
-                setIsLoading(false);
-                Alert.alert("Error", res?.message || "Failed to initiate payment");
+        if (!user?.id) {
+            Alert.alert("Login Required", "Please login to continue.");
+            return;
+        }
+
+        setIsLoading(true);
+
+        try {
+            const enrollmentData = {
+                userId: user.id,
+                fullName: formData.name,
+                email: formData.email,
+                mobile: formData.mobile,
+                courseId: course.id,
+                gender: formData.gender,
+                dateOfBirth: formData.dob,
+                age: Number(formData.age),
+                city: formData.city,
+                state: formData.state,
+                pinCode: formData.pincode,
+            };
+
+            const res = await enrollCourse(enrollmentData);
+
+            if (!res?.success || !res?.data?.enrollmentId) {
+                throw new Error(
+                    res?.message || "Unable to submit course enrollment."
+                );
             }
+
+            navigation.navigate("RpcSlotSelection", {
+                bookingType: "COURSE",
+                enrollmentId: res.data.enrollmentId,
+                courseId: course.id,
+                course: course,
+                userInfo: formData,
+            });
         } catch (error) {
+            Alert.alert(
+                "Enrollment Failed",
+                error?.response?.data?.message ||
+                error?.message ||
+                "Unable to submit enrollment."
+            );
+        } finally {
             setIsLoading(false);
-            Alert.alert("Error", "Failed to initiate payment. Please try again.");
         }
     };
 

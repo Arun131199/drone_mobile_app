@@ -11,7 +11,12 @@ import {
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import {
+    getCourseSlots,
+    selectCourseSlot,
+    createCoursePaymentOrder,
+    verifyCoursePayment,
+} from "../service/courseApi";
 import {
     createRpcPaymentOrder,
     getRpcSlots,
@@ -36,7 +41,13 @@ const formatBatchDate = (value) => {
 
 const RpcSlotSelectionScreen = ({ route, navigation }) => {
     const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const { enrollmentId, userInfo } = route.params;
+    const {
+        enrollmentId,
+        userInfo,
+        bookingType = "RPC",
+        courseId,
+        course,
+    } = route.params;
     const [slots, setSlots] = useState([]);
     const [selectedSlot, setSelectedSlot] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -58,25 +69,49 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
         if (!y || !m || !d) return value;
         return ` ${String(d).padStart(2, "0")} ${MONTHS[m - 1]} ${y}`;
     };
+    const getSlotId = (slot) => slot?.slotId ?? slot?.id;
 
     const loadSlots = async () => {
         try {
             setLoading(true);
             setError("");
-            const response = await getRpcSlots();
-            const slotData = Array.isArray(response?.data) ? response.data : [];
+            if (bookingType === "COURSE" && !courseId) {
+                throw new Error("Course ID is missing. Please go back and try again.");
+            }
+
+            const response =bookingType === "COURSE"
+                    ? await getCourseSlots(courseId)
+                    : await getRpcSlots();
+
+
+            const slotData = Array.isArray(response)
+                ? response
+                : Array.isArray(response?.data)
+                    ? response.data
+                    : Array.isArray(response?.data?.data)
+                        ? response.data.data
+                        : [];
+
             setSlots(slotData);
+
+            if (slotData.length === 0) {
+                setError("No batches were returned for this course. Check the slots API response.");
+            }
         } catch (err) {
-          
+            setSlots([]);
             setError(
                 err?.response?.data?.message ||
+                err?.message ||
                 "Unable to load available batches"
             );
-            setSlots([]);
         } finally {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        loadSlots();
+    }, [bookingType, courseId]);
 
     const goToMyCourses = () =>
         navigation.navigate("MyCourses", {
@@ -91,18 +126,23 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
     // Step 1: hold the seat.  Step 2: start the payment.
     const handleConfirm = async () => {
 
-        if (!selectedSlot) {
+
+        const slotId = getSlotId(selectedSlot);
+        if (!slotId) {
             Alert.alert(
                 "Select Batch",
                 "Please select a batch first."
             );
             return;
         }
-
         try {
             setProcessing(true);
 
-            const reserve = await selectRpcSlot(enrollmentId, selectedSlot.id);
+            const reserve =
+    bookingType === "COURSE"
+                    ? await selectCourseSlot(enrollmentId, slotId)
+                    : await selectRpcSlot(enrollmentId, slotId);
+            
 
             if (!reserve?.success) {
                 Alert.alert("Batch Unavailable", reserve?.message || "This batch is no longer available.");
@@ -127,7 +167,12 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 return;
             }
 
-            const paymentResponse = await createRpcPaymentOrder(enrollmentId);
+            setHeldSlotId(slotId);
+
+            const paymentResponse =
+                bookingType === "COURSE"
+                    ? await createCoursePaymentOrder(enrollmentId)
+                    : await createRpcPaymentOrder(enrollmentId);
             const paymentData = paymentResponse?.data;
 
             if (!paymentData?.razorpayOrderId || !paymentData?.keyId) {
@@ -143,7 +188,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             setPaymentVisible(true);
 
         } catch (err) {
-        
+
             const status = err?.response?.status;
             Alert.alert(
                 "Booking Failed",
@@ -166,12 +211,20 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             setPaymentVisible(false);
             setProcessing(true);
 
-            const verifyResponse = await verifyRpcPayment({
-                enrollmentId,
-                razorpayOrderId: paymentData.razorpay_order_id,
-                razorpayPaymentId: paymentData.razorpay_payment_id,
-                razorpaySignature: paymentData.razorpay_signature,
-            });
+            const verifyResponse =
+                bookingType === "COURSE"
+                    ? await verifyCoursePayment({
+                        enrollmentId,
+                        razorpayOrderId: paymentData.razorpay_order_id,
+                        razorpayPaymentId: paymentData.razorpay_payment_id,
+                        razorpaySignature: paymentData.razorpay_signature,
+                    })
+                    : await verifyRpcPayment({
+                        enrollmentId,
+                        razorpayOrderId: paymentData.razorpay_order_id,
+                        razorpayPaymentId: paymentData.razorpay_payment_id,
+                        razorpaySignature: paymentData.razorpay_signature,
+                    });
 
             if (!verifyResponse?.success) {
                 throw new Error(verifyResponse?.message || "Payment verification failed.");
@@ -224,20 +277,21 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
     };
 
     const renderSlot = ({ item }) => {
-        const isSelected = selectedSlot?.id === item.id;
+        const slotId = getSlotId(item);
+        const isSelected = getSlotId(selectedSlot) === slotId;
         const availableSeats = item.availableSeats ?? ((item.maxStudents ?? 0) - (item.bookedStudents ?? 0));
         const isFull = availableSeats <= 0 || item.status === "FULL";
         // The seat held for this student is counted as booked, but the student can still pick it
-        const isHeldByMe = heldSlotId === item.id;
+        const isHeldByMe = heldSlotId === slotId;
         const disabled = isFull && !isHeldByMe;
         return (
 
             <TouchableOpacity
                 activeOpacity={0.8}
                 disabled={disabled || processing}
-                onPress={() =>
-                    setSelectedSlot(item)
-                }
+                onPress={() => {
+                    setSelectedSlot(item);
+                }}
                 style={[
                     styles.slotCard,
 
@@ -323,9 +377,26 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
         >
             <View style={styles.container}>
                 <View style={styles.header}>
+                    {/* Screen Title */}
                     <Text style={styles.title}>
-                        Select Your RPC Batch
+                        {bookingType === "COURSE"
+                            ? "Select Your Course Batch"
+                            : "Select Your RPC Batch"}
                     </Text>
+
+                    {/* Course Details - Only for Course Booking */}
+                    {bookingType === "COURSE" && (
+                        <View style={styles.courseSummary}>
+                            <Text style={styles.courseName}>
+                                {course?.courseName || course?.name || "Course"}
+                            </Text>
+
+                            <Text style={styles.coursePrice}>
+                                ₹{Number(course?.price ?? 0).toLocaleString("en-IN")}
+                            </Text>
+                        </View>
+                    )}
+
                     <Text style={styles.subtitle}>
                         {alreadyPaid
                             ? "Payment completed. Select a Monday or Thursday batch."
@@ -355,41 +426,11 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
 
                     <FlatList
                         data={slots}
-                        keyExtractor={(item) =>
-                            String(item.id)
-                        }
+                        keyExtractor={(item) => String(item.slotId)}
                         renderItem={renderSlot}
-                        extraData={[selectedSlot, heldSlotId, processing]}
-
+                        extraData={{ selectedSlot, heldSlotId, processing }}
                         showsVerticalScrollIndicator={false}
-
-                        contentContainerStyle={[
-                            styles.listContent,
-
-                            slots.length === 0 &&
-                            styles.emptyListContent,
-                        ]}
-
-                        ListEmptyComponent={
-                            <View style={styles.empty}>
-                                <Text style={styles.emptyTitle}>
-                                    No available batches
-                                </Text>
-                                <Text style={styles.emptyText}>
-                                    There are currently no
-                                    available Monday or Thursday
-                                    batches.
-                                </Text>
-                                <TouchableOpacity
-                                    style={styles.retryButton}
-                                    onPress={loadSlots}
-                                >
-                                    <Text style={styles.retryText}>
-                                        Refresh
-                                    </Text>
-                                </TouchableOpacity>
-                            </View>
-                        }
+                        contentContainerStyle={styles.listContent}
                     />
 
                 )}
@@ -464,6 +505,30 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         color: "#111827",
         marginBottom: 8,
+    },
+
+    courseSummary: {
+        backgroundColor: "#FFFFFF",
+        padding: 16,
+        marginHorizontal: 16,
+        marginTop: 12,
+        marginBottom: 16,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+    },
+
+    courseName: {
+        fontSize: 18,
+        fontWeight: "700",
+        color: "#111827",
+        marginBottom: 8,
+    },
+
+    coursePrice: {
+        fontSize: 22,
+        fontWeight: "bold",
+        color: "#4F46E5",
     },
 
     subtitle: {

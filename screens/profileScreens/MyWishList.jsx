@@ -29,8 +29,9 @@ export default function MyWishList() {
         return null;
     };
 
-    const getDisplayName = (item) => item?.service_name || item?.productName || item?.name || "Item";
+    const getDisplayName = (item) => item?.service_name || item?.productName || item?.name || item?.courseName || "Item";
     const getDescription = (item) => item?.description || item?.category || "Saved from your favorites";
+    const getPrice = (item) => item?.price || " "
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -53,6 +54,7 @@ export default function MyWishList() {
                             <View style={styles.info}>
                                 <Text style={[styles.serviceName, { color: colors.text }]}>{getDisplayName(item)}</Text>
                                 <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>{getDescription(item)}</Text>
+                                <Text style={[styles.priceText, { color: colors.text }]}>₹.{getPrice(item)}</Text>
                             </View>
                             <TouchableOpacity style={styles.removeButton} onPress={() => dispatch(removeWishlistItem({ id: item.id, type: item.type }))}>
                                 <Ionicons name="close-circle" size={22} color="#EF4444" />
@@ -125,7 +127,9 @@ const styles = StyleSheet.create({
     },
     info: {
         flex: 1,
+        flexDirection: "column",
         marginLeft: 12,
+        gap: 5
     },
     serviceName: {
         fontSize: 15,
@@ -140,4 +144,9 @@ const styles = StyleSheet.create({
     removeButton: {
         padding: 6,
     },
+    priceText: {
+        fontSize: 15,
+        fontWeight: "700",
+        color: "#111827",
+    }
 });

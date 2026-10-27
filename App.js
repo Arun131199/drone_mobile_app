@@ -38,7 +38,7 @@ import CourseCheckoutScreen from "./screens/CourseCheckoutPage";
 import RpcBooking from "./screens/RpcBooking";
 import BookAppointmentScreen from "./screens/homeScreens/BookAppointmenScreen";
 import TrackOrdersScreen from "./screens/homeScreens/TrackOrderScreen";
-// import {GoogleSingin} from "@react-native-google-signin/google-signin"
+// import {GoogleSignin} from "@react-native-google-signin/google-signin"
 import { setCart, persistCart, restoreCart } from "./redux/cartSlice";
 import MyCourseDetailScreen from "./screens/MyCourseDetailScreen";
 import ForgotPasswordScreen from "./screens/authScreens/ForgotPasswordScreen";
@@ -62,10 +62,10 @@ import RpcSlotSelectionScreen from "./screens/RpcSlotSelectionScreen";
 
 const Stack = createNativeStackNavigator();
 
-GoogleSingin.configure({
-  webClientId:"86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
-  offlineAccess:false
-})
+// GoogleSignin.configure({
+//   webClientId:"86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
+//   offlineAccess:false
+// })
 
 function AppContent() {
   const [appLockEnabled, setAppLockEnabled] = useState(false);

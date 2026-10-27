@@ -62,7 +62,10 @@ export default function MenuScreen({ navigation }) {
     };
 
     return (
-        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <SafeAreaView
+            edges={["top", "left", "right"]}
+            style={[styles.container, { backgroundColor: colors.background }]}
+        >
             <SearchBar value={searchText} onChangeText={setSearchText} />
             {error && (
                 <View style={styles.errorBanner}>

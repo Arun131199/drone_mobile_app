@@ -1,5 +1,7 @@
 import api from "./api";
 
+const UPLOAD_TIMEOUT_MS = 180000; // 3 minutes
+
 export const submitRpcEnrollment = async (data) => {
   const formData = new FormData();
 
@@ -34,7 +36,8 @@ export const submitRpcEnrollment = async (data) => {
 
   const response = await api.post(
     "/v1/rpce-enroll/enroll",
-    formData
+    formData,
+    { timeout: UPLOAD_TIMEOUT_MS }
   );
 
   return response.data;

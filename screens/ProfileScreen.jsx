@@ -398,7 +398,7 @@ export default function ProfileScreen() {
                                         ) : (
 
                                             <Text style={styles.avatarText}>
-                                                {user?.name?.slice(0, 2)}
+                                                {user?.name?.slice(0, 1)}
                                             </Text>
 
                                         )

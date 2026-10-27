@@ -21,7 +21,10 @@ export default function CardScreen() {
     };
 
     return (
-        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <SafeAreaView
+            edges={["top", "left", "right"]}
+            style={[styles.container, { backgroundColor: colors.background }]}
+        >
             <View style={[styles.header, { borderBottomColor: colors.border }]}>
                 <Text style={[styles.title, { color: colors.text }]}>My Cart</Text>
                 <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{totalQuantity} items</Text>

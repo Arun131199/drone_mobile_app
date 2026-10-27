@@ -31,7 +31,7 @@ import { getServiceById } from "../service/serviceApi";
 import { getAllServices } from "../service/serviceApi";
 import { mapServiceToUI } from "../utils/serviceMapper";
 import { getAllProducts, getNewArrivals } from "../service/productApi";
-import { useSpeechRecognitionEvent } from "expo-speech-recognition";
+// import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { requestSpeechPermissions, startListening, stopListening } from "../utils/voiceSearch";
 import NotificationModal from "../components/NotificationModal";
 import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../service/notificationCenter";
@@ -86,25 +86,25 @@ export default function HomeScreen() {
         state => state.auth.user
     )
     const wishlistItems = useSelector((state) => state.wishlist.items || []);
-    useSpeechRecognitionEvent("start", () => {
-        setIsListening(true);
-        setTimeout(() => {
-            stopListening();
-        }, 12000);
-    });
+    // useSpeechRecognitionEvent("start", () => {
+    //     setIsListening(true);
+    //     setTimeout(() => {
+    //         stopListening();
+    //     }, 12000);
+    // });
 
-    useSpeechRecognitionEvent("end", () => setIsListening(false));
+    // useSpeechRecognitionEvent("end", () => setIsListening(false));
 
-    useSpeechRecognitionEvent("result", (event) => {
-        const transcript = event.results?.[0]?.transcript;
-        if (transcript && event.isFinal) {
-            setSearch(transcript);
-        }
-    });
+    // useSpeechRecognitionEvent("result", (event) => {
+    //     const transcript = event.results?.[0]?.transcript;
+    //     if (transcript && event.isFinal) {
+    //         setSearch(transcript);
+    //     }
+    // });
 
-    useSpeechRecognitionEvent("error", (event) => {
-        setIsListening(false);
-    });
+    // useSpeechRecognitionEvent("error", (event) => {
+    //     setIsListening(false);
+    // });
 
     const dispatch = useDispatch()
 

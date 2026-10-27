@@ -722,8 +722,8 @@ export default function RpcBooking({ navigation }) {
                         />
 
                         <DocumentUploadField
-                            title="Passport"
-                            description="Upload your passport document."
+                            title="Passport/Voter Id/Driving License"
+                            description="Upload your passport/voter id/driving license"
                             documentType="passport"
                             required={true}
                         />
@@ -790,7 +790,7 @@ export default function RpcBooking({ navigation }) {
                     </View>
                 </View>
             </KeyboardAvoidingView>
-            
+
             <Toast
                 visible={toast.visible}
                 message={toast.message}

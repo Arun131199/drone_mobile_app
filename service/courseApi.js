@@ -29,3 +29,39 @@ export const getUserCourseSummary = async (userId) => {
   const res = await api.get(`/v1/courses/summary/${userId}`);
   return res.data?.data ?? null;
 };
+
+
+export const getCourseSlots = async (courseId) => {
+  try {
+    const response = await api.get(
+      `/v1/courses/${courseId}/batches`
+    );
+
+    return response.data?.data ?? [];
+  } catch (error) {
+
+    throw error;
+  }
+};
+
+
+
+export const selectCourseSlot = async (enrollmentId, slotId) => {
+  const res = await api.post(
+    `/v1/courses/enrollments/${enrollmentId}/slot`,
+    { slotId }
+  );
+  return res.data;
+};
+
+export const createCoursePaymentOrder = async (enrollmentId) => {
+  const res = await api.post(
+    `/v1/courses/enrollments/${enrollmentId}/payment/create`
+  );
+  return res.data;
+};
+
+export const verifyCoursePayment = async (data) => {
+  const res = await api.post("/v1/courses/payment/verify", data);
+  return res.data;
+};

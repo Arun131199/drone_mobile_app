@@ -32,7 +32,8 @@
         "googleMaps": {
           "apiKey": "AIzaSyDqSPnQj5aQY2_Belf1cHZisOLV8Ih3HAY"
         }
-      }
+      },
+      "versionCode": 10
     },
     "web": {
       "favicon": "./assets/favicon.png"

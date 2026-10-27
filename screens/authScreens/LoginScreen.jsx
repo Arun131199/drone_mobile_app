@@ -21,12 +21,12 @@ import { useDispatch, useSelector } from "react-redux";
 import { loginSuccess } from "../../redux/authSlice";
 import { googleAuthUser, loginUser } from "../../service/authApi";
 import { persistAuth } from "../../redux/authSlice";
-import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
+// import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 
-GoogleSignin.configure({
-    webClientId: "86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
-    offlineAccess: false,
-});
+// GoogleSignin.configure({
+//     webClientId: "86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
+//     offlineAccess: false,
+// });
 
 
 function GoogleLogo({ size = 22 }) {
@@ -181,15 +181,18 @@ export default function LoginScreen() {
         setIsGoogleLoading(true);
         try {
             await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+
             const signInResult = await GoogleSignin.signIn();
             const tokens = await GoogleSignin.getTokens();
-            const idToken = tokens.idToken;
+            const idToken = signInResult.data?.idToken;
+            if (!idToken) {
+                throw new Error("Google ID token is missing");
+            }   
             if (!idToken) {
                 Alert.alert("Error", "Could not get Google ID token. Please try again.");
                 return;
             }
-            console.log("Google ID token received:", Boolean(idToken));
-            console.log("Google ID token length:", idToken?.length);
+           
             const res = await googleAuthUser(idToken);
             if (res?.success) {
                 const userData = res.data;
@@ -207,12 +210,10 @@ export default function LoginScreen() {
                 Alert.alert("Error", res?.message || "Google login failed");
             }
         } catch (error) {
-            console.log("Google login error code:", error?.code);
-            console.log("Google login error message:", error?.message);
-            console.log("Google login error response:", error?.response?.data);
 
             if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-                console.log("User cancelled Google sign-in");
+                Alert.alert("User cancelled Google sign-in")
+
             } else if (error.code === statusCodes.IN_PROGRESS) {
                 Alert.alert("Please wait", "Sign-in already in progress");
             } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {

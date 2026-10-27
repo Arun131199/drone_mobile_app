@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   itemContent: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     gap: 8,
   },
@@ -130,6 +130,7 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     fontWeight: '500',
     flex: 1,
+    textAlign:"center"
   },
   activeText: {
     color: '#eab308',
