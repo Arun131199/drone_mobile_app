@@ -9,7 +9,7 @@ import SplashScreen from "./screens/SplashScreen";
 import ServiceDetailScreens from "./screens/ServiceDetailScreens";
 import ServiceBookingScreen from "./screens/serviceScreens/ServiceBookingScreen";
 import MyBooknigsScreen from "./screens/profileScreens/MyBookingScreen";
-import { Provider, useStore } from "react-redux";
+import { Provider } from "react-redux";
 import { store } from "./redux/store";
 import { loginSuccess, logout, restoreAuth, persistAuth } from "./redux/authSlice";
 import ProductDetailsScreen from "./screens/storeScreens/ProductDetailsScreen";
@@ -27,7 +27,7 @@ import AboutScreen from "./screens/profileScreens/AboutScreen";
 import SettingsScreen from "./screens/profileScreens/SettingsScreen";
 import LanguageScreen from "./screens/settingScreen/LanguageScreen";
 import UserGuideScreen from "./screens/settingScreen/UserGuideScreen";
-
+import Constants from "expo-constants";
 import "./localization/i18n";
 import PrivacyPolicyScreen from "./screens/settingScreen/PrivacyPolicyScreen";
 import TermsAndConditionScreen from "./screens/settingScreen/TermsAndConditionScreen";
@@ -43,13 +43,18 @@ import { setCart, persistCart, restoreCart } from "./redux/cartSlice";
 import MyCourseDetailScreen from "./screens/MyCourseDetailScreen";
 import ForgotPasswordScreen from "./screens/authScreens/ForgotPasswordScreen";
 
-import Constants from "expo-constants";
-
-import {AppState,Platform,TouchableOpacity,View,Text,StyleSheet,} from "react-native";
+import {
+  AppState,
+  Platform,
+  TouchableOpacity,
+  View,
+  Text,
+} from "react-native";
 import { checkForOrderUpdates } from "./utils/orderStatusChecker";
 import OrderStatusBanner from "./components/OrderStatusBanner";
 
 import { registerForPushNotificationsAsync } from "./utils/registerForPushNotifications";
+import { getNotifications } from "./utils/notificationsSafe";
 import { updatePushToken } from "./service/notificationApi";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
@@ -58,7 +63,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import OrderConfirmationScreen from "./screens/storeScreens/OrderConfirmationScreen";
 import RpcSlotSelectionScreen from "./screens/RpcSlotSelectionScreen";
-
 
 const Stack = createNativeStackNavigator();
 
@@ -104,96 +108,96 @@ function AppContent() {
     };
   }, [currentUser?.id]);
 
-useEffect(() => {
-  if (
-    !currentUser?.id ||
-    Platform.OS === "web" ||
-    Constants.appOwnership === "expo"
-  ) {
-    return;
-  }
-
-  const Notifications = require("expo-notifications");
-
-  let disposed = false;
-  let inFlight = false;
-  let registeredToken = null;
-
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
-
-  const setupNotifications = async () => {
-    if (disposed || inFlight) return;
-
-    inFlight = true;
-
-    try {
-      const enabled = await AsyncStorage.getItem("notificationsEnabled");
-
-      if (enabled === "false") return;
-
-      const token = await registerForPushNotificationsAsync();
-
-      if (
-        !disposed &&
-        token &&
-        token !== registeredToken &&
-        (await AsyncStorage.getItem("notificationsEnabled")) !== "false"
-      ) {
-        await updatePushToken(currentUser.id, token);
-        registeredToken = token;
-      }
-    } catch (error) {
-      console.warn(
-        "Push registration failed; will retry when app resumes:",
-        error
-      );
-    } finally {
-      inFlight = false;
+  useEffect(() => {
+    if (!currentUser?.id || Platform.OS === "web") {
+      return;
     }
-  };
 
-  setupNotifications();
-
-  const appStateSubscription = AppState.addEventListener(
-    "change",
-    (state) => {
-      if (state === "active") {
-        setupNotifications();
-      }
+    const Notifications = getNotifications();
+    if (!Notifications) {
+      return;
     }
-  );
 
-  const tokenSubscription = Notifications.addPushTokenListener(() => {
-    registeredToken = null;
+    let disposed = false;
+    let inFlight = false;
+    let registeredToken = null;
+
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
+    });
+
+    const setupNotifications = async () => {
+      if (disposed || inFlight) return;
+
+      inFlight = true;
+
+      try {
+        const enabled = await AsyncStorage.getItem("notificationsEnabled");
+
+        if (enabled === "false") return;
+
+        const token = await registerForPushNotificationsAsync();
+
+        if (
+          !disposed &&
+          token &&
+          token !== registeredToken &&
+          (await AsyncStorage.getItem("notificationsEnabled")) !== "false"
+        ) {
+          await updatePushToken(currentUser.id, token);
+          registeredToken = token;
+        }
+      } catch (error) {
+        console.error(
+          "Push registration failed; will retry when app resumes:",
+          error
+        );
+      } finally {
+        inFlight = false;
+      }
+    };
+
     setupNotifications();
-  });
 
-  return () => {
-    disposed = true;
-    appStateSubscription.remove();
-    tokenSubscription.remove();
-  };
-}, [currentUser?.id]);
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (state) => {
+        if (state === "active") {
+          setupNotifications();
+        }
+      }
+    );
+
+    const tokenSubscription = Notifications.addPushTokenListener(() => {
+      registeredToken = null;
+      setupNotifications();
+    });
+
+    return () => {
+      disposed = true;
+      appStateSubscription.remove();
+      tokenSubscription?.remove();
+    };
+  }, [currentUser?.id]);
 
   useEffect(() => {
-    if (Constants.appOwnership === "expo") return;
+    const Notifications = getNotifications();
+    if (!Notifications) return;
 
-    const Notifications = require("expo-notifications");
+    const receivedSubscription = Notifications.addNotificationReceivedListener(
+      () => {}
+    );
 
-      const receivedSubscription = Notifications.addNotificationReceivedListener(() => {
-    });
-
-    const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data;
-      return data;
-    });
+    const responseSubscription =
+      Notifications.addNotificationResponseReceivedListener((response) => {
+        const data = response.notification.request.content.data;
+        return data;
+      });
 
     return () => {
       receivedSubscription?.remove();
@@ -304,16 +308,38 @@ useEffect(() => {
   if (isLocked) {
     return (
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <View style={{ flex: 1, backgroundColor: "#0F172A", justifyContent: "center", alignItems: "center" }}>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "#0F172A",
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
           <Ionicons name="lock-closed" size={64} color="#eab308" />
-          <Text style={{ color: "#fff", fontSize: 18, fontWeight: "700", marginTop: 20 }}>
+          <Text
+            style={{
+              color: "#fff",
+              fontSize: 18,
+              fontWeight: "700",
+              marginTop: 20,
+            }}
+          >
             Vayuratha is Locked
           </Text>
           <Text style={{ color: "#94A3B8", fontSize: 14, marginTop: 8 }}>
-            {authenticating ? "Authenticating..." : "Verify your identity to continue"}
+            {authenticating
+              ? "Authenticating..."
+              : "Verify your identity to continue"}
           </Text>
           <TouchableOpacity
-            style={{ marginTop: 24, backgroundColor: "#eab308", paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}
+            style={{
+              marginTop: 24,
+              backgroundColor: "#eab308",
+              paddingHorizontal: 24,
+              paddingVertical: 12,
+              borderRadius: 12,
+            }}
             onPress={async () => {
               setAuthenticating(true);
               const success = await authenticateWithBiometrics();
@@ -328,151 +354,54 @@ useEffect(() => {
     );
   }
 
-
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {showSplash ? (
-        <SplashScreen onFinish={() => setShowSplash(false)}/>
+        <SplashScreen onFinish={() => setShowSplash(false)} />
       ) : (
         <NavigationContainer ref={navigationRef}>
           <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="MainTabs" component={TabNavigator} />
+            <Stack.Screen name="ServiceDetail" component={ServiceDetailScreens} />
+            <Stack.Screen name="ServiceBooking" component={ServiceBookingScreen} />
+            <Stack.Screen name="MyBookings" component={MyBooknigsScreen} />
+            <Stack.Screen name="StoreDetail" component={ProductDetailsScreen} />
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="Register" component={RegisterScreen} />
+            <Stack.Screen name="BuyScreen" component={ProductBuyScreen} />
+            <Stack.Screen name="MyCourses" component={MyCourseScreen} />
+            <Stack.Screen name="MyWishList" component={MyWishList} />
+            <Stack.Screen name="Address" component={AddressScreen} />
+            <Stack.Screen name="Checkout" component={CheckoutScreen} />
+            <Stack.Screen name="OrderConfirmation" component={OrderConfirmationScreen} />
+            <Stack.Screen name="PaymentMethods" component={PaymentMethod} />
+            <Stack.Screen name="MyCertification" component={CertificationScreen} />
+            <Stack.Screen name="Support" component={SupportScreen} />
+            <Stack.Screen name="About" component={AboutScreen} />
+            <Stack.Screen name="Settings" component={SettingsScreen} />
+            <Stack.Screen name="LanguageScreen" component={LanguageScreen} />
+            <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
+            <Stack.Screen name="TermsAndCondition" component={TermsAndConditionScreen} />
+            <Stack.Screen name="RateMyApp" component={RateMyApp} />
+            <Stack.Screen name="Courses" component={CourseScreen} />
+            <Stack.Screen name="CourseView" component={CourseViewPage} />
+            <Stack.Screen name="Coursecheckout" component={CourseCheckoutScreen} />
+            <Stack.Screen name="RpcBooking" component={RpcBooking} />
+            <Stack.Screen name="BookAppointment" component={BookAppointmentScreen} />
+            <Stack.Screen name="TrackOrders" component={TrackOrdersScreen} />
+            <Stack.Screen name="MyCourseDetail" component={MyCourseDetailScreen} />
+            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+            <Stack.Screen name="UserGuide" component={UserGuideScreen} />
             <Stack.Screen
-              name="MainTabs"
-              component={TabNavigator}
+              name="RpcSlotSelection"
+              component={RpcSlotSelectionScreen}
+              options={{ title: "Select RPC Batch" }}
             />
-
-            <Stack.Screen
-              name="ServiceDetail"
-              component={ServiceDetailScreens}
-            />
-            <Stack.Screen
-              name="ServiceBooking"
-              component={ServiceBookingScreen}
-            />
-            <Stack.Screen
-              name="MyBookings"
-              component={MyBooknigsScreen}
-            />
-            <Stack.Screen
-              name="StoreDetail"
-              component={ProductDetailsScreen}
-            />
-            <Stack.Screen
-              name="Login"
-              component={LoginScreen}
-            />
-            <Stack.Screen
-              name="Register"
-              component={RegisterScreen}
-            />
-            <Stack.Screen
-              name="BuyScreen"
-              component={ProductBuyScreen}
-            />
-            <Stack.Screen
-              name="MyCourses"
-              component={MyCourseScreen}
-            />
-            <Stack.Screen
-              name="MyWishList"
-              component={MyWishList}
-            />
-            <Stack.Screen
-              name="Address"
-              component={AddressScreen}
-            />
-            <Stack.Screen
-              name="Checkout"
-              component={CheckoutScreen}
-            />
-            <Stack.Screen
-              name="OrderConfirmation"
-              component={OrderConfirmationScreen}
-            />
-            <Stack.Screen
-            name="PaymentMethods"
-            component={PaymentMethod}
-            />
-            <Stack.Screen
-            name="MyCertification"
-            component={CertificationScreen}
-            />
-            <Stack.Screen
-            name="Support"
-            component={SupportScreen}
-            />
-            <Stack.Screen
-            name="About"
-            component={AboutScreen}
-            />
-            <Stack.Screen
-            name="Settings"
-            component={SettingsScreen}
-            />
-            <Stack.Screen
-            name="LanguageScreen"
-            component={LanguageScreen}
-            />
-            <Stack.Screen
-            name="PrivacyPolicy"
-            component={PrivacyPolicyScreen}
-            />
-            <Stack.Screen
-            name="TermsAndCondition"
-            component={TermsAndConditionScreen}
-            />
-            <Stack.Screen
-            name="RateMyApp"
-            component={RateMyApp}
-            />
-            <Stack.Screen
-            name="Courses"
-            component={CourseScreen}
-            />
-            <Stack.Screen
-            name="CourseView"
-            component={CourseViewPage}
-            />
-            <Stack.Screen
-            name="Coursecheckout"
-            component={CourseCheckoutScreen}
-            />
-            <Stack.Screen
-            name="RpcBooking"
-            component={RpcBooking}
-            />
-            <Stack.Screen
-            name="BookAppointment"
-            component={BookAppointmentScreen}
-            />
-            <Stack.Screen
-            name="TrackOrders"
-            component={TrackOrdersScreen}
-            />
-           <Stack.Screen
-            name="MyCourseDetail"
-            component={MyCourseDetailScreen}
-            />
-            <Stack.Screen
-            name="ForgotPassword"
-            component={ForgotPasswordScreen}
-            />
-            <Stack.Screen
-            name="UserGuide"
-            component={UserGuideScreen}
-            />
-
-            <Stack.Screen
-             name="RpcSlotSelection"
-             component={RpcSlotSelectionScreen}
-             options={{title: "Select RPC Batch",}}
-            />
-            
           </Stack.Navigator>
         </NavigationContainer>
       )}
 
-       <OrderStatusBanner
+      <OrderStatusBanner
         update={orderUpdateQueue[0]}
         onDismiss={() => setOrderUpdateQueue((prev) => prev.slice(1))}
         onPress={() => {
@@ -483,6 +412,7 @@ useEffect(() => {
     </GestureHandlerRootView>
   );
 }
+
 export default function App() {
   return (
     <Provider store={store}>

@@ -1,11 +1,14 @@
 import * as Device from "expo-device";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import { getNotifications } from "./notificationsSafe";
 
 export const registerForPushNotificationsAsync = async () => {
   if (Platform.OS === "web") return null;
 
-  if (Constants.appOwnership === "expo") {
+  const Notifications = getNotifications();
+
+  if (!Notifications) {
     throw new Error(
       "Push notifications need an installed APK or development build."
     );
@@ -14,8 +17,6 @@ export const registerForPushNotificationsAsync = async () => {
   if (!Device.isDevice) {
     throw new Error("Please test notifications on a physical phone.");
   }
-
-  const Notifications = require("expo-notifications");
 
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
@@ -44,9 +45,7 @@ export const registerForPushNotificationsAsync = async () => {
     throw new Error("EAS project ID is missing.");
   }
 
-  const response = await Notifications.getExpoPushTokenAsync({
-    projectId,
-  });
+  const response = await Notifications.getExpoPushTokenAsync({ projectId });
 
   return response.data;
 };
