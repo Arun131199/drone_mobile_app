@@ -30,7 +30,6 @@ const DEFAULT_HOLD_MINUTES = 15;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// "2026-10-05" -> "05 Oct 2026"
 const formatBatchDate = (value) => {
     if (!value || typeof value !== "string") return "";
     const [y, m, d] = value.split("-");
@@ -79,9 +78,9 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 throw new Error("Course ID is missing. Please go back and try again.");
             }
 
-            const response =bookingType === "COURSE"
-                    ? await getCourseSlots(courseId)
-                    : await getRpcSlots();
+            const response = bookingType === "COURSE"
+                ? await getCourseSlots(courseId)
+                : await getRpcSlots();
 
 
             const slotData = Array.isArray(response)
@@ -123,10 +122,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             },
         });
 
-    // Step 1: hold the seat.  Step 2: start the payment.
     const handleConfirm = async () => {
-
-
         const slotId = getSlotId(selectedSlot);
         if (!slotId) {
             Alert.alert(
@@ -138,11 +134,10 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
         try {
             setProcessing(true);
 
-            const reserve =
-    bookingType === "COURSE"
-                    ? await selectCourseSlot(enrollmentId, slotId)
-                    : await selectRpcSlot(enrollmentId, slotId);
-            
+            const reserve = bookingType === "COURSE"
+                ? await selectCourseSlot(enrollmentId, slotId)
+                : await selectRpcSlot(enrollmentId, slotId);
+
 
             if (!reserve?.success) {
                 Alert.alert("Batch Unavailable", reserve?.message || "This batch is no longer available.");

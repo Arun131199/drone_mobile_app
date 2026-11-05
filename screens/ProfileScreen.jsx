@@ -43,7 +43,6 @@ export default function ProfileScreen() {
     const [otpTarget, setOtpTarget] = useState(null);
     const [otpSending, setOtpSending] = useState(false);
     const [otpVerifying, setOtpVerifying] = useState(false);
-
     const { control, handleSubmit, formState: { errors }, reset, watch } = useForm();
     const [statsData, setStatsData] = useState({ enrolledCount: 0, completedCount: 0, certificatesCount: 0 });
     const [statsLoading, setStatsLoading] = useState(true);
@@ -171,6 +170,7 @@ export default function ProfileScreen() {
         { id: 5, icon: 'document-text-outline', title: 'My Certifications', subtitle: 'View achievements', color: '#8B5CF6', path: "MyCertification" },
         { id: 6, icon: 'help-circle-outline', title: 'Support', subtitle: 'Get help', color: '#eab308', path: "Support" },
         { id: 7, icon: 'information-circle-outline', title: 'About Us', subtitle: 'Learn more', color: '#6B7280', path: "About" },
+        { id: 8, icon: "cash-outline", title: "Referrer To A Friend", subtitle: "Referrer", color: "#0d14dacc", path: "ReferFriend" }
     ];
 
     const loadStats = async () => {
@@ -205,9 +205,7 @@ export default function ProfileScreen() {
     ];
 
     const onUpdateProfile = async (data) => {
-
-        let finalProfileImage = user?.profileImage;
-
+        let finalProfileImage = user?.profileImage
         if (profileImage && profileImage !== user?.profileImage) {
             try {
                 finalProfileImage = await uploadToCloudinary(profileImage);
@@ -270,6 +268,7 @@ export default function ProfileScreen() {
             Alert.alert("Error", error?.response?.data?.message || "Failed to update profile");
         }
     }
+
     const pickProfileImage = async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {

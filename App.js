@@ -38,38 +38,31 @@ import CourseCheckoutScreen from "./screens/CourseCheckoutPage";
 import RpcBooking from "./screens/RpcBooking";
 import BookAppointmentScreen from "./screens/homeScreens/BookAppointmenScreen";
 import TrackOrdersScreen from "./screens/homeScreens/TrackOrderScreen";
-// import {GoogleSignin} from "@react-native-google-signin/google-signin"
+import {GoogleSignin} from "@react-native-google-signin/google-signin"
 import { setCart, persistCart, restoreCart } from "./redux/cartSlice";
 import MyCourseDetailScreen from "./screens/MyCourseDetailScreen";
 import ForgotPasswordScreen from "./screens/authScreens/ForgotPasswordScreen";
-
-import {
-  AppState,
-  Platform,
-  TouchableOpacity,
-  View,
-  Text,
-} from "react-native";
+import {AppState,Platform,TouchableOpacity,View,Text,} from "react-native";
 import { checkForOrderUpdates } from "./utils/orderStatusChecker";
 import OrderStatusBanner from "./components/OrderStatusBanner";
-
 import { registerForPushNotificationsAsync } from "./utils/registerForPushNotifications";
 import { getNotifications } from "./utils/notificationsSafe";
 import { updatePushToken } from "./service/notificationApi";
+import { Analytics } from "./service/analytics";
 import { ThemeProvider } from "./contexts/ThemeContext";
-
 import { authenticateWithBiometrics } from "./utils/biometricAuth";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import OrderConfirmationScreen from "./screens/storeScreens/OrderConfirmationScreen";
 import RpcSlotSelectionScreen from "./screens/RpcSlotSelectionScreen";
+import ReferFriendScreen from "./screens/profileScreens/ReferFriendScreen";
 
 const Stack = createNativeStackNavigator();
 
-// GoogleSignin.configure({
-//   webClientId:"86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
-//   offlineAccess:false
-// })
+GoogleSignin.configure({
+  webClientId:"86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
+  offlineAccess:false
+})
 
 function AppContent() {
   const [appLockEnabled, setAppLockEnabled] = useState(false);
@@ -82,6 +75,7 @@ function AppContent() {
   const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
   const [wasLoggedIn, setWasLoggedIn] = useState(false);
   const navigationRef = useRef(null);
+  const routeNameRef = useRef(null);
 
   const runOrderCheck = async () => {
     if (!currentUser?.id) return;
@@ -93,15 +87,12 @@ function AppContent() {
 
   useEffect(() => {
     runOrderCheck();
-
     const interval = setInterval(runOrderCheck, 60000); // poll every 60s while app is open
-
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
         runOrderCheck();
       }
     });
-
     return () => {
       clearInterval(interval);
       subscription.remove();
@@ -305,6 +296,15 @@ function AppContent() {
     }
   }, [isLoggedIn]);
 
+  // Analytics: link events to the internal user id (no email/phone/name)
+  useEffect(() => {
+    if (isLoggedIn && currentUser?.id) {
+      Analytics.setUser(String(currentUser.id));
+    } else {
+      Analytics.setUser(null);
+    }
+  }, [isLoggedIn, currentUser?.id]);
+
   if (isLocked) {
     return (
       <GestureHandlerRootView style={{ flex: 1 }}>
@@ -359,7 +359,24 @@ function AppContent() {
       {showSplash ? (
         <SplashScreen onFinish={() => setShowSplash(false)} />
       ) : (
-        <NavigationContainer ref={navigationRef}>
+        <NavigationContainer
+          ref={navigationRef}
+          onReady={() => {
+            const current = navigationRef.current?.getCurrentRoute()?.name;
+            routeNameRef.current = current;
+            if (current) {
+              Analytics.logScreen(current);
+            }
+          }}
+          onStateChange={() => {
+            const previous = routeNameRef.current;
+            const current = navigationRef.current?.getCurrentRoute()?.name;
+            if (current && previous !== current) {
+              Analytics.logScreen(current);
+            }
+            routeNameRef.current = current;
+          }}
+        >
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="MainTabs" component={TabNavigator} />
             <Stack.Screen name="ServiceDetail" component={ServiceDetailScreens} />
@@ -397,6 +414,7 @@ function AppContent() {
               component={RpcSlotSelectionScreen}
               options={{ title: "Select RPC Batch" }}
             />
+            <Stack.Screen name="ReferFriend" component={ReferFriendScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       )}

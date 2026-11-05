@@ -72,13 +72,18 @@
           "color": "#eab308"
         }
       ],
+      "@react-native-firebase/app",
       [
         "expo-build-properties",
         {
           "android": {
             "usesCleartextTraffic": false,
-            "enableMinifyInReleaseBuilds": true,
-            "enableShrinkResourcesInReleaseBuilds": true
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false,
+            "extraProguardRules": "-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class * extends androidx.room.RoomDatabase\n-keep class * extends androidx.work.Worker\n-keep class * extends androidx.work.InputMerger"
+          },
+          "ios": {
+            "useFrameworks": "static"
           }
         }
       ]

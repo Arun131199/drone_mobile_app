@@ -22,6 +22,8 @@ import { mapCourseToUI } from "../utils/courseMapper";
 
 const { width, height } = Dimensions.get("window");
 
+const WEBSITE_URL = "https://vayuratha.com/"
+
 export default function CourseViewPage({ route, navigation }) {
     const { data } = route.params;
     const dispatch = useDispatch();
@@ -60,8 +62,9 @@ export default function CourseViewPage({ route, navigation }) {
 
     const handleShare = async () => {
         try {
+            const courseLink = `${WEBSITE_URL}education/courses`
             await Share.share({
-                message: `Check out this course: ${getData.courseName} - ${getData.primaryTitle}`,
+                message: `Check out this course: ${getData.courseName} - ${getData.primaryTitle}\n\n${courseLink}`,
                 title: getData.courseName,
             });
         } catch (error) {

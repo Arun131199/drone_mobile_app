@@ -21,12 +21,12 @@ import { useDispatch, useSelector } from "react-redux";
 import { loginSuccess } from "../../redux/authSlice";
 import { googleAuthUser, loginUser } from "../../service/authApi";
 import { persistAuth } from "../../redux/authSlice";
-// import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
+import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 
-// GoogleSignin.configure({
-//     webClientId: "86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
-//     offlineAccess: false,
-// });
+GoogleSignin.configure({
+    webClientId: "86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
+    offlineAccess: false,
+});
 
 
 function GoogleLogo({ size = 22 }) {
