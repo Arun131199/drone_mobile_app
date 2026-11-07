@@ -23,7 +23,10 @@ import { useSelector } from "react-redux";
 import { useTheme } from "../contexts/ThemeContext";
 import * as DocumentPicker from "expo-document-picker";
 import { Pressable } from "react-native";
+import TrackedTouchable from "../components/TrackedTouchable";
+import { Analytics } from "../service/analytics";
 
+const clip = (value) => String(value ?? "").slice(0, 100);
 
 export default function RpcBooking({ navigation }) {
     const [isLoading, setIsLoading] = useState(false);
@@ -63,6 +66,7 @@ export default function RpcBooking({ navigation }) {
     });
 
     const pickDocument = async (documentType) => {
+        Analytics.logEvent("rpc_document_pick_tap", { document_type: documentType });
         try {
             const result = await DocumentPicker.getDocumentAsync({
                 type: [
@@ -83,6 +87,7 @@ export default function RpcBooking({ navigation }) {
             const maxSize = 10 * 1024 * 1024;
 
             if (file.size && file.size > maxSize) {
+                Analytics.logEvent("rpc_document_too_large", { document_type: documentType });
                 Alert.alert(
                     "File Too Large",
                     "Please select a file smaller than 10 MB."
@@ -99,7 +104,13 @@ export default function RpcBooking({ navigation }) {
                     size: file.size || 0,
                 },
             }));
+
+            Analytics.logEvent("rpc_document_selected", {
+                document_type: documentType,
+                file_kind: file.mimeType === "application/pdf" ? "pdf" : "image",
+            });
         } catch (error) {
+            Analytics.logEvent("rpc_document_pick_failed", { document_type: documentType });
             Alert.alert(
                 "Upload Error",
                 "Unable to select the document. Please try again."
@@ -108,6 +119,7 @@ export default function RpcBooking({ navigation }) {
     };
 
     const removeDocument = (documentType) => {
+        Analytics.logEvent("rpc_document_removed", { document_type: documentType });
         setDocuments((prev) => ({
             ...prev,
             [documentType]: null,
@@ -124,6 +136,7 @@ export default function RpcBooking({ navigation }) {
 
     const handleBookingForSelect = (value) => {
         setBookingFor(value);
+        Analytics.logEvent("rpc_booking_for_select", { booking_for: value });
         if (value === "me" && currentUser) {
             setValue("name", currentUser.name || "", { shouldValidate: true });
             setValue("email", currentUser.email || "", { shouldValidate: true });
@@ -133,6 +146,12 @@ export default function RpcBooking({ navigation }) {
             setValue("email", "");
             setValue("mobile", "");
         }
+    };
+
+    const toggleAgreed = () => {
+        const next = !isAgreed;
+        setIsAgreed(next);
+        Analytics.logEvent("rpc_terms_toggle", { agreed: next ? 1 : 0 });
     };
 
     const validateMobile = (value) => {
@@ -247,8 +266,15 @@ export default function RpcBooking({ navigation }) {
         );
     };
 
+    const onInvalid = (formErrors) => {
+        Analytics.logEvent("rpc_form_validation_failed", {
+            fields: clip(Object.keys(formErrors || {}).join(",")),
+        });
+    };
+
     const onSubmit = async (data) => {
         if (!bookingFor) {
+            Analytics.logEvent("rpc_submit_blocked", { reason: "booking_for_missing" });
             Alert.alert(
                 "Selection Required",
                 "Please select whether this booking is for you or someone else."
@@ -257,6 +283,7 @@ export default function RpcBooking({ navigation }) {
         }
 
         if (!isAgreed) {
+            Analytics.logEvent("rpc_submit_blocked", { reason: "terms_not_agreed" });
             setToast({
                 visible: true,
                 message: "Please agree to the terms and conditions",
@@ -270,6 +297,7 @@ export default function RpcBooking({ navigation }) {
             !documents.aadhaarCard ||
             !documents.passport
         ) {
+            Analytics.logEvent("rpc_submit_blocked", { reason: "documents_missing" });
             Alert.alert(
                 "Documents Required",
                 "Please upload your 10th marksheet, Aadhaar card and passport."
@@ -277,6 +305,7 @@ export default function RpcBooking({ navigation }) {
             return;
         }
 
+        Analytics.logEvent("rpc_submit_attempt", { booking_for: bookingFor });
         setIsLoading(true);
 
         try {
@@ -311,6 +340,7 @@ export default function RpcBooking({ navigation }) {
                 );
             }
 
+            Analytics.logEvent("rpc_enrollment_created", { booking_for: bookingFor });
             setIsLoading(false);
 
             navigation.navigate("RpcSlotSelection", {
@@ -323,6 +353,7 @@ export default function RpcBooking({ navigation }) {
             });
 
         } catch (error) {
+            Analytics.logEvent("rpc_enrollment_failed", { booking_for: bookingFor });
             setIsLoading(false);
             setToast({
                 visible: true,
@@ -351,13 +382,14 @@ export default function RpcBooking({ navigation }) {
                 >
                     {/* Header */}
                     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-                        <TouchableOpacity
+                        <TrackedTouchable
+                            trackName="rpc_back_tap"
                             onPress={() => navigation.goBack()}
                             style={[styles.backButton, { backgroundColor: colors.card }]}
                             activeOpacity={0.7}
                         >
                             <Ionicons name="chevron-back" size={24} color={colors.text} />
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                         <Text style={[styles.headerTitle, { color: colors.text }]}>RPC Resgistration</Text>
                         <View style={styles.headerRight} />
                     </View>
@@ -734,7 +766,7 @@ export default function RpcBooking({ navigation }) {
                     <View style={styles.termsContainer}>
                         <TouchableOpacity
                             style={styles.checkboxContainer}
-                            onPress={() => setIsAgreed(!isAgreed)}
+                            onPress={toggleAgreed}
                             activeOpacity={0.7}
                         >
                             <View style={[
@@ -748,11 +780,23 @@ export default function RpcBooking({ navigation }) {
                             </View>
                             <Text style={[styles.termsText, { color: colors.textSecondary }]}>
                                 I agree to the{" "}
-                                <Text style={styles.termsLink} onPress={() => navigation.navigate("PrivacyPolicy")}>
+                                <Text
+                                    style={styles.termsLink}
+                                    onPress={() => {
+                                        Analytics.logButton("rpc_terms_link_tap");
+                                        navigation.navigate("TermsAndCondition");
+                                    }}
+                                >
                                     Terms & Conditions
                                 </Text>
                                 {" "}and{" "}
-                                <Text style={styles.termsLink} onPress={() => navigation.navigate("TermsAndCondition")}>
+                                <Text
+                                    style={styles.termsLink}
+                                    onPress={() => {
+                                        Analytics.logButton("rpc_privacy_link_tap");
+                                        navigation.navigate("PrivacyPolicy");
+                                    }}
+                                >
                                     Privacy Policy
                                 </Text>
                             </Text>
@@ -765,9 +809,11 @@ export default function RpcBooking({ navigation }) {
                 {/* Bottom Action Bar */}
                 <View style={[styles.bottomContainer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
                     <View style={styles.bottomContent}>
-                        <TouchableOpacity
+                        <TrackedTouchable
+                            trackName="rpc_submit_tap"
+                            trackParams={{ booking_for: bookingFor || "none" }}
                             style={[styles.submitButton, (!isAgreed || isLoading) && styles.submitButtonDisabled]}
-                            onPress={handleSubmit(onSubmit)}
+                            onPress={handleSubmit(onSubmit, onInvalid)}
                             disabled={!isAgreed || isLoading}
                             activeOpacity={0.8}
                         >
@@ -786,7 +832,7 @@ export default function RpcBooking({ navigation }) {
                                     </>
                                 )}
                             </LinearGradient>
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                     </View>
                 </View>
             </KeyboardAvoidingView>
@@ -800,6 +846,7 @@ export default function RpcBooking({ navigation }) {
         </SafeAreaView>
     );
 }
+
 
 const styles = StyleSheet.create({
     container: {

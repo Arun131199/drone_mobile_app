@@ -8,6 +8,8 @@ import { addToCart } from "../../redux/cartSlice";
 import { getProductReviews, addProductReview } from "../../service/productApi";
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "../../contexts/ThemeContext";
+import TrackedTouchable from "../../components/TrackedTouchable";
+import { Analytics } from "../../service/analytics";
 const { width, height } = Dimensions.get("window");
 
 
@@ -35,6 +37,15 @@ export default function ProductDetailsScreen({ route }) {
     const currentUser = useSelector((state) => state.auth.user);
     const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
 
+    const productIdText = String(product.id);
+
+    const getTrackItem = (qty) => ({
+        item_id: productIdText,
+        item_name: product.productName || product.name || "",
+        price: Number(product.price) || 0,
+        quantity: qty,
+    });
+
     useEffect(() => {
         Animated.timing(fadeAnim, {
             toValue: 1,
@@ -42,6 +53,15 @@ export default function ProductDetailsScreen({ route }) {
             useNativeDriver: true,
         }).start();
     }, []);
+
+    useEffect(() => {
+        Analytics.logViewItem({
+            id: product.id,
+            name: product.productName || product.name || "",
+            category: product.category ? String(product.category) : "uncategorized",
+            price: Number(product.price) || 0,
+        });
+    }, [product.id]);
 
     const loadReviews = () => {
         setReviewsLoading(true);
@@ -150,6 +170,7 @@ export default function ProductDetailsScreen({ route }) {
             images: product.images || [],
             quantity,
         }));
+        Analytics.logAddToCart(getTrackItem(quantity));
     };
 
     const handleBuyNow = () => {
@@ -226,6 +247,10 @@ export default function ProductDetailsScreen({ route }) {
             );
 
             if (res?.success) {
+                Analytics.logEvent("review_submitted", {
+                    product_id: productIdText,
+                    rating: myRating,
+                });
                 setMyRating(0);
                 setMyReviewText("");
                 setMyReviewImage(null);
@@ -246,17 +271,21 @@ export default function ProductDetailsScreen({ route }) {
             <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
             <View style={[styles.headerWrapper, { backgroundColor: colors.background }]}>
                 <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-                    <TouchableOpacity
+                    <TrackedTouchable
+                        trackName="product_back_tap"
+                        trackParams={{ product_id: productIdText }}
                         onPress={() => navigation.goBack()}
                         style={[styles.headerButton, { backgroundColor: colors.card }]}
                         activeOpacity={0.7}
                     >
                         <Ionicons name="chevron-back" size={24} color={colors.text} />
-                    </TouchableOpacity>
+                    </TrackedTouchable>
                     <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
                         {product.name}
                     </Text>
-                    <TouchableOpacity
+                    <TrackedTouchable
+                        trackName="wishlist_toggle_tap"
+                        trackParams={{ product_id: productIdText, action: isFavorite ? "remove" : "add" }}
                         onPress={toggleFavorite}
                         style={[styles.headerButton, { backgroundColor: colors.card }]}
                         activeOpacity={0.7}
@@ -266,7 +295,7 @@ export default function ProductDetailsScreen({ route }) {
                             size={24}
                             color={isFavorite ? '#EF4444' : colors.text}
                         />
-                    </TouchableOpacity>
+                    </TrackedTouchable>
                 </View>
             </View>
             <ScrollView
@@ -364,37 +393,43 @@ export default function ProductDetailsScreen({ route }) {
                             {product.description}
                         </Text>
                         {product.description && product.description.length > 150 && (
-                            <TouchableOpacity
+                            <TrackedTouchable
+                                trackName="description_read_more_tap"
+                                trackParams={{ product_id: productIdText, action: isDescriptionExpanded ? "collapse" : "expand" }}
                                 onPress={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
                                 style={styles.readMoreButton}
                             >
                                 <Text style={styles.readMoreText}>
                                     {isDescriptionExpanded ? 'Read Less' : 'Read More'}
                                 </Text>
-                            </TouchableOpacity>
+                            </TrackedTouchable>
                         )}
                     </View>
 
                     <View style={styles.quantitySection}>
                         <Text style={[styles.sectionTitle, { color: colors.text }]}>Quantity</Text>
                         <View style={[styles.quantitySelector, { borderColor: colors.border }]}>
-                            <TouchableOpacity
+                            <TrackedTouchable
+                                trackName="quantity_decrease_tap"
+                                trackParams={{ product_id: productIdText, quantity }}
                                 style={[styles.quantityButton, { backgroundColor: colors.card }, quantity <= 1 && styles.quantityButtonDisabled]}
                                 onPress={decrementQuantity}
                                 disabled={quantity <= 1}
                                 activeOpacity={0.7}
                             >
                                 <Ionicons name="remove" size={20} color={quantity <= 1 ? colors.textSecondary : colors.text} />
-                            </TouchableOpacity>
+                            </TrackedTouchable>
                             <Text style={[styles.quantityText, { color: colors.text }]}>{quantity}</Text>
-                            <TouchableOpacity
+                            <TrackedTouchable
+                                trackName="quantity_increase_tap"
+                                trackParams={{ product_id: productIdText, quantity }}
                                 style={[styles.quantityButton, { backgroundColor: colors.card }, quantity >= 10 && styles.quantityButtonDisabled]}
                                 onPress={incrementQuantity}
                                 disabled={quantity >= 10}
                                 activeOpacity={0.7}
                             >
                                 <Ionicons name="add" size={20} color={quantity >= 10 ? colors.textSecondary : colors.text} />
-                            </TouchableOpacity>
+                            </TrackedTouchable>
                         </View>
                     </View>
 
@@ -436,14 +471,19 @@ export default function ProductDetailsScreen({ route }) {
                             <Text style={[styles.writeReviewTitle, { color: colors.text }]}>Write a Review</Text>
                             <View style={styles.starSelector}>
                                 {[1, 2, 3, 4, 5].map((star) => (
-                                    <TouchableOpacity key={star} onPress={() => setMyRating(star)}>
+                                    <TrackedTouchable
+                                        key={star}
+                                        trackName="review_star_select_tap"
+                                        trackParams={{ product_id: productIdText, rating: star }}
+                                        onPress={() => setMyRating(star)}
+                                    >
                                         <Ionicons
                                             name={star <= myRating ? "star" : "star-outline"}
                                             size={28}
                                             color="#F59E0B"
                                             style={{ marginRight: 4 }}
                                         />
-                                    </TouchableOpacity>
+                                    </TrackedTouchable>
                                 ))}
                             </View>
                             <TextInput
@@ -459,21 +499,30 @@ export default function ProductDetailsScreen({ route }) {
                             {myReviewImage ? (
                                 <View style={styles.reviewImagePreviewWrap}>
                                     <Image source={{ uri: myReviewImage }} style={styles.reviewImagePreview} />
-                                    <TouchableOpacity
+                                    <TrackedTouchable
+                                        trackName="review_remove_photo_tap"
+                                        trackParams={{ product_id: productIdText }}
                                         style={styles.removeReviewImageBtn}
                                         onPress={() => setMyReviewImage(null)}
                                     >
                                         <Ionicons name="close-circle" size={22} color="#EF4444" />
-                                    </TouchableOpacity>
+                                    </TrackedTouchable>
                                 </View>
                             ) : (
-                                <TouchableOpacity style={[styles.addReviewImageBtn, { backgroundColor: colors.background, borderColor: colors.border }]} onPress={pickReviewImage}>
+                                <TrackedTouchable
+                                    trackName="review_add_photo_tap"
+                                    trackParams={{ product_id: productIdText }}
+                                    style={[styles.addReviewImageBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
+                                    onPress={pickReviewImage}
+                                >
                                     <Ionicons name="camera-outline" size={18} color={colors.textSecondary} />
                                     <Text style={[styles.addReviewImageText, { color: colors.textSecondary }]}>Add Photo (optional)</Text>
-                                </TouchableOpacity>
+                                </TrackedTouchable>
                             )}
 
-                            <TouchableOpacity
+                            <TrackedTouchable
+                                trackName="review_submit_tap"
+                                trackParams={{ product_id: productIdText, rating: myRating }}
                                 style={[styles.submitReviewButton, submittingReview && { opacity: 0.6 }]}
                                 onPress={handleSubmitReview}
                                 disabled={submittingReview}
@@ -482,7 +531,7 @@ export default function ProductDetailsScreen({ route }) {
                                 <Text style={styles.submitReviewText}>
                                     {submittingReview ? "Submitting..." : "Submit Review"}
                                 </Text>
-                            </TouchableOpacity>
+                            </TrackedTouchable>
                         </View>
 
                         {reviewsLoading ? (
@@ -527,21 +576,25 @@ export default function ProductDetailsScreen({ route }) {
                     )}
                 </View>
                 <View style={styles.bottomActions}>
-                    <TouchableOpacity
+                    <TrackedTouchable
+                        trackName="add_to_cart_tap"
+                        trackParams={{ product_id: productIdText, quantity }}
                         style={[styles.bottomButton, styles.addToCartButton]}
                         onPress={handleAddToCart}
                         activeOpacity={0.7}
                     >
                         <Ionicons name="cart-outline" size={20} color="#FFFFFF" />
                         <Text style={styles.bottomButtonText}>Add to Cart</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
+                    </TrackedTouchable>
+                    <TrackedTouchable
+                        trackName="buy_now_tap"
+                        trackParams={{ product_id: productIdText, quantity }}
                         style={[styles.bottomButton, styles.buyNowButton]}
                         onPress={handleBuyNow}
                         activeOpacity={0.7}
                     >
                         <Text style={styles.bottomButtonText}>Buy Now</Text>
-                    </TouchableOpacity>
+                    </TrackedTouchable>
                 </View>
             </View>
         </SafeAreaView>

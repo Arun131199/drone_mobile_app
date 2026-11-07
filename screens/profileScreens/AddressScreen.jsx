@@ -15,6 +15,7 @@ import {
 } from "../../service/addressApi";
 import { lookupPincode } from "../../service/pincodeApi";
 import MapPickerModal from "../../components/MapPickerModal";
+import { Analytics } from "../../service/analytics";
 
 const { width } = Dimensions.get('window');
 
@@ -102,12 +103,17 @@ export default function AddressScreen() {
     }
 
     const handleAddAddress = () => {
+        Analytics.logButton("add_new_address");
         setAddAddress(emptyForm);
         setEditingId(null);
-        setOpenModal(true)
+        setOpenModal(true);
     };
 
     const handleEditAddress = (item) => {
+        Analytics.logButton("edit_address", {
+            address_type: item.addressType || "HOME",
+        });
+
         setAddAddress({
             addressType: item.addressType || "HOME",
             fullName: item.fullName || "",
@@ -120,6 +126,7 @@ export default function AddressScreen() {
             pincode: item.postalCode || "",
             isDefault: item.isDefault || false,
         });
+
         setEditingId(item.id);
         setOpenModal(true);
     };
@@ -149,6 +156,7 @@ export default function AddressScreen() {
     };
 
     const handleSaveAddress = async () => {
+        Analytics.logButton("address_updated");
         if (!currentUser?.id) {
             Alert.alert("Login Required", "Please login to manage addresses");
             return;
@@ -174,6 +182,10 @@ export default function AddressScreen() {
                 const res = await updateUserAddress(currentUser.id, editingId, payload);
                 if (res?.success) {
                     dispatch(updateAddress({ id: editingId, ...res.data }));
+                    Analytics.logButton("address_added", {
+                        address_type: payload.addressType,
+                        is_default: payload.isDefault,
+                    });
                 } else {
                     Alert.alert("Error", res?.message || "Failed to update address");
                     return;
@@ -182,6 +194,14 @@ export default function AddressScreen() {
                 const res = await addUserAddress(currentUser.id, payload);
                 if (res?.success) {
                     dispatch(addAddress(res.data));
+                    Analytics.logButton("address_added", {
+                        address_type: payload.addressType,
+                        is_default: payload.isDefault,
+                    });
+                    Analytics.logButton("address_added", {
+                        address_type: payload.addressType,
+                        is_default: payload.isDefault,
+                    });
                 } else {
                     Alert.alert("Error", res?.message || "Failed to add address");
                     return;
@@ -210,6 +230,9 @@ export default function AddressScreen() {
                             const res = await deleteUserAddress(currentUser.id, item.id);
                             if (res?.success) {
                                 dispatch(removeAddress({ id: item.id }));
+                                Analytics.logButton("address_deleted", {
+                                    address_type: item.addressType || "HOME",
+                                });
                             } else {
                                 Alert.alert("Error", res?.message || "Failed to delete address");
                             }
@@ -226,6 +249,10 @@ export default function AddressScreen() {
         try {
             const res = await setDefaultAddress(currentUser.id, item.id);
             if (res?.success) {
+                Analytics.logButton("set_default_address", {
+                    address_type: item.addressType || "HOME",
+                });
+
                 loadAddresses();
             }
         } catch (error) {
@@ -234,6 +261,10 @@ export default function AddressScreen() {
     };
 
     const handleSelectAddress = (item) => {
+        Analytics.logButton("select_delivery_address", {
+            address_type: item.addressType || "HOME",
+            is_default: item.isDefault || false,
+        });
         const formattedAddress = formatAddress(item);
         Alert.alert('Address Selected', `Delivery to: ${formattedAddress}`);
     };
@@ -251,6 +282,10 @@ export default function AddressScreen() {
 
         return parts.join(', ');
     };
+
+    useEffect(() => {
+        Analytics.logScreen("address_screen");
+    }, []);
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>

@@ -9,7 +9,7 @@ import { getMyCertificates } from "../../service/courseApi";
 import { useTheme } from "../../contexts/ThemeContext";
 import { File, Directory, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-
+import { Analytics } from "../../service/analytics";
 
 const { width } = Dimensions.get('window');
 
@@ -30,11 +30,18 @@ export default function CertificationScreen() {
             setLoading(false);
             return;
         }
+
         setLoading(true);
+
         try {
             const data = await getMyCertificates(currentUser.id);
             setCertifications(data);
-        } catch {
+
+            Analytics.logEvent("certificates_loaded", {
+                certificate_count: data?.length || 0,
+            });
+        } catch (error) {
+            Analytics.logEvent("certificates_load_failed");
         } finally {
             setLoading(false);
         }
@@ -57,18 +64,28 @@ export default function CertificationScreen() {
 
     const handleShare = async (cert) => {
         try {
+            Analytics.logButton("share_certificate", {
+                course_name: cert.courseName,
+            });
+
             await Share.share({
                 message: `I earned a certificate in ${cert.courseName} from Vayuratha! 🎓`,
                 title: cert.courseName,
             });
-        } catch {
+        } catch (error) {
+            Analytics.logEvent("certificate_share_failed");
         }
     };
 
     const handleViewCertificate = (cert) => {
         if (cert.certificateUrl) {
+            Analytics.logEvent("certificate_view", {
+                course_name: cert.courseName,
+            });
+
             Linking.openURL(cert.certificateUrl).catch(() => {
                 Alert.alert("Error", "Could not open certificate link.");
+                Analytics.logEvent("certificate_view_failed");
             });
         }
     };
@@ -76,18 +93,34 @@ export default function CertificationScreen() {
     const handleDownloadCertificate = async (cert) => {
         if (!cert.certificateUrl) return;
 
+        Analytics.logButton("download_certificate", {
+            course_name: cert.courseName,
+        });
+
         setDownloadingId(cert.enrollmentId);
+
         try {
             const certsDir = new Directory(Paths.document, "certificates");
+
             if (!certsDir.exists) {
                 certsDir.create({ intermediates: true });
             }
 
             const fileName = `${cert.enrollmentId}_${cert.courseName.replace(/\s+/g, "_")}.pdf`;
-            const output = await File.downloadFileAsync(cert.certificateUrl, certsDir, { newFileName: fileName });
+
+            const output = await File.downloadFileAsync(
+                cert.certificateUrl,
+                certsDir,
+                { newFileName: fileName }
+            );
 
             if (output?.exists) {
+                Analytics.logEvent("certificate_download_success", {
+                    course_name: cert.courseName,
+                });
+
                 const isAvailable = await Sharing.isAvailableAsync();
+
                 if (isAvailable) {
                     await Sharing.shareAsync(output.uri, {
                         mimeType: "application/pdf",
@@ -98,14 +131,20 @@ export default function CertificationScreen() {
                     Alert.alert("Downloaded", `Certificate saved to ${output.uri}`);
                 }
             } else {
+                Analytics.logEvent("certificate_download_failed");
                 Alert.alert("Error", "Failed to download certificate.");
             }
         } catch (error) {
+            Analytics.logEvent("certificate_download_failed");
             Alert.alert("Error", "Could not download the certificate. Please try again.");
         } finally {
             setDownloadingId(null);
         }
     };
+
+    useEffect(() => {
+        Analytics.logScreen("certification_screen");
+    }, []);
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>

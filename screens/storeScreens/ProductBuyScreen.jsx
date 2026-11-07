@@ -26,6 +26,7 @@ import { getUserAddresses } from "../../service/addressApi";
 import { setAddresses } from "../../redux/addressSlice";
 import NotificationModal from "../../components/NotificationModal";
 import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../../service/notificationCenter";
+import { Analytics } from "../../service/analytics";
 
 const { width, height } = Dimensions.get('window');
 
@@ -376,14 +377,17 @@ export default function ProductBuyScreen({ route }) {
             state: "",
         });
     };
+
     const handleEditAddress = () => {
+        Analytics.logButton("edit_delivery_address");
         navigation.navigate("Address");
     };
+
 
     const handleAddNewAddress = () => {
+        Analytics.logButton("add_delivery_address");
         navigation.navigate("Address");
     };
-
     const couponCode = watch('coupon');
 
     // Trigger celebration effects
@@ -474,8 +478,18 @@ export default function ProductBuyScreen({ route }) {
 
     const handleQuantityChange = (type) => {
         if (type === 'increment') {
+            Analytics.logButton("increase_quantity", {
+                product_name: product?.name || "cart",
+                current_quantity: productQuantity,
+            });
+
             setProductQuantity(prev => prev + 1);
         } else {
+            Analytics.logButton("decrease_quantity", {
+                product_name: product?.name || "cart",
+                current_quantity: productQuantity,
+            });
+
             if (productQuantity > 1) {
                 setProductQuantity(prev => prev - 1);
             } else {
@@ -496,6 +510,11 @@ export default function ProductBuyScreen({ route }) {
     };
 
     const handleCheckout = () => {
+        Analytics.logButton("proceed_to_checkout", {
+            total_amount: Number(totalPrice),
+            currency: "INR",
+            item_count: items.length,
+        });
         if (!selectedAddressId) {
             Alert.alert('Address Required', 'Please select or add a delivery address first');
             return;
@@ -568,6 +587,10 @@ export default function ProductBuyScreen({ route }) {
         };
         loadUnreadCount();
     }, [currentUser?.id]);
+
+    useEffect(() => {
+        Analytics.logScreen("shopping_cart");
+    }, []);
 
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
@@ -840,7 +863,13 @@ export default function ProductBuyScreen({ route }) {
                                             key={item.id}
                                             style={[styles.addressCard, { backgroundColor: colors.background, borderColor: colors.border }, isSelected && styles.selectedAddressCard]}
                                             activeOpacity={0.85}
-                                            onPress={() => setSelectedAddressId(item.id)}
+                                            onPress={() => {
+                                                Analytics.logButton("select_delivery_address", {
+                                                    city: item.city,
+                                                });
+
+                                                setSelectedAddressId(item.id);
+                                            }}
                                         >
                                             <View style={styles.addressCardContent}>
                                                 <View style={styles.addressRadioWrapper}>

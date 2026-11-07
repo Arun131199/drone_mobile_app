@@ -11,8 +11,9 @@ import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { getMyReferral } from "../../service/referralApi";
+import { Analytics } from "../../service/analytics";
 
-const WEBSITE_BASE_URL = "https://www.vayuratha.com/"; 
+const WEBSITE_BASE_URL = "https://play.google.com/store/apps/details?id=com.arun1311.vayurathaecom&pcampaignid=web_share";
 
 export default function ReferFriendScreen({ navigation }) {
     const currentUser = useSelector((state) => state.auth.user);
@@ -25,12 +26,20 @@ export default function ReferFriendScreen({ navigation }) {
         const load = async () => {
             try {
                 const res = await getMyReferral(currentUser.id);
+
                 if (res?.success) {
                     setCode(res.data.code);
                     setCount(res.data.referralCount);
+
+                    Analytics.logEvent("referral_data_loaded", {
+                        referral_count: res.data.referralCount,
+                    });
+                } else {
+                    Analytics.logEvent("referral_data_load_failed");
                 }
             } catch (error) {
                 console.error("Failed to load referral:", error);
+                Analytics.logEvent("referral_data_load_failed");
             } finally {
                 setLoading(false);
             }
@@ -40,21 +49,35 @@ export default function ReferFriendScreen({ navigation }) {
 
     const handleShare = async () => {
         try {
-            await Share.share({
+            Analytics.logButton("share_referral");
+
+            const result = await Share.share({
                 title: "Join Vayuratha",
                 message:
                     `Join me on Vayuratha! Use my referral code ${code} while signing up.\n\n` +
-                    `${WEBSITE_BASE_URL}/register?ref=${code}`,
+                    `${WEBSITE_BASE_URL}`,
             });
+
+            if (result.action === Share.sharedAction) {
+                Analytics.logEvent("referral_share_success");
+            }
         } catch (error) {
             console.error("Share failed:", error);
+            Analytics.logEvent("referral_share_failed");
         }
     };
 
     const handleCopy = async () => {
-        await Clipboard.setStringAsync(code);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        try {
+            await Clipboard.setStringAsync(code);
+            setCopied(true);
+
+            Analytics.logButton("copy_referral_code");
+
+            setTimeout(() => setCopied(false), 2000);
+        } catch (error) {
+            Analytics.logEvent("referral_copy_failed");
+        }
     };
 
     if (loading) {
@@ -65,9 +88,18 @@ export default function ReferFriendScreen({ navigation }) {
         );
     }
 
+    useEffect(() => {
+        Analytics.logScreen("refer_friend_screen");
+    }, []);
+
     return (
         <View style={styles.container}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
+            <TouchableOpacity onPress={() => {
+                Analytics.logButton("refer_friend_back");
+                navigation.goBack();
+            }}
+                style={styles.back}
+            >
                 <Ionicons name="arrow-back" size={24} color="#fff" />
             </TouchableOpacity>
 

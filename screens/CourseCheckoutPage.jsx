@@ -21,6 +21,7 @@ import { useNavigation } from "@react-navigation/native";
 import RazorpayCheckout from "../components/RazorpayCheckout";
 import { createRazorpayOrder, verifyRazorpayPayment } from "../service/paymentApi";
 import { enrollCourse } from "../service/courseApi";
+import { Analytics } from "../service/analytics";
 
 export default function CourseCheckoutScreen({ route }) {
     const { course } = route.params;
@@ -28,7 +29,6 @@ export default function CourseCheckoutScreen({ route }) {
     const user = useSelector(state => state.auth.user);
     const addressList = useSelector(state => state.address.addressItem);
     const defaultAddress = addressList?.find((a) => a.isDefault) || addressList?.[0];
-
     const [isLoading, setIsLoading] = useState(false);
     const [isAgreed, setIsAgreed] = useState(false);
     const [razorpayVisible, setRazorpayVisible] = useState(false);
@@ -103,6 +103,12 @@ export default function CourseCheckoutScreen({ route }) {
             const res = await enrollCourse(enrollmentData);
 
             if (res?.success) {
+                Analytics.logEvent("course_enrollment_success", {
+                    course_id: String(course.id),
+                    course_name: course?.courseName || "unknown",
+                    course_price: Number(course?.price || 499),
+                    currency: "INR",
+                });
                 reset();
                 Alert.alert(
                     "Success",
@@ -144,6 +150,12 @@ export default function CourseCheckoutScreen({ route }) {
         }
 
         setIsLoading(true);
+        Analytics.logButton("course_pay_and_enroll", {
+            course_id: String(course?.id || ""),
+            course_name: course?.courseName || "unknown",
+            course_price: Number(course?.price || 499),
+            currency: "INR",
+        });
 
         try {
             const enrollmentData = {
@@ -167,6 +179,10 @@ export default function CourseCheckoutScreen({ route }) {
                     res?.message || "Unable to submit course enrollment."
                 );
             }
+            Analytics.logEvent("course_enrollment_submitted", {
+                course_id: String(course.id),
+                course_name: course?.courseName || "unknown",
+            });
 
             navigation.navigate("RpcSlotSelection", {
                 bookingType: "COURSE",
@@ -174,6 +190,12 @@ export default function CourseCheckoutScreen({ route }) {
                 courseId: course.id,
                 course: course,
                 userInfo: formData,
+
+            });
+
+            Analytics.logButton("course_slot_selection_opened", {
+                course_id: String(course.id),
+                enrollment_id: String(res.data.enrollmentId),
             });
         } catch (error) {
             Alert.alert(
@@ -217,11 +239,24 @@ export default function CourseCheckoutScreen({ route }) {
     };
 
     const handlePaymentFailure = (data) => {
-        setRazorpayVisible(false);
-        Alert.alert("Payment Failed", data?.error?.description || "Your payment could not be processed.");
-    };
+        Analytics.logEvent("course_payment_failed", {
+            course_id: String(course?.id || ""),
+            error_code: String(data?.error?.code || "unknown"),
+        });
 
+        setRazorpayVisible(false);
+
+        Alert.alert(
+            "Payment Failed",
+            data?.error?.description || "Your payment could not be processed."
+        );
+    };
+    
     const handlePaymentCancel = () => {
+        Analytics.logEvent("course_payment_cancelled", {
+            course_id: String(course?.id || ""),
+        });
+
         setRazorpayVisible(false);
     };
 
@@ -234,6 +269,10 @@ export default function CourseCheckoutScreen({ route }) {
             year: 'numeric'
         });
     };
+
+    useEffect(() => {
+        Analytics.logScreen("course_checkout");
+    }, []);
 
     return (
         <SafeAreaView style={styles.container} >

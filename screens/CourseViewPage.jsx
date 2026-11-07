@@ -11,6 +11,7 @@ import {
     Share,
     StatusBar,
     ActivityIndicator,
+    Alert,
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,10 +20,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import { toggleWishlistItem } from "../redux/wishlistSlice";
 import { getCourseById } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
+import { Analytics } from "../service/analytics";
 
 const { width, height } = Dimensions.get("window");
 
-const WEBSITE_URL = "https://vayuratha.com/"
+const WEBSITE_URL = "https://play.google.com/store/apps/details?id=com.arun1311.vayurathaecom&pcampaignid=web_share"
 
 export default function CourseViewPage({ route, navigation }) {
     const { data } = route.params;
@@ -59,10 +61,14 @@ export default function CourseViewPage({ route, navigation }) {
         }).start();
     }, []);
 
-
     const handleShare = async () => {
         try {
-            const courseLink = `${WEBSITE_URL}education/courses`
+
+            Analytics.logButton("share_course", {
+                course_id: String(getData?.id || data.id),
+                course_name: getData?.courseName || "unknown",
+            });
+            const courseLink = `${WEBSITE_URL}`
             await Share.share({
                 message: `Check out this course: ${getData.courseName} - ${getData.primaryTitle}\n\n${courseLink}`,
                 title: getData.courseName,
@@ -73,10 +79,19 @@ export default function CourseViewPage({ route, navigation }) {
     };
 
     const toggleWishlist = () => {
+        Analytics.logButton(
+            isWishlisted ? "remove_course_from_wishlist" : "add_course_to_wishlist",
+            {
+                course_id: String(getData?.id || data.id),
+                course_name: getData?.courseName || "unknown",
+            }
+        );
+
         dispatch(toggleWishlistItem(getData));
     };
 
     const toggleReadMore = () => {
+        Analytics.logButton(isExpanded ? "read_less_course_description" : "read_more_course_description");
         setIsExpanded(!isExpanded);
     };
 
@@ -86,6 +101,19 @@ export default function CourseViewPage({ route, navigation }) {
             return getData?.description;
         }
         return getData?.description.substring(0, 150) + "...";
+    };
+
+    const handleEnrollNow = () => {
+        Analytics.logButton("enroll_now", {
+            course_id: String(getData?.id || data.id),
+            course_name: getData?.courseName || "unknown",
+            course_price: Number(getData?.price || 0),
+            currency: "INR",
+        });
+
+        navigation.navigate("Coursecheckout", {
+            course: getData,
+        });
     };
 
     useEffect(() => {
@@ -100,6 +128,11 @@ export default function CourseViewPage({ route, navigation }) {
                     return;
                 }
                 const mapped = mapCourseToUI(response);
+                Analytics.logEvent("view_course", {
+                    course_id: String(data.id),
+                    course_name: mapped.courseName || "unknown",
+                    course_price: Number(mapped.price || 0),
+                });
                 setData(mapped);
             } catch (error) {
                 Alert.alert("Error", "Failed to load course details. Please try again.");
@@ -130,6 +163,10 @@ export default function CourseViewPage({ route, navigation }) {
             </SafeAreaView>
         );
     }
+
+    useEffect(() => {
+        Analytics.logScreen("course_details");
+    }, []);
 
     return (
         <SafeAreaView style={styles.container}>
@@ -444,11 +481,7 @@ export default function CourseViewPage({ route, navigation }) {
 
                 <TouchableOpacity
                     style={styles.enrollButton}
-                    onPress={() =>
-                        navigation.navigate("Coursecheckout", {
-                            course: getData,
-                        })
-                    }
+                    onPress={handleEnrollNow}
                     activeOpacity={0.7}
                 >
                     <LinearGradient

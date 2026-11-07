@@ -87,7 +87,7 @@ function AppContent() {
 
   useEffect(() => {
     runOrderCheck();
-    const interval = setInterval(runOrderCheck, 60000); // poll every 60s while app is open
+    const interval = setInterval(runOrderCheck, 60000); 
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
         runOrderCheck();

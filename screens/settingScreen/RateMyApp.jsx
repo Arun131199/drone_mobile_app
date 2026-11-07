@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
     View,
     Text,
@@ -11,33 +11,37 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Linking } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import { Analytics } from "../../service/analytics";
+
 
 export default function RateMyApp() {
     const [rating, setRating] = useState(0);
     const navigation = useNavigation()
 
-    const handleRate = () => {
-        Alert.alert(
-            "Thank You ❤️",
-            `You rated our app ${rating} star${rating > 1 ? "s" : ""}.`
-        );
+    const handleRate = async () => {
+        if (rating === 0) return;
 
-        // Open Play Store here
-        // Linking.openURL("https://play.google.com/store/apps/details?id=YOUR_PACKAGE_NAME");
+        Analytics.logButton("rate_app_submit", {
+            rating,
+        });
+
+        const playStoreUrl =
+            "https://play.google.com/store/apps/details?id=com.arun1311.vayurathaecom";
+
+        try {
+            await Linking.openURL(playStoreUrl);
+        } catch (error) {
+            Alert.alert(
+                "Error",
+                "Unable to open Play Store. Please try again."
+            );
+        }
     };
 
-    // const handleRate = async () => {
-    //     const url =
-    //         "market://details?id=com.yourpackagename"; // Android
 
-    //     try {
-    //         await Linking.openURL(url);
-    //     } catch {
-    //         await Linking.openURL(
-    //             "https://play.google.com/store/apps/details?id=com.yourpackagename"
-    //         );
-    //     }
-    // };
+    useEffect(() => {
+        Analytics.logScreen("rate_my_app_screen");
+    }, []);
 
     return (
         <SafeAreaView style={styles.container}>
@@ -61,7 +65,13 @@ export default function RateMyApp() {
                     {[1, 2, 3, 4, 5].map((item) => (
                         <TouchableOpacity
                             key={item}
-                            onPress={() => setRating(item)}
+                            onPress={() => {
+                                setRating(item);
+
+                                Analytics.logEvent("app_rating_selected", {
+                                    rating: item,
+                                });
+                            }}
                         >
                             <Ionicons
                                 name={item <= rating ? "star" : "star-outline"}
@@ -91,7 +101,13 @@ export default function RateMyApp() {
                     <Text style={styles.buttonText}>Rate on Play Store</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.laterButton} onPress={() => navigation.goBack()}>
+                <TouchableOpacity
+                    style={styles.laterButton}
+                    onPress={() => {
+                        Analytics.logButton("rate_app_maybe_later");
+                        navigation.goBack();
+                    }}
+                >
                     <Text style={styles.laterText}>Maybe Later</Text>
                 </TouchableOpacity>
             </ScrollView>

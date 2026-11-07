@@ -21,6 +21,8 @@ import { useNavigation } from "@react-navigation/native";
 import { useDispatch } from "react-redux";
 import { loginSuccess } from "../../redux/authSlice";
 import { sendOtp, verifyOtp, registerUser } from "../../service/authApi";
+import TrackedTouchable from "../../components/TrackedTouchable";
+import { Analytics } from "../../service/analytics";
 
 export default function RegisterScreen() {
     const [image, setImage] = useState(null);
@@ -92,11 +94,14 @@ export default function RegisterScreen() {
                 setOtpModalVisible(true);
                 setResendCooldown(30);
                 setOtpExpiry(60);
+                Analytics.logEvent("otp_sent", { target });
                 Alert.alert("OTP Sent", `A new OTP has been sent to your ${otpTarget === "email" ? "email" : "mobile number"}.`);
             } else {
+                Analytics.logEvent("otp_send_failed", { target });
                 Alert.alert("Error", res?.message || "Failed to send OTP");
             }
         } catch (error) {
+            Analytics.logEvent("otp_send_failed", { target });
             Alert.alert("Error", error?.response?.data?.message || "Failed to send OTP. Please try again.");
         } finally {
             setIsSendingOtp(false);
@@ -136,6 +141,7 @@ export default function RegisterScreen() {
             const res = await verifyOtp(identifier, otpInput.trim(), otpType);
 
             if (res?.success) {
+                Analytics.logEvent("otp_verified", { target: otpTarget });
                 if (otpTarget === "email") {
                     setIsEmailVerified(true);
                     Alert.alert("Success", "Email verified successfully!");
@@ -146,9 +152,11 @@ export default function RegisterScreen() {
                 setOtpModalVisible(false);
                 setOtpInput("");
             } else {
+                Analytics.logEvent("otp_verify_failed", { target: otpTarget });
                 Alert.alert("Error", res?.message || "Invalid OTP. Please try again.");
             }
         } catch (error) {
+            Analytics.logEvent("otp_verify_failed", { target: otpTarget });
             Alert.alert("Error", error?.response?.data?.message || "Invalid OTP. Please try again.");
         } finally {
             setIsOtpVerifying(false);
@@ -206,6 +214,7 @@ export default function RegisterScreen() {
             });
 
             if (res?.success) {
+                Analytics.logSignUp("email");
                 Alert.alert(
                     "Success",
                     "Account created successfully! Please login.",
@@ -218,9 +227,11 @@ export default function RegisterScreen() {
                     }]
                 );
             } else {
+                Analytics.logEvent("sign_up_failed", { method: "email" });
                 Alert.alert("Error", res?.message || "Registration failed. Please try again.");
             }
         } catch (error) {
+            Analytics.logEvent("sign_up_failed", { method: "email" });
             Alert.alert("Error", error?.response?.data?.message || "Registration failed. Please try again.");
         } finally {
             setIsLoading(false);
@@ -260,7 +271,8 @@ export default function RegisterScreen() {
 
                     {/* Profile Image Upload */}
                     <View style={styles.imageUploadContainer}>
-                        <TouchableOpacity
+                        <TrackedTouchable
+                            trackName="profile_photo_upload_tap"
                             style={styles.uploadBox}
                             onPress={pickImage}
                         >
@@ -272,7 +284,7 @@ export default function RegisterScreen() {
                                     <Text style={styles.uploadText}>Upload Photo</Text>
                                 </View>
                             )}
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                         <Text style={styles.uploadHint}>Tap to upload profile photo</Text>
                     </View>
 
@@ -350,7 +362,8 @@ export default function RegisterScreen() {
                                         autoCapitalize="none"
                                         autoCorrect={false}
                                     />
-                                    <TouchableOpacity
+                                    <TrackedTouchable
+                                        trackName="verify_email_tap"
                                         style={styles.verifyButton}
                                         onPress={() => verifyEmail(value)}
                                         disabled={isSendingOtp || isEmailVerified}
@@ -365,7 +378,7 @@ export default function RegisterScreen() {
                                                 {isEmailVerified ? "✓ Verified" : "Verify"}
                                             </Text>
                                         )}
-                                    </TouchableOpacity>
+                                    </TrackedTouchable>
                                 </View>
                                 {errors.email && (
                                     <View style={styles.errorContainer}>
@@ -409,7 +422,8 @@ export default function RegisterScreen() {
                                         placeholderTextColor="#9CA3AF"
                                         maxLength={10}
                                     />
-                                    <TouchableOpacity
+                                    <TrackedTouchable
+                                        trackName="verify_mobile_tap"
                                         style={styles.verifyButton}
                                         onPress={() => verifyMobile(value)}
                                         disabled={isSendingOtp || isMobileVerified}
@@ -424,7 +438,7 @@ export default function RegisterScreen() {
                                                 {isMobileVerified ? "✓ Verified" : "Verify"}
                                             </Text>
                                         )}
-                                    </TouchableOpacity>
+                                    </TrackedTouchable>
                                 </View>
                                 {errors.mobile && (
                                     <View style={styles.errorContainer}>
@@ -468,13 +482,17 @@ export default function RegisterScreen() {
                                         secureTextEntry={!showPassword}
                                         autoCapitalize="none"
                                     />
-                                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                                    <TrackedTouchable
+                                        trackName="password_visibility_toggle"
+                                        trackParams={{ field: "password" }}
+                                        onPress={() => setShowPassword(!showPassword)}
+                                    >
                                         <Ionicons
                                             name={showPassword ? "eye-off-outline" : "eye-outline"}
                                             size={22}
                                             color="#6B7280"
                                         />
-                                    </TouchableOpacity>
+                                    </TrackedTouchable>
                                 </View>
                                 {errors.password && (
                                     <View style={styles.errorContainer}>
@@ -526,13 +544,17 @@ export default function RegisterScreen() {
                                         secureTextEntry={!showConfirmPassword}
                                         autoCapitalize="none"
                                     />
-                                    <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                                    <TrackedTouchable
+                                        trackName="password_visibility_toggle"
+                                        trackParams={{ field: "confirm_password" }}
+                                        onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                                    >
                                         <Ionicons
                                             name={showConfirmPassword ? "eye-off-outline" : "eye-outline"}
                                             size={22}
                                             color="#6B7280"
                                         />
-                                    </TouchableOpacity>
+                                    </TrackedTouchable>
                                 </View>
                                 {errors.confirmPassword && (
                                     <View style={styles.errorContainer}>
@@ -551,7 +573,8 @@ export default function RegisterScreen() {
                     />
 
                     {/* Register Button */}
-                    <TouchableOpacity
+                    <TrackedTouchable
+                        trackName="create_account_tap"
                         style={[styles.registerButton, isLoading && styles.registerButtonDisabled]}
                         onPress={handleSubmit(onSubmit)}
                         disabled={isLoading}
@@ -561,14 +584,17 @@ export default function RegisterScreen() {
                         ) : (
                             <Text style={styles.registerButtonText}>Create Account</Text>
                         )}
-                    </TouchableOpacity>
+                    </TrackedTouchable>
 
                     {/* Login Link */}
                     <View style={styles.loginContainer}>
                         <Text style={styles.loginText}>Already have an account?</Text>
-                        <TouchableOpacity onPress={() => navigation.navigate("Login")}>
+                        <TrackedTouchable
+                            trackName="signin_link_tap"
+                            onPress={() => navigation.navigate("Login")}
+                        >
                             <Text style={styles.loginLink}> Sign In</Text>
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
@@ -602,7 +628,9 @@ export default function RegisterScreen() {
                                 ? `OTP expires in ${Math.floor(otpExpiry / 60)}:${String(otpExpiry % 60).padStart(2, "0")}`
                                 : "OTP expired. Please resend."}
                         </Text>
-                        <TouchableOpacity
+                        <TrackedTouchable
+                            trackName="resend_otp_tap"
+                            trackParams={{ target: otpTarget }}
                             onPress={handleResendOtp}
                             disabled={resendCooldown > 0 || isSendingOtp}
                             style={styles.resendContainer}
@@ -610,15 +638,18 @@ export default function RegisterScreen() {
                             <Text style={[styles.resendText, (resendCooldown > 0 || isSendingOtp) && styles.resendTextDisabled]}>
                                 {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : isSendingOtp ? "Sending..." : "Resend OTP"}
                             </Text>
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                         <View style={styles.modalActions}>
-                            <TouchableOpacity
+                            <TrackedTouchable
+                                trackName="otp_cancel_tap"
                                 style={styles.modalSecondaryButton}
                                 onPress={() => setOtpModalVisible(false)}
                             >
                                 <Text style={styles.modalSecondaryButtonText}>Cancel</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
+                            </TrackedTouchable>
+                            <TrackedTouchable
+                                trackName="otp_verify_tap"
+                                trackParams={{ target: otpTarget }}
                                 style={styles.modalPrimaryButton}
                                 onPress={handleOtpVerify}
                                 disabled={isOtpVerifying}
@@ -628,7 +659,7 @@ export default function RegisterScreen() {
                                 ) : (
                                     <Text style={styles.modalPrimaryButtonText}>Verify</Text>
                                 )}
-                            </TouchableOpacity>
+                            </TrackedTouchable>
                         </View>
                     </View>
                 </View>
@@ -636,6 +667,7 @@ export default function RegisterScreen() {
         </SafeAreaView>
     );
 }
+
 
 const styles = StyleSheet.create({
     container: {

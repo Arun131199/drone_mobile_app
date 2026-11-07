@@ -2,9 +2,11 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } fr
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { downloadInvoice, emailInvoice } from "../../service/productApi";
 import { useTheme } from "../../contexts/ThemeContext";
+import TrackedTouchable from "../../components/TrackedTouchable";
+import { Analytics } from "../../service/analytics";
 
 
 export default function OrderConfirmationScreen() {
@@ -15,13 +17,27 @@ export default function OrderConfirmationScreen() {
     const [downloading, setDownloading] = useState(false);
     const [emailing, setEmailing] = useState(false);
 
+    const orderIdText = String(order?.orderId ?? "");
+
     const handleEmailInvoice = async () => {
         setEmailing(true);
+
         try {
             const res = await emailInvoice(order.orderId);
-            Alert.alert("Sent!", res?.message || "Invoice has been emailed to you.");
+
+            Analytics.logEvent("invoice_email_success");
+
+            Alert.alert(
+                "Sent!",
+                res?.message || "Invoice has been emailed to you."
+            );
         } catch (err) {
-            Alert.alert("Failed", err?.response?.data?.message || "Could not send invoice email.");
+            Analytics.logEvent("invoice_email_failed");
+
+            Alert.alert(
+                "Failed",
+                err?.response?.data?.message || "Could not send invoice email."
+            );
         } finally {
             setEmailing(false);
         }
@@ -29,14 +45,30 @@ export default function OrderConfirmationScreen() {
 
     const handleDownloadInvoice = async () => {
         setDownloading(true);
+
         try {
             await downloadInvoice(order.orderId);
+
+            Analytics.logEvent("invoice_download_success");
         } catch (err) {
-            Alert.alert("Failed", err?.message || "Could not download invoice. Please try again.");
+            Analytics.logEvent("invoice_download_failed");
+
+            Alert.alert(
+                "Failed",
+                err?.message || "Could not download invoice. Please try again."
+            );
         } finally {
             setDownloading(false);
         }
     };
+
+    useEffect(() => {
+        Analytics.logScreen("order_confirmation_screen");
+
+        Analytics.logEvent("order_confirmation_viewed", {
+            currency: "INR",
+        });
+    }, []);
 
     return (
         <SafeAreaView style={styles.container}>
@@ -46,7 +78,9 @@ export default function OrderConfirmationScreen() {
                 <Text style={styles.subtitle}>Order ID: {order?.orderId}</Text>
                 <Text style={styles.amount}>₹{order?.totalAmount}</Text>
 
-                <TouchableOpacity
+                <TrackedTouchable
+                    trackName="email_invoice_tap"
+                    trackParams={{ order_id: orderIdText }}
                     style={styles.emailButton}
                     onPress={handleEmailInvoice}
                     disabled={emailing}
@@ -59,14 +93,16 @@ export default function OrderConfirmationScreen() {
                             <Text style={[styles.emailButtonText, { color: colors?.primary || "#e6a200" }]}>Email Invoice</Text>
                         </>
                     )}
-                </TouchableOpacity>
+                </TrackedTouchable>
 
-                <TouchableOpacity
+                <TrackedTouchable
+                    trackName="continue_shopping_tap"
+                    trackParams={{ order_id: orderIdText }}
                     style={styles.homeButton}
                     onPress={() => navigation.navigate("MainTabs")}
                 >
                     <Text style={styles.homeButtonText}>Continue Shopping</Text>
-                </TouchableOpacity>
+                </TrackedTouchable>
             </View>
         </SafeAreaView>
     );

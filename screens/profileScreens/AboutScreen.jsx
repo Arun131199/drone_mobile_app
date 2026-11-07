@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from "../../contexts/ThemeContext";
+import { Analytics } from "../../service/analytics";
 
 const { width } = Dimensions.get('window');
 
@@ -23,34 +24,51 @@ export default function AboutScreen({ navigation }) {
     ];
     const { colors } = useTheme();
     const handleContactPress = (type, value) => {
+        Analytics.logButton("about_contact", {
+            contact_type: type,
+        });
+
         switch (type) {
-            case 'email':
+            case "email":
                 Alert.alert(
-                    'Send Email',
+                    "Send Email",
                     `Send email to ${value}?`,
                     [
-                        { text: 'Cancel', style: 'cancel' },
-                        { text: 'Send', onPress: () => Linking.openURL(`mailto:${value}`) }
+                        { text: "Cancel", style: "cancel" },
+                        {
+                            text: "Send",
+                            onPress: () => Linking.openURL(`mailto:${value}`),
+                        },
                     ]
                 );
                 break;
-            case 'phone':
+
+            case "phone":
                 Alert.alert(
-                    'Call Support',
+                    "Call Support",
                     `Call ${value}?`,
                     [
-                        { text: 'Cancel', style: 'cancel' },
-                        { text: 'Call', onPress: () => Linking.openURL(`tel:${value}`) }
+                        { text: "Cancel", style: "cancel" },
+                        {
+                            text: "Call",
+                            onPress: () => Linking.openURL(`tel:${value}`),
+                        },
                     ]
                 );
                 break;
-            case 'website':
+
+            case "website":
                 Linking.openURL(`https://${value}`);
                 break;
+
             default:
                 break;
         }
     };
+
+    React.useEffect(() => {
+        Analytics.logScreen("about_screen");
+    }, []);
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -253,7 +271,10 @@ export default function AboutScreen({ navigation }) {
                         <View style={styles.socialIcons}>
                             <TouchableOpacity
                                 style={styles.socialIcon}
-                                onPress={() => Linking.openURL("https://www.instagram.com/vayurathapvtltd/")}
+                                onPress={() => {
+                                    Analytics.logButton("about_instagram_click");
+                                    Linking.openURL("https://www.instagram.com/vayurathapvtltd/");
+                                }}
                             >
                                 <LinearGradient
                                     colors={['#E4405F', '#D81B60']}
@@ -283,7 +304,11 @@ export default function AboutScreen({ navigation }) {
                         <Text style={[styles.footer, { color: colors.text }]}>© 2026 Vayuratha Private Limited</Text>
                         <Text style={[styles.footerSub, { color: colors.textSecondary }]}>All rights reserved</Text>
                         <View style={styles.footerLinks}>
-                            <TouchableOpacity onPress={() => navigation.navigate("PrivacyPolicy")}>
+                            <TouchableOpacity
+                                onPress={() => {
+                                    Analytics.logButton("about_privacy_policy");
+                                    navigation.navigate("PrivacyPolicy");
+                                }}>
                                 <Text style={styles.footerLink}>Privacy Policy</Text>
                             </TouchableOpacity>
                             <View style={[styles.footerDivider, { backgroundColor: colors.border }]} />
@@ -478,7 +503,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'space-between',
-        padding:8
+        padding: 8
     },
     featureItem: {
         width: '30%',

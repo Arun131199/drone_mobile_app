@@ -3,7 +3,6 @@ import {
     View,
     Text,
     ScrollView,
-    TouchableOpacity,
     StyleSheet,
     Dimensions,
     Linking,
@@ -17,9 +16,14 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { useSelector } from "react-redux";
 import NotificationModal from "../../components/NotificationModal";
 import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../../service/notificationCenter";
+import TrackedTouchable from "../../components/TrackedTouchable";
+import { Analytics } from "../../service/analytics";
 
 const { width } = Dimensions.get('window');
 
+const logContactConfirmed = (method) => {
+    Analytics.logEvent("support_contact_confirmed", { method });
+};
 
 export default function SupportScreen() {
     const { colors } = useTheme();
@@ -33,7 +37,7 @@ export default function SupportScreen() {
         {
             id: 1,
             title: "Call Support",
-            subtitle: "+91 93848 06205",
+            subtitle: "+91 93848 06206",
             icon: "call-outline",
             color: "#4CAF50",
             action: "call",
@@ -73,10 +77,16 @@ export default function SupportScreen() {
             case 'call':
                 Alert.alert(
                     'Call Support',
-                    'Do you want to call +91 93848 06205?',
+                    'Do you want to call +91 93848 06206?',
                     [
                         { text: 'Cancel', style: 'cancel' },
-                        { text: 'Call', onPress: () => Linking.openURL('tel:++919384806205') }
+                        {
+                            text: 'Call',
+                            onPress: () => {
+                                logContactConfirmed("call");
+                                Linking.openURL('tel:+919384806206');
+                            }
+                        }
                     ]
                 );
                 break;
@@ -86,7 +96,13 @@ export default function SupportScreen() {
                     'Open WhatsApp to chat with our support team?',
                     [
                         { text: 'Cancel', style: 'cancel' },
-                        { text: 'Open', onPress: () => Linking.openURL('https://wa.me/919384806205') }
+                        {
+                            text: 'Open',
+                            onPress: () => {
+                                logContactConfirmed("whatsapp");
+                                Linking.openURL('https://wa.me/919384806206');
+                            }
+                        }
                     ]
                 );
                 break;
@@ -96,7 +112,13 @@ export default function SupportScreen() {
                     'Send email to support@vayuratha.com?',
                     [
                         { text: 'Cancel', style: 'cancel' },
-                        { text: 'Send', onPress: () => Linking.openURL('mailto:support@vayuratha.com') }
+                        {
+                            text: 'Send',
+                            onPress: () => {
+                                logContactConfirmed("email");
+                                Linking.openURL('mailto:support@vayuratha.com');
+                            }
+                        }
                     ]
                 );
                 break;
@@ -115,20 +137,23 @@ export default function SupportScreen() {
     };
 
     const handleLiveChat = () => {
-        const phoneNumber = "919384806205"; // country code + number, no + or spaces
-        const message = "Hi, I need help with my Vayuratha account.";
+        const phoneNumber = "919384806206"; // country code + number, no + or spaces
+        const message = "Hi Vayuratha Support Team, I need assistance regarding the Vayuratha Mobile App.";
         const url = `whatsapp://send?phone=${phoneNumber}&text=${encodeURIComponent(message)}`;
 
         Linking.canOpenURL(url)
             .then((supported) => {
                 if (supported) {
+                    logContactConfirmed("live_chat");
                     return Linking.openURL(url);
                 } else {
                     // WhatsApp not installed — fallback to wa.me web link
+                    logContactConfirmed("live_chat_web");
                     return Linking.openURL(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`);
                 }
             })
             .catch(() => {
+                Analytics.logEvent("support_contact_failed", { method: "live_chat" });
                 Alert.alert("Error", "Could not open WhatsApp. Please make sure it's installed.");
             });
     };
@@ -143,7 +168,7 @@ export default function SupportScreen() {
             await markAllAsRead();
             setUnreadCount(0);
         } catch (error) {
-            Alert.alert("Failed to load notifications", error);
+            Alert.alert("Error", error?.message || "Failed to load notifications");
         } finally {
             setNotificationsLoading(false);
         }
@@ -173,11 +198,20 @@ export default function SupportScreen() {
                 >
 
                     <View style={styles.headerRow}>
-                        <TouchableOpacity style={[styles.backButton, { backgroundColor: colors.card }]} onPress={() => navigation.goBack()}>
+                        <TrackedTouchable
+                            trackName="support_back_tap"
+                            style={[styles.backButton, { backgroundColor: colors.card }]}
+                            onPress={() => navigation.goBack()}
+                        >
                             <Ionicons name="chevron-back" size={28} color={colors.text} />
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                         <Text style={[styles.headerTitle, { color: colors.text }]}>Support</Text>
-                        <TouchableOpacity style={[styles.notificationButton, { backgroundColor: colors.card }]} onPress={handleOpenNotifications}>
+                        <TrackedTouchable
+                            trackName="support_notifications_tap"
+                            trackParams={{ unread: unreadCount }}
+                            style={[styles.notificationButton, { backgroundColor: colors.card }]}
+                            onPress={handleOpenNotifications}
+                        >
                             <Ionicons name="notifications-outline" size={24} color={colors.text} />
                             {unreadCount > 0 && (
                                 <View style={styles.notificationBadge}>
@@ -186,7 +220,7 @@ export default function SupportScreen() {
                                     </Text>
                                 </View>
                             )}
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                     </View>
 
                     {/* Hero Section */}
@@ -224,8 +258,10 @@ export default function SupportScreen() {
                     {/* Support Cards with Gradient */}
                     <View style={styles.cardsContainer}>
                         {supportItems.map((item) => (
-                            <TouchableOpacity
+                            <TrackedTouchable
                                 key={item.id}
+                                trackName="support_card_tap"
+                                trackParams={{ action: item.action }}
                                 style={styles.cardWrapper}
                                 activeOpacity={0.85}
                                 onPress={() => handleSupportAction(item.action)}
@@ -247,12 +283,17 @@ export default function SupportScreen() {
                                     </View>
                                     <View style={[styles.cardAccent, { backgroundColor: item.color }]} />
                                 </View>
-                            </TouchableOpacity>
+                            </TrackedTouchable>
                         ))}
                     </View>
 
                     {/* Live Chat Card */}
-                    <TouchableOpacity style={styles.liveChatCard} activeOpacity={0.8} onPress={handleLiveChat}>
+                    <TrackedTouchable
+                        trackName="support_live_chat_tap"
+                        style={styles.liveChatCard}
+                        activeOpacity={0.8}
+                        onPress={handleLiveChat}
+                    >
                         <LinearGradient
                             colors={['green', 'green']}
                             style={styles.liveChatGradient}
@@ -273,7 +314,7 @@ export default function SupportScreen() {
                                 </View>
                             </View>
                         </LinearGradient>
-                    </TouchableOpacity>
+                    </TrackedTouchable>
 
                     {/* Support Hours - Enhanced */}
 
@@ -295,6 +336,8 @@ export default function SupportScreen() {
         </SafeAreaView>
     );
 }
+
+
 
 const styles = StyleSheet.create({
     container: {

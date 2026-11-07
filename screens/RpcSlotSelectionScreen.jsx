@@ -38,8 +38,41 @@ const formatBatchDate = (value) => {
     return `${d} ${month} ${y}`;
 };
 
+const formatBatchDateWithDay = (value) => {
+    if (!value || typeof value !== "string") return "";
+    const [y, m, d] = value.split("-").map(Number);
+    if (!y || !m || !d) return value;
+    return ` ${String(d).padStart(2, "0")} ${MONTHS[m - 1]} ${y}`;
+};
+
+const getSlotId = (slot) => slot?.slotId ?? slot?.id;
+
+// Accepts: [..], {data:[..]}, {data:{data:[..]}}, {data:{slots:[..]}}, {slots:[..]}, {content:[..]}
+const extractSlots = (response) => {
+    if (Array.isArray(response)) return response;
+    const candidates = [
+        response?.data,
+        response?.data?.data,
+        response?.data?.slots,
+        response?.data?.content,
+        response?.slots,
+        response?.content,
+    ];
+    for (const candidate of candidates) {
+        if (Array.isArray(candidate)) return candidate;
+    }
+    return [];
+};
+
+// Temporary helper: shows what the API actually returned when no slots are found
+const describeShape = (response) => {
+    if (response === null || response === undefined) return "empty response";
+    if (Array.isArray(response)) return "empty array";
+    if (typeof response === "object") return `keys: ${Object.keys(response).join(", ")}`;
+    return typeof response;
+};
+
 const RpcSlotSelectionScreen = ({ route, navigation }) => {
-    const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const {
         enrollmentId,
         userInfo,
@@ -58,18 +91,6 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
     const [paymentVisible, setPaymentVisible] = useState(false);
     const [paymentOrder, setPaymentOrder] = useState(null);
 
-    useEffect(() => {
-        loadSlots();
-    }, []);
-
-    const formatBatchDateWithDay = (value) => {
-        if (!value || typeof value !== "string") return "";
-        const [y, m, d] = value.split("-").map(Number);
-        if (!y || !m || !d) return value;
-        return ` ${String(d).padStart(2, "0")} ${MONTHS[m - 1]} ${y}`;
-    };
-    const getSlotId = (slot) => slot?.slotId ?? slot?.id;
-
     const loadSlots = async () => {
         try {
             setLoading(true);
@@ -82,19 +103,11 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 ? await getCourseSlots(courseId)
                 : await getRpcSlots();
 
-
-            const slotData = Array.isArray(response)
-                ? response
-                : Array.isArray(response?.data)
-                    ? response.data
-                    : Array.isArray(response?.data?.data)
-                        ? response.data.data
-                        : [];
-
+            const slotData = extractSlots(response);
             setSlots(slotData);
 
             if (slotData.length === 0) {
-                setError("No batches were returned for this course. Check the slots API response.");
+                setError(`No batches available right now. (${describeShape(response)})`);
             }
         } catch (err) {
             setSlots([]);
@@ -147,7 +160,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             }
 
             const info = reserve?.data || {};
-            setHeldSlotId(selectedSlot.id);
+            setHeldSlotId(slotId);
             if (info.holdMinutes) {
                 setHoldMinutes(info.holdMinutes);
             }
@@ -156,13 +169,11 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             if (info.paymentRequired === false) {
                 Alert.alert(
                     "Booking Confirmed",
-                    "Your RPC batch has been successfully selected.",
+                    "Your batch has been successfully selected.",
                     [{ text: "OK", onPress: goToMyCourses }]
                 );
                 return;
             }
-
-            setHeldSlotId(slotId);
 
             const paymentResponse =
                 bookingType === "COURSE"
@@ -240,7 +251,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
 
             Alert.alert(
                 "Booking Confirmed",
-                "Payment successful and your RPC batch is confirmed.",
+                "Payment successful and your batch is confirmed.",
                 [{ text: "OK", onPress: goToMyCourses }]
             );
         } catch (err) {
@@ -307,7 +318,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
 
                     <View style={styles.dateContainer}>
                         <Text style={styles.batchDay}>
-                            {formatBatchDateWithDay(item.batchDate)}
+                            {formatBatchDateWithDay(item.batchDate || item.startDate || item.date)}
                         </Text>
                         <Text style={styles.date}>
                             {formatBatchDate(item.batchDay)}
@@ -341,7 +352,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
     const buttonLabel = () => {
         if (!selectedSlot) return "Select a Batch";
         if (alreadyPaid) return "Confirm Batch";
-        if (heldSlotId && selectedSlot.id === heldSlotId) return "Pay Now";
+        if (heldSlotId && getSlotId(selectedSlot) === heldSlotId) return "Pay Now";
         return "Reserve & Pay";
     };
 
@@ -421,7 +432,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
 
                     <FlatList
                         data={slots}
-                        keyExtractor={(item) => String(item.slotId)}
+                        keyExtractor={(item, index) => String(getSlotId(item) ?? index)}
                         renderItem={renderSlot}
                         extraData={{ selectedSlot, heldSlotId, processing }}
                         showsVerticalScrollIndicator={false}
@@ -474,8 +485,8 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
     );
 };
 
-
 export default RpcSlotSelectionScreen;
+
 
 
 const styles = StyleSheet.create({

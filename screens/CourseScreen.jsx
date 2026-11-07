@@ -20,8 +20,12 @@ import { toggleWishlistItem } from "../redux/wishlistSlice";
 import { useNavigation } from "@react-navigation/native";
 import { getAllCourses } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
+import TrackedTouchable from "../components/TrackedTouchable";
+import { Analytics } from "../service/analytics";
 
 const { width } = Dimensions.get("window");
+
+const clip = (value) => String(value ?? "").slice(0, 100);
 
 const categories = [
     { id: "all", label: "All", icon: "apps" },
@@ -48,6 +52,7 @@ export default function CourseScreen() {
     const wishlist = useSelector((state) => state.wishlist.items || []);
     const scrollY = useRef(new Animated.Value(0)).current;
     const flatListRef = useRef(null);
+    const lastLoggedSearch = useRef("");
 
     const isInWishlist = (item) => {
         return wishlist.some(w => w.id === item.id);
@@ -92,10 +97,26 @@ export default function CourseScreen() {
 
         setFilteredData(filtered);
 
+        // Search analytics: log each distinct search term once, only after data is loaded
+        const term = debouncedSearchQuery.trim().toLowerCase();
+        if (!term) {
+            lastLoggedSearch.current = "";
+        } else if (term.length >= 2 && getData.length > 0 && lastLoggedSearch.current !== term) {
+            lastLoggedSearch.current = term;
+            Analytics.logSearch(clip(term));
+            if (filtered.length === 0) {
+                Analytics.logEvent("search_no_results", {
+                    search_term: clip(term),
+                    source: "courses_list",
+                });
+            }
+        }
+
     }, [selectedCategory, debouncedSearchQuery, getData]);
 
     // Handle refresh
     const onRefresh = async () => {
+        Analytics.logEvent("courses_pull_to_refresh");
         setRefreshing(true);
         await new Promise(resolve => setTimeout(resolve, 1500));
         setRefreshing(false);
@@ -103,6 +124,12 @@ export default function CourseScreen() {
 
     // Handle wishlist toggle
     const handleWishlistToggle = (item) => {
+        Analytics.logButton("wishlist_toggle", {
+            section: "courses_list",
+            item_type: "course",
+            item_id: String(item?.id),
+            action: isInWishlist(item) ? "remove" : "add",
+        });
         dispatch(toggleWishlistItem(item));
     };
 
@@ -115,6 +142,7 @@ export default function CourseScreen() {
                 setData(mapped);
                 setFilteredData(mapped);
             } catch (error) {
+                Analytics.logEvent("courses_load_failed");
                 throw new Error(error)
             } finally {
                 setCoursesLoading(false);
@@ -127,7 +155,8 @@ export default function CourseScreen() {
         <SafeAreaView style={styles.container}>
             <View style={styles.header}>
                 <View style={styles.topRow}>
-                    <TouchableOpacity
+                    <TrackedTouchable
+                        trackName="courses_back_tap"
                         style={styles.backBtn}
                         onPress={() => navigation.goBack()}
                     >
@@ -136,7 +165,7 @@ export default function CourseScreen() {
                             size={22}
                             color="#111827"
                         />
-                    </TouchableOpacity>
+                    </TrackedTouchable>
 
                     <View style={{ flex: 1, marginLeft: 14 }}>
                         <Text style={styles.title}>
@@ -147,7 +176,9 @@ export default function CourseScreen() {
                         </Text>
 
                     </View>
-                    <TouchableOpacity
+                    <TrackedTouchable
+                        trackName="courses_header_wishlist_tap"
+                        trackParams={{ wishlist_count: wishlist.length }}
                         style={styles.cartBtn}
                     >
                         <Ionicons
@@ -164,7 +195,7 @@ export default function CourseScreen() {
                                 </View>
                             )
                         }
-                    </TouchableOpacity>
+                    </TrackedTouchable>
                 </View>
 
                 {/* Search */}
@@ -183,7 +214,8 @@ export default function CourseScreen() {
                     />
                     {
                         searchQuery.length > 0 && (
-                            <TouchableOpacity
+                            <TrackedTouchable
+                                trackName="courses_search_clear_tap"
                                 onPress={() => setSearchQuery("")}
                             >
                                 <Ionicons
@@ -191,7 +223,7 @@ export default function CourseScreen() {
                                     size={18}
                                     color="#94A3B8"
                                 />
-                            </TouchableOpacity>
+                            </TrackedTouchable>
 
                         )
                     }
@@ -211,7 +243,7 @@ export default function CourseScreen() {
                 key={viewMode}
                 keyExtractor={(item) => item.id?.toString() || Math.random().toString()}
                 numColumns={viewMode === "grid" ? 2 : 1}
-                renderItem={({ item }) => (
+                renderItem={({ item, index }) => (
                     <View style={viewMode === "grid" ? styles.gridItem : styles.listItem}>
                         <CourseCard
                             item={item}
@@ -225,7 +257,15 @@ export default function CourseScreen() {
                             isFeatured={item?.isFeatured || false}
                             isWishlisted={isInWishlist(item)}
                             onWishList={handleWishlistToggle}
-                            onPress={() => navigation.navigate("CourseView", { data: item })}
+                            onPress={() => {
+                                Analytics.logButton("course_card_tap", {
+                                    section: "courses_list",
+                                    item_id: String(item.id),
+                                    item_name: clip(item?.courseName),
+                                    position: index + 1,
+                                });
+                                navigation.navigate("CourseView", { data: item });
+                            }}
                             isHorizontal={viewMode !== "grid"}
                         />
                     </View>
@@ -252,6 +292,7 @@ export default function CourseScreen() {
         </SafeAreaView>
     );
 }
+
 
 const styles = StyleSheet.create({
     container: {

@@ -22,6 +22,8 @@ import { loginSuccess } from "../../redux/authSlice";
 import { googleAuthUser, loginUser } from "../../service/authApi";
 import { persistAuth } from "../../redux/authSlice";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
+import TrackedTouchable from "../../components/TrackedTouchable";
+import { Analytics } from "../../service/analytics";
 
 GoogleSignin.configure({
     webClientId: "86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
@@ -157,6 +159,7 @@ export default function LoginScreen() {
                 const userData = res.data;
                 dispatch(loginSuccess(userData));
                 await persistAuth({ user: userData, isLoggedIn: true });
+                Analytics.logLogin("email");
 
                 reset();
 
@@ -168,9 +171,11 @@ export default function LoginScreen() {
                     navigation.replace("MainTabs");
                 }
             } else {
+                Analytics.logEvent("login_failed", { method: "email" });
                 Alert.alert("Error", res?.message || "Invalid email or password");
             }
         } catch (error) {
+            Analytics.logEvent("login_failed", { method: "email" });
             Alert.alert("Error", error?.response?.data?.message || "Login failed. Please try again.");
         } finally {
             setIsLoading(false);
@@ -187,17 +192,18 @@ export default function LoginScreen() {
             const idToken = signInResult.data?.idToken;
             if (!idToken) {
                 throw new Error("Google ID token is missing");
-            }   
+            }
             if (!idToken) {
                 Alert.alert("Error", "Could not get Google ID token. Please try again.");
                 return;
             }
-           
+
             const res = await googleAuthUser(idToken);
             if (res?.success) {
                 const userData = res.data;
                 dispatch(loginSuccess(userData));
                 await persistAuth({ user: userData, isLoggedIn: true });
+                Analytics.logLogin("google");
 
                 if (returnTo === "ServiceBooking") {
                     navigation.replace(returnTo, { serviceDetail });
@@ -207,18 +213,22 @@ export default function LoginScreen() {
                     navigation.replace("MainTabs");
                 }
             } else {
+                Analytics.logEvent("login_failed", { method: "google" });
                 Alert.alert("Error", res?.message || "Google login failed");
             }
         } catch (error) {
 
             if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+                Analytics.logEvent("login_cancelled", { method: "google" });
                 Alert.alert("User cancelled Google sign-in")
 
             } else if (error.code === statusCodes.IN_PROGRESS) {
                 Alert.alert("Please wait", "Sign-in already in progress");
             } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+                Analytics.logEvent("login_failed", { method: "google", reason: "play_services" });
                 Alert.alert("Error", "Google Play Services not available");
             } else {
+                Analytics.logEvent("login_failed", { method: "google", reason: String(error?.code || "unknown") });
                 Alert.alert(
                     "Google Login Error",
                     `${error?.code || "UNKNOWN"}: ${error?.response?.data?.message ||
@@ -327,13 +337,16 @@ export default function LoginScreen() {
                                             autoCorrect={false}
                                             editable={!isLoading}
                                         />
-                                        <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                                        <TrackedTouchable
+                                            trackName="password_visibility_toggle"
+                                            onPress={() => setShowPassword(!showPassword)}
+                                        >
                                             <Ionicons
                                                 name={showPassword ? "eye-off-outline" : "eye-outline"}
                                                 size={22}
                                                 color="#6B7280"
                                             />
-                                        </TouchableOpacity>
+                                        </TrackedTouchable>
                                     </View>
                                     {errors.password && (
                                         <View style={styles.errorContainer}>
@@ -345,14 +358,16 @@ export default function LoginScreen() {
                             )}
                         />
 
-                        <TouchableOpacity
+                        <TrackedTouchable
+                            trackName="forgot_password_tap"
                             style={styles.forgotBtn}
                             onPress={() => navigation.navigate("ForgotPassword")}
                         >
                             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-                        </TouchableOpacity>
+                        </TrackedTouchable>
 
-                        <TouchableOpacity
+                        <TrackedTouchable
+                            trackName="login_tap"
                             style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
                             onPress={handleSubmit(onSubmit)}
                             disabled={isLoading}
@@ -363,7 +378,7 @@ export default function LoginScreen() {
                             ) : (
                                 <Text style={styles.loginButtonText}>Login</Text>
                             )}
-                        </TouchableOpacity>
+                        </TrackedTouchable>
 
                         <View style={styles.dividerContainer}>
                             <View style={styles.divider} />
@@ -371,7 +386,8 @@ export default function LoginScreen() {
                             <View style={styles.divider} />
                         </View>
 
-                        <TouchableOpacity
+                        <TrackedTouchable
+                            trackName="google_login_tap"
                             style={styles.googleButton}
                             onPress={handleGoogleLogin}
                             disabled={isGoogleLoading}
@@ -387,13 +403,16 @@ export default function LoginScreen() {
                                     <Text style={styles.googleButtonText}>Continue with Google</Text>
                                 </View>
                             )}
-                        </TouchableOpacity>
+                        </TrackedTouchable>
 
                         <View style={styles.signUpContainer}>
                             <Text style={styles.signUpText}>Don't have an account?</Text>
-                            <TouchableOpacity onPress={() => navigation.navigate("Register")}>
+                            <TrackedTouchable
+                                trackName="signup_link_tap"
+                                onPress={() => navigation.navigate("Register")}
+                            >
                                 <Text style={styles.signUpLink}> Sign Up</Text>
-                            </TouchableOpacity>
+                            </TrackedTouchable>
                         </View>
                     </View>
                 </ScrollView>
@@ -484,6 +503,7 @@ export default function LoginScreen() {
         </SafeAreaView>
     );
 }
+
 
 const styles = StyleSheet.create({
     container: {

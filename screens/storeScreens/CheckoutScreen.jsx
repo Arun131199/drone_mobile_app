@@ -2,13 +2,15 @@ import { ScrollView, Text, View, StyleSheet, TouchableOpacity, Alert, ActivityIn
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import RazorpayCheckout from "../../components/RazorpayCheckout";
 import { createRazorpayOrder, verifyRazorpayPayment } from "../../service/paymentApi";
 import { placeOrder } from "../../service/productApi";
 import { useTheme } from "../../contexts/ThemeContext";
 import { removeFromCart } from "../../redux/cartSlice";
+import TrackedTouchable from "../../components/TrackedTouchable";
+import { Analytics } from "../../service/analytics";
 
 export default function CheckoutScreen() {
     const navigation = useNavigation();
@@ -24,6 +26,17 @@ export default function CheckoutScreen() {
     const [processing, setProcessing] = useState(false);
     const [razorpayVisible, setRazorpayVisible] = useState(false);
     const [razorpayOrder, setRazorpayOrder] = useState(null);
+
+    const trackItems = items.map((item) => ({
+        item_id: String(item.id),
+        item_name: item.name || "",
+        price: Number(item.price) || 0,
+        quantity: item.quantity || 1,
+    }));
+
+    useEffect(() => {
+        Analytics.logBeginCheckout(Number(totalPrice) || 0, trackItems);
+    }, []);
 
     const buildOrderPayload = (paymentInfo) => ({
         userId: currentUser?.id,
@@ -43,6 +56,11 @@ export default function CheckoutScreen() {
         try {
             const res = await placeOrder(buildOrderPayload(paymentInfo));
             if (res?.success) {
+                Analytics.logPurchase(
+                    String(res.data?.orderId ?? "unknown"),
+                    Number(res.data?.totalAmount ?? totalPrice) || 0,
+                    trackItems
+                );
                 items.forEach((item) => dispatch(removeFromCart(item.id)));
                 navigation.reset({
                     index: 0,
@@ -52,9 +70,15 @@ export default function CheckoutScreen() {
                     ],
                 });
             } else {
+                Analytics.logEvent("order_failed", {
+                    payment_type: paymentInfo?.paymentType || "CASH_ON_DELIVERY",
+                });
                 Alert.alert("Order Failed", res?.message || "Could not place order. Please try again.");
             }
         } catch (error) {
+            Analytics.logEvent("order_failed", {
+                payment_type: paymentInfo?.paymentType || "CASH_ON_DELIVERY",
+            });
             Alert.alert("Order Failed", error?.response?.data?.message || "Could not place order. Please try again.");
         } finally {
             setProcessing(false);
@@ -100,6 +124,10 @@ export default function CheckoutScreen() {
 
                 setRazorpayOrder(paymentOrder);
                 setRazorpayVisible(true);
+                Analytics.logEvent("payment_initiated", {
+                    payment_type: "RAZORPAY",
+                    value: Number(totalPrice) || 0,
+                });
 
             } else {
                 Alert.alert("Error", res?.message || "Failed to initiate payment");
@@ -132,10 +160,12 @@ export default function CheckoutScreen() {
                     paymentReference: data.razorpay_order_id,
                 });
             } else {
+                Analytics.logEvent("payment_verify_failed", { payment_type: "RAZORPAY" });
                 Alert.alert("Payment Verification Failed", "Please contact support if amount was deducted.");
                 setProcessing(false);
             }
         } catch (error) {
+            Analytics.logEvent("payment_verify_failed", { payment_type: "RAZORPAY" });
             Alert.alert("Payment Verification Failed", "Please contact support if amount was deducted.");
             setProcessing(false);
         }
@@ -143,11 +173,16 @@ export default function CheckoutScreen() {
 
     const handlePaymentFailure = (data) => {
         setRazorpayVisible(false);
+        Analytics.logEvent("payment_failed", {
+            payment_type: "RAZORPAY",
+            error_code: String(data?.error?.code || "unknown"),
+        });
         Alert.alert("Payment Failed", data?.error?.description || "Your payment could not be processed.");
     };
 
     const handlePaymentCancel = () => {
         setRazorpayVisible(false);
+        Analytics.logEvent("payment_cancelled", { payment_type: "RAZORPAY" });
     };
 
     const handlePayNow = () => {
@@ -162,9 +197,12 @@ export default function CheckoutScreen() {
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={styles.content}>
                 <View style={styles.header}>
-                    <TouchableOpacity onPress={() => navigation.goBack()}>
+                    <TrackedTouchable
+                        trackName="checkout_back_tap"
+                        onPress={() => navigation.goBack()}
+                    >
                         <Ionicons name="chevron-back" size={26} color={colors.text} />
-                    </TouchableOpacity>
+                    </TrackedTouchable>
                     <Text style={[styles.headerTitle, { color: colors.text }]}>Checkout</Text>
                     <View style={{ width: 26 }} />
                 </View>
@@ -199,7 +237,8 @@ export default function CheckoutScreen() {
 
                 <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>Payment Method</Text>
-                    <TouchableOpacity
+                    <TrackedTouchable
+                        trackName="select_payment_online_tap"
                         style={[styles.paymentOption, { backgroundColor: colors.background, borderColor: colors.border }, paymentMethod === "RAZORPAY" && styles.paymentOptionActive]}
                         onPress={() => setPaymentMethod("RAZORPAY")}
                     >
@@ -213,14 +252,16 @@ export default function CheckoutScreen() {
                             size={22}
                             color={paymentMethod === "RAZORPAY" ? "#eab308" : colors.border}
                         />
-                    </TouchableOpacity>
+                    </TrackedTouchable>
 
 
                 </View>
             </ScrollView>
 
             <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
-                <TouchableOpacity
+                <TrackedTouchable
+                    trackName="pay_now_tap"
+                    trackParams={{ payment_method: paymentMethod, value: Number(totalPrice) || 0 }}
                     style={[styles.payButton, processing && { opacity: 0.6 }]}
                     onPress={handlePayNow}
                     disabled={processing || !selectedAddress}
@@ -232,7 +273,7 @@ export default function CheckoutScreen() {
                             {paymentMethod === "COD" ? `Place Order · ₹${totalPrice}` : `Pay ₹${totalPrice}`}
                         </Text>
                     )}
-                </TouchableOpacity>
+                </TrackedTouchable>
             </View>
 
             <RazorpayCheckout

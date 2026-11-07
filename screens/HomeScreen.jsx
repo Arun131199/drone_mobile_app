@@ -5,7 +5,6 @@ import {
     StyleSheet,
     Text,
     TextInput,
-    TouchableOpacity,
     View,
     Animated,
     Dimensions,
@@ -35,7 +34,12 @@ import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { requestSpeechPermissions, startListening, stopListening } from "../utils/voiceSearch";
 import NotificationModal from "../components/NotificationModal";
 import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../service/notificationCenter";
+import TrackedTouchable from "../components/TrackedTouchable";
+import { Analytics } from "../service/analytics";
 const { width } = Dimensions.get('window');
+
+const clip = (value) => String(value ?? "").slice(0, 100);
+
 const mapProduct = (p) => {
     const hasDiscount = p.discountPrice != null && p.discountPrice < p.price;
     return {
@@ -117,6 +121,7 @@ export default function HomeScreen() {
 
         const granted = await requestSpeechPermissions();
         if (!granted) {
+            Analytics.logEvent("voice_search_permission_denied");
             Alert.alert(
                 "Not Available",
                 "Voice search needs the app's development build. It'll work once that's installed — for now please type your search."
@@ -161,10 +166,15 @@ export default function HomeScreen() {
 
         const timer = setTimeout(async () => {
             setSearchLoading(true);
+            const term = search.trim();
             try {
-                const results = await globalSearch(search.trim());
+                const results = await globalSearch(term);
                 setSearchResults(results);
                 setShowSearchResults(true);
+                Analytics.logSearch(clip(term));
+                if (!results || results.length === 0) {
+                    Analytics.logEvent("search_no_results", { search_term: clip(term) });
+                }
             } catch {
             } finally {
                 setSearchLoading(false);
@@ -177,6 +187,11 @@ export default function HomeScreen() {
     const handleSearchResultPress = async (item) => {
         setShowSearchResults(false);
         setSearch("");
+
+        Analytics.logEvent("search_result_tap", {
+            result_type: clip(item.type),
+            result_id: String(item.id),
+        });
 
         try {
             if (item.type === "PRODUCT") {
@@ -196,7 +211,7 @@ export default function HomeScreen() {
                 }
             }
         } catch (error) {
-            Alert.alert(error)
+            Alert.alert("Error", error?.message || "Could not open this item. Please try again.");
         }
     };
 
@@ -309,17 +324,27 @@ export default function HomeScreen() {
                         <Text style={[styles.userName, { color: colors.text }]}>{user?.name || `User`}</Text>
                     </View>
                     <View style={styles.headerActions}>
-                        <TouchableOpacity style={styles.notificationButton} onPress={handleOpenNotifications}>
+                        <TrackedTouchable
+                            trackName="home_notifications_tap"
+                            trackParams={{ unread: unreadCount }}
+                            style={styles.notificationButton}
+                            onPress={handleOpenNotifications}
+                        >
                             {unreadCount > 0 && (
                                 <View style={[styles.notificationBadge, { borderColor: colors.background }]}>
                                     <Text style={styles.notificationBadgeText}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
                                 </View>
                             )}
                             <Ionicons name="notifications-outline" size={24} color={colors.text} />
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.profileButton} onPress={() => {
-                            navigation.navigate(user ? "Profile" : "Login")
-                        }}>
+                        </TrackedTouchable>
+                        <TrackedTouchable
+                            trackName="home_profile_tap"
+                            trackParams={{ logged_in: user ? 1 : 0 }}
+                            style={styles.profileButton}
+                            onPress={() => {
+                                navigation.navigate(user ? "Profile" : "Login")
+                            }}
+                        >
                             <View style={styles.profilePlaceholder}>
                                 {
                                     user?.profileImage ? (
@@ -340,7 +365,7 @@ export default function HomeScreen() {
                                     )
                                 }
                             </View>
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                     </View>
                 </Animated.View>
 
@@ -364,13 +389,17 @@ export default function HomeScreen() {
                         onChangeText={setSearch}
                         returnKeyType="search"
                     />
-                    <TouchableOpacity style={styles.voiceButton} onPress={handleVoiceSearch}>
+                    <TrackedTouchable
+                        trackName="voice_search_tap"
+                        style={styles.voiceButton}
+                        onPress={handleVoiceSearch}
+                    >
                         <Ionicons
                             name={isListening ? "mic" : "mic-outline"}
                             size={22}
                             color={isListening ? "#EF4444" : "#eab308"}
                         />
-                    </TouchableOpacity>
+                    </TrackedTouchable>
                 </Animated.View>
 
                 {showSearchResults && (
@@ -379,7 +408,7 @@ export default function HomeScreen() {
                             <ActivityIndicator size="small" color="#eab308" style={{ paddingVertical: 20 }} />
                         ) : searchResults.length > 0 ? (
                             searchResults.map((item, index) => (
-                                <TouchableOpacity
+                                <TrackedTouchable
                                     key={`${item.type}-${item.id}-${index}`}
                                     style={[styles.searchResultItem, { borderBottomColor: colors.border }]}
                                     onPress={() => handleSearchResultPress(item)}
@@ -399,7 +428,7 @@ export default function HomeScreen() {
                                     {item.price && (
                                         <Text style={styles.searchResultPrice}>{item.price}</Text>
                                     )}
-                                </TouchableOpacity>
+                                </TrackedTouchable>
                             ))
                         ) : (
                             <Text style={{ textAlign: 'center', padding: 20, color: colors.textSecondary }}>
@@ -436,10 +465,15 @@ export default function HomeScreen() {
                                 <Text style={[styles.cardDescription, { color: colors.textSecondary }]}>
                                     Join our comprehensive training program and start your career in the drone industry today.
                                 </Text>
-                                <TouchableOpacity style={styles.registerButton} activeOpacity={0.8} onPress={() => navigation.navigate("RpcBooking")}>
+                                <TrackedTouchable
+                                    trackName="hero_register_now_tap"
+                                    style={styles.registerButton}
+                                    activeOpacity={0.8}
+                                    onPress={() => navigation.navigate("RpcBooking")}
+                                >
                                     <Text style={styles.registerButtonText}>Register Now</Text>
                                     <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-                                </TouchableOpacity>
+                                </TrackedTouchable>
                             </View>
                             <View style={styles.imageContainer}>
                                 <View style={[styles.iconCircle, isDark && { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
@@ -465,10 +499,14 @@ export default function HomeScreen() {
                             <Text style={[styles.sectionTitle, { color: colors.text }]}>Popular Services</Text>
                             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>Find the best services for you</Text>
                         </View>
-                        <TouchableOpacity style={styles.seeAllButton} onPress={() => navigation.navigate("Service")}>
+                        <TrackedTouchable
+                            trackName="services_see_all_tap"
+                            style={styles.seeAllButton}
+                            onPress={() => navigation.navigate("Service")}
+                        >
                             <Text style={styles.seeAllText}>See All</Text>
                             <Ionicons name="chevron-forward" size={16} color="#eab308" />
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                     </View>
 
                     {servicesLoading && (
@@ -488,9 +526,16 @@ export default function HomeScreen() {
                                 image={item.primaryImageUrl}
                                 bgColor={item.bgColor}
                                 buttonColor={item.buttonColor}
-                                onPress={() => navigation.navigate("ServiceDetail", {
-                                    service: item,
-                                })}
+                                onPress={() => {
+                                    Analytics.logButton("service_card_tap", {
+                                        section: "popular_services",
+                                        item_id: String(item.id),
+                                        item_name: clip(item.service_name),
+                                    });
+                                    navigation.navigate("ServiceDetail", {
+                                        service: item,
+                                    });
+                                }}
                                 description={item.description}
                                 rating={item.rating}
                                 reviewCount={item.reviewCount}
@@ -509,14 +554,15 @@ export default function HomeScreen() {
                             <Text style={[styles.sectionTitle, { color: colors.text }]}>Popular Products</Text>
                             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>Find the best products for you</Text>
                         </View>
-                        <TouchableOpacity
+                        <TrackedTouchable
+                            trackName="products_view_all_tap"
                             style={[styles.viewAllButton, isDark && { backgroundColor: 'rgba(234,179,8,0.12)' }]}
                             onPress={() => navigation.navigate("Store")}
                             activeOpacity={0.7}
                         >
                             <Text style={styles.viewAllText}>View All</Text>
                             <Ionicons name="chevron-forward" size={16} color="#eab308" />
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                     </View>
 
                     {/* Products List */}
@@ -543,7 +589,14 @@ export default function HomeScreen() {
                                     slug={item.slug}
                                     featured={false}
                                     compact
-                                    onPress={() => navigation.navigate("StoreDetail", { product: item })}
+                                    onPress={() => {
+                                        Analytics.logButton("product_card_tap", {
+                                            section: "popular_products",
+                                            item_id: String(item.id),
+                                            item_name: clip(item.productName),
+                                        });
+                                        navigation.navigate("StoreDetail", { product: item });
+                                    }}
                                     item={item}
                                 />
                             )}
@@ -560,14 +613,15 @@ export default function HomeScreen() {
                             <Text style={[styles.sectionTitle, { color: colors.text }]}>Popular Courses</Text>
                             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>Find the best courses for you</Text>
                         </View>
-                        <TouchableOpacity
+                        <TrackedTouchable
+                            trackName="courses_view_all_tap"
                             style={[styles.viewAllButton, isDark && { backgroundColor: 'rgba(234,179,8,0.12)' }]}
                             onPress={() => navigation.navigate("Courses")}
                             activeOpacity={0.7}
                         >
                             <Text style={styles.viewAllText}>View All</Text>
                             <Ionicons name="chevron-forward" size={16} color="#eab308" />
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                     </View>
                     <View style={styles.listWrapper}>
                         <FlatList
@@ -590,10 +644,22 @@ export default function HomeScreen() {
                                     isHorizontal={true}
                                     onWishList={(selectedItem) => {
                                         if (selectedItem) {
+                                            Analytics.logButton("wishlist_toggle", {
+                                                section: "popular_courses",
+                                                item_type: "course",
+                                                item_id: String(selectedItem.id),
+                                            });
                                             dispatch(toggleWishlistItem({ ...selectedItem, type: "course" }));
                                         }
                                     }}
-                                    onPress={() => navigation.navigate("CourseView", { data: item })}
+                                    onPress={() => {
+                                        Analytics.logButton("course_card_tap", {
+                                            section: "popular_courses",
+                                            item_id: String(item.id),
+                                            item_name: clip(item?.courseName),
+                                        });
+                                        navigation.navigate("CourseView", { data: item });
+                                    }}
                                 />
                             )}
                         />
@@ -605,6 +671,11 @@ export default function HomeScreen() {
                         <NewArrivalsBanner
                             data={newArrivals}
                             onProductPress={(item) => {
+                                Analytics.logButton("new_arrival_tap", {
+                                    section: "new_arrivals",
+                                    item_id: String(item.id),
+                                    item_name: clip(item.productName),
+                                });
                                 navigation.navigate("StoreDetail", { product: mapProduct(item.raw) });
                             }}
                             autoPlay={true}
@@ -627,24 +698,36 @@ export default function HomeScreen() {
                         <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick Actions</Text>
                     </View>
                     <View style={styles.quickActionsGrid}>
-                        <TouchableOpacity style={styles.quickActionItem} onPress={() => navigation.navigate("BookAppointment")}>
+                        <TrackedTouchable
+                            trackName="quick_book_appointment_tap"
+                            style={styles.quickActionItem}
+                            onPress={() => navigation.navigate("BookAppointment")}
+                        >
                             <View style={[styles.quickActionIcon, { backgroundColor: isDark ? 'rgba(99,102,241,0.15)' : '#EEF2FF' }]}>
                                 <Ionicons name="calendar" size={24} color="#eab308" />
                             </View>
                             <Text style={[styles.quickActionText, { color: colors.textSecondary }]}>Book Appointment</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.quickActionItem} onPress={() => navigation.navigate("TrackOrders")}>
+                        </TrackedTouchable>
+                        <TrackedTouchable
+                            trackName="quick_track_order_tap"
+                            style={styles.quickActionItem}
+                            onPress={() => navigation.navigate("TrackOrders")}
+                        >
                             <View style={[styles.quickActionIcon, { backgroundColor: isDark ? 'rgba(245,158,11,0.15)' : '#FEF3C7' }]}>
                                 <Ionicons name="time" size={24} color="#F59E0B" />
                             </View>
                             <Text style={[styles.quickActionText, { color: colors.textSecondary }]}>Track Order</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.quickActionItem} onPress={() => navigation.navigate("Support")}>
+                        </TrackedTouchable>
+                        <TrackedTouchable
+                            trackName="quick_support_tap"
+                            style={styles.quickActionItem}
+                            onPress={() => navigation.navigate("Support")}
+                        >
                             <View style={[styles.quickActionIcon, { backgroundColor: isDark ? 'rgba(16,185,129,0.15)' : '#D1FAE5' }]}>
                                 <Ionicons name="chatbubbles" size={24} color="#10B981" />
                             </View>
                             <Text style={[styles.quickActionText, { color: colors.textSecondary }]}>Support</Text>
-                        </TouchableOpacity>
+                        </TrackedTouchable>
                     </View>
                 </Animated.View>
                 <NotificationModal
@@ -658,6 +741,7 @@ export default function HomeScreen() {
         </SafeAreaView>
     );
 }
+
 
 const styles = StyleSheet.create({
     container: {
