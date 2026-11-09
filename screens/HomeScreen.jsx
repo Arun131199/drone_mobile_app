@@ -85,10 +85,13 @@ export default function HomeScreen() {
     const [searchResults, setSearchResults] = useState([]);
     const [searchLoading, setSearchLoading] = useState(false);
     const [showSearchResults, setShowSearchResults] = useState(false);
+    const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
 
     const user = useSelector(
         state => state.auth.user
     )
+
+
     const wishlistItems = useSelector((state) => state.wishlist.items || []);
     useSpeechRecognitionEvent("start", () => {
         setIsListening(true);
@@ -248,6 +251,14 @@ export default function HomeScreen() {
         };
         loadServices();
     }, []);
+
+    const handleBookNow = () => {
+        if (isLoggedIn) {
+            navigation.navigate("RpcBooking");
+        } else {
+            navigation.navigate("Login", { redirectTo: "RpcBooking" });
+        }
+    };
 
     useEffect(() => {
         const loadProducts = async () => {
@@ -469,7 +480,7 @@ export default function HomeScreen() {
                                     trackName="hero_register_now_tap"
                                     style={styles.registerButton}
                                     activeOpacity={0.8}
-                                    onPress={() => navigation.navigate("RpcBooking")}
+                                    onPress={() => handleBookNow()}
                                 >
                                     <Text style={styles.registerButtonText}>Register Now</Text>
                                     <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />

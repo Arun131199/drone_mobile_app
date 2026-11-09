@@ -142,8 +142,8 @@ export default function CourseScreen() {
                 setData(mapped);
                 setFilteredData(mapped);
             } catch (error) {
+                console.error("Courses loading error:", error);
                 Analytics.logEvent("courses_load_failed");
-                throw new Error(error)
             } finally {
                 setCoursesLoading(false);
             }
@@ -258,6 +258,7 @@ export default function CourseScreen() {
                             isWishlisted={isInWishlist(item)}
                             onWishList={handleWishlistToggle}
                             onPress={() => {
+                                console.log("Selected course:", item);
                                 Analytics.logButton("course_card_tap", {
                                     section: "courses_list",
                                     item_id: String(item.id),

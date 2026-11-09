@@ -33,7 +33,7 @@
           "apiKey": "AIzaSyDqSPnQj5aQY2_Belf1cHZisOLV8Ih3HAY"
         }
       },
-      "versionCode": 10
+      "versionCode": 12
     },
     "web": {
       "favicon": "./assets/favicon.png"

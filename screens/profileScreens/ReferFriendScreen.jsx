@@ -79,6 +79,10 @@ export default function ReferFriendScreen({ navigation }) {
             Analytics.logEvent("referral_copy_failed");
         }
     };
+    
+    useEffect(() => {
+        Analytics.logScreen("refer_friend_screen");
+    }, []);
 
     if (loading) {
         return (
@@ -88,9 +92,7 @@ export default function ReferFriendScreen({ navigation }) {
         );
     }
 
-    useEffect(() => {
-        Analytics.logScreen("refer_friend_screen");
-    }, []);
+
 
     return (
         <View style={styles.container}>

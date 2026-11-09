@@ -149,6 +149,10 @@ export default function CourseViewPage({ route, navigation }) {
             navigation.goBack();
         }
     }, [data?.id, currentUser?.id]);
+    useEffect(() => {
+        Analytics.logScreen("course_details");
+    }, []);
+
 
     if (loading || !getData) {
         return (
@@ -164,9 +168,6 @@ export default function CourseViewPage({ route, navigation }) {
         );
     }
 
-    useEffect(() => {
-        Analytics.logScreen("course_details");
-    }, []);
 
     return (
         <SafeAreaView style={styles.container}>
