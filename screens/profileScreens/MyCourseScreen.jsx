@@ -11,8 +11,8 @@ import {
     ActivityIndicator
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useEffect, useCallback } from "react";
-import { useNavigation } from "@react-navigation/native";
+import { useState, useCallback } from "react";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSelector } from "react-redux";
 import { getMyCourseEnrollments } from "../../service/courseApi";
 import { mapEnrollmentToUI } from "../../utils/courseMapper";
@@ -56,9 +56,9 @@ export default function MyCourseScreen({ route }) {
         }
     }, [currentUser?.id]);
 
-    useEffect(() => {
+    useFocusEffect(useCallback(() => {
         loadMyCourses();
-    }, [loadMyCourses]);
+    }, [loadMyCourses]));
 
     const tabs = [
         { key: "all", label: "All" },
@@ -187,7 +187,7 @@ export default function MyCourseScreen({ route }) {
                                 <Ionicons name="ribbon-outline" size={18} color="#FFFFFF" />
                             </TouchableOpacity>
                         ) : (
-                            <TouchableOpacity style={styles.continueButton}>
+                            <TouchableOpacity style={styles.continueButton} onPress={() => navigation.navigate("MyCourseDetail", { enrollment: item })}>
                                 <Text style={styles.continueButtonText}>View Course</Text>
                                 <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
                             </TouchableOpacity>

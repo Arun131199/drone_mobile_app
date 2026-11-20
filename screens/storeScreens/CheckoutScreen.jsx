@@ -128,12 +128,29 @@ export default function CheckoutScreen() {
                     payment_type: "RAZORPAY",
                     value: Number(totalPrice) || 0,
                 });
-
             } else {
                 Alert.alert("Error", res?.message || "Failed to initiate payment");
             }
         } catch (error) {
-            Alert.alert("Error", "Failed to initiate payment. Please try again.");
+            console.error(
+                "product payment init failed:",
+                error?.config?.baseURL,
+                error?.config?.url,
+                error?.response?.status,
+                error?.response?.data,
+                error?.message,
+                "| totalPrice:",
+                totalPrice,
+                typeof totalPrice,
+                "| userId:",
+                currentUser?.id
+            );
+            Alert.alert(
+                "Error",
+                error?.response?.data?.message ||
+                error?.message ||
+                "Failed to initiate payment. Please try again."
+            );
         } finally {
             setProcessing(false);
         }

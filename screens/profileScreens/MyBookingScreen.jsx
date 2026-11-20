@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image, ScrollView, Text, TouchableOpacity, View, StyleSheet, Dimensions, Modal, TouchableWithoutFeedback, Animated, Platform, StatusBar } from "react-native";
+import { Image, ScrollView, Text, TouchableOpacity, View, StyleSheet, Dimensions, Modal, TouchableWithoutFeedback, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { useNavigation } from "@react-navigation/native";
@@ -110,10 +110,6 @@ export default function MyBookingsScreen() {
     // Animation effects
     useEffect(() => {
         if (openFilter) {
-            if (Platform.OS === 'android') {
-                StatusBar.setBackgroundColor('rgba(0,0,0,0.4)');
-            }
-
             Animated.parallel([
                 Animated.timing(fadeAnim, {
                     toValue: 1,

@@ -10,16 +10,17 @@ import {
     Dimensions,
     Image,
     ActivityIndicator,
-    Alert
+    Alert,
+    AppState,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import ServiceCard from "../components/cards/ServiceCard";
 import { getAllCourses, getCourseById } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 import ProductCard from "../components/cards/ProductCard";
 import NewArrivalsBanner from "../components/banner/NewArrivalsBanner";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 import CourseCard from "../components/cards/CourseCard";
 import { toggleWishlistItem } from "../redux/wishlistSlice";
@@ -85,12 +86,9 @@ export default function HomeScreen() {
     const [searchResults, setSearchResults] = useState([]);
     const [searchLoading, setSearchLoading] = useState(false);
     const [showSearchResults, setShowSearchResults] = useState(false);
-    const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
-
     const user = useSelector(
         state => state.auth.user
     )
-
 
     const wishlistItems = useSelector((state) => state.wishlist.items || []);
     useSpeechRecognitionEvent("start", () => {
@@ -252,27 +250,64 @@ export default function HomeScreen() {
         loadServices();
     }, []);
 
-    const handleBookNow = () => {
-        if (isLoggedIn) {
-            navigation.navigate("RpcBooking");
-        } else {
-            navigation.navigate("Login", { redirectTo: "RpcBooking" });
+    const handleBookNow = async () => {
+        const findRemotePilotCourse = (courses) =>
+            courses.find((course) =>
+                /remote\s+pilot/i.test(
+                    `${course?.courseName || ""} ${course?.primaryTitle || ""}`
+                )
+            );
+
+        let course = findRemotePilotCourse(getCourseData);
+        if (!course) {
+            try {
+                const courses = await getAllCourses(user?.id);
+                course = findRemotePilotCourse(courses.map(mapCourseToUI));
+            } catch (error) {
+                Alert.alert(
+                    "Course Unavailable",
+                    error?.response?.data?.message || error?.message || "Unable to load the Remote Pilot Training course."
+                );
+                return;
+            }
         }
+
+        if (!course) {
+            Alert.alert("Course Unavailable", "Remote Pilot Training could not be found.");
+            return;
+        }
+
+        navigation.navigate("CourseView", { data: course });
     };
 
-    useEffect(() => {
-        const loadProducts = async () => {
-            setProductsLoading(true);
-            try {
-                const data = await getAllProducts();
-                setServiceData(data.map(mapProduct));
-            } catch {
-            } finally {
-                setProductsLoading(false);
-            }
-        };
-        loadProducts();
+    const loadProducts = useCallback(async () => {
+        setProductsLoading(true);
+        try {
+            const data = await getAllProducts();
+            setServiceData(data.map(mapProduct));
+        } catch (error) {
+            Alert.alert(
+                "Product Refresh Failed",
+                error?.response?.data?.message || error?.message || "Unable to refresh products."
+            );
+        } finally {
+            setProductsLoading(false);
+        }
     }, []);
+
+    useFocusEffect(
+        useCallback(() => {
+            loadProducts();
+
+            const appStateSubscription = AppState.addEventListener("change", (state) => {
+                if (state === "active") {
+                    loadProducts();
+                }
+            });
+
+            return () => appStateSubscription.remove();
+        }, [loadProducts])
+    );
 
     useEffect(() => {
         const loadCourses = async () => {
@@ -646,7 +681,7 @@ export default function HomeScreen() {
                                     courseName={item?.courseName}
                                     cardImage={item?.cardImage}
                                     primaryTitle={item?.primaryTitle}
-                                    price={`₹${item?.price}`}
+                                    price={`${item?.price}`}
                                     rating={item?.ratings || 4.5}
                                     students={item?.students}
                                     duration={item?.duration || "4 weeks"}

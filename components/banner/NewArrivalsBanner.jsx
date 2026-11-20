@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
     },
 
     bannerPrice: {
-        fontSize: 20,
+        fontSize: 14,
         fontWeight: '800',
         color: '#FFFFFF',
     },

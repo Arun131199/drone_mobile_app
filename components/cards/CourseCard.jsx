@@ -76,17 +76,13 @@ export default function CourseCard({
                         <Text style={[styles.metaText, { color: colors.textSecondary }]}>{rating}</Text>
                     </View>
                     <View style={styles.metaItem}>
-                        <Ionicons name="people-outline" size={13} color={colors.textSecondary} />
-                        <Text style={[styles.metaText, { color: colors.textSecondary }]}>{students}</Text>
-                    </View>
-                    <View style={styles.metaItem}>
                         <Ionicons name="time-outline" size={13} color={colors.textSecondary} />
                         <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>{duration}</Text>
                     </View>
                 </View>
 
                 <View style={styles.footer}>
-                    <Text style={styles.price}>{price}</Text>
+                    <Text style={styles.price}>₹ {price}</Text>
                     <View style={[styles.arrowButton, { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#EEF2FF' }]}>
                         <Ionicons name="arrow-forward" size={16} color="#eab308" />
                     </View>

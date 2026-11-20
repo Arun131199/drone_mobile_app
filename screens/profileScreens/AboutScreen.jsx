@@ -8,6 +8,7 @@ import {
     Dimensions,
     Linking,
     Alert,
+    Share,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -16,6 +17,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { Analytics } from "../../service/analytics";
 
 const { width } = Dimensions.get('window');
+const APP_SHARE_URL = "https://play.google.com/store/apps/details?id=com.arun1311.vayurathaecom&pcampaignid=web_share";
 
 export default function AboutScreen({ navigation }) {
     const teamMembers = [
@@ -23,6 +25,25 @@ export default function AboutScreen({ navigation }) {
         { id: 2, name: "Mathi Sharma", role: "CTO", icon: "person" },
     ];
     const { colors } = useTheme();
+    const handleShare = async () => {
+        try {
+            Analytics.logButton("share_about_app");
+
+            const result = await Share.share({
+                title: "Vayuratha - Drone Technology Platform",
+                message: `Check out Vayuratha, a drone technology platform for courses and services.\n\n${APP_SHARE_URL}`,
+            });
+
+            if (result.action === Share.sharedAction) {
+                Analytics.logEvent("about_app_share_success");
+            }
+        } catch (error) {
+            console.error("Failed to share the app:", error);
+            Analytics.logEvent("about_app_share_failed");
+            Alert.alert("Unable to share", "Please try again.");
+        }
+    };
+
     const handleContactPress = (type, value) => {
         Analytics.logButton("about_contact", {
             contact_type: type,
@@ -87,7 +108,11 @@ export default function AboutScreen({ navigation }) {
                             <Ionicons name="chevron-back" size={28} color={colors.text} />
                         </TouchableOpacity>
                         <Text style={[styles.headerTitle, { color: colors.text }]}>About</Text>
-                        <TouchableOpacity style={[styles.shareButton, { backgroundColor: colors.card }]}>
+                        <TouchableOpacity
+                            style={[styles.shareButton, { backgroundColor: colors.card }]}
+                            onPress={handleShare}
+                            activeOpacity={0.7}
+                        >
                             <Ionicons name="share-social-outline" size={24} color={colors.text} />
                         </TouchableOpacity>
                     </View>

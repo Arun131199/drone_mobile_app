@@ -28,7 +28,8 @@ import { Analytics } from "../service/analytics";
 
 const clip = (value) => String(value ?? "").slice(0, 100);
 
-export default function RpcBooking({ navigation }) {
+export default function RpcBooking({ navigation, route }) {
+    const course = route?.params?.course;
     const [isLoading, setIsLoading] = useState(false);
     const [isAgreed, setIsAgreed] = useState(false);
     const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -84,13 +85,13 @@ export default function RpcBooking({ navigation }) {
             }
 
             const file = result.assets[0];
-            const maxSize = 10 * 1024 * 1024;
+            const maxSize = 300 * 1024;
 
             if (file.size && file.size > maxSize) {
                 Analytics.logEvent("rpc_document_too_large", { document_type: documentType });
                 Alert.alert(
                     "File Too Large",
-                    "Please select a file smaller than 10 MB."
+                    "Please select a file smaller than 300 KB."
                 );
                 return;
             }
@@ -215,7 +216,7 @@ export default function RpcBooking({ navigation }) {
 
                             <Text style={styles.fileSize}>
                                 {file.size
-                                    ? `${(file.size / 1024 / 1024).toFixed(2)} MB`
+                                    ? `${(file.size / 1024).toFixed(2)} KB`
                                     : "File selected"}
                             </Text>
                         </View>
@@ -251,7 +252,7 @@ export default function RpcBooking({ navigation }) {
                             </Text>
 
                             <Text style={styles.uploadSubtitle}>
-                                PDF, JPG or PNG • Max 10 MB
+                                PDF, JPG or PNG • Max 300 KB
                             </Text>
                         </View>
 
@@ -345,6 +346,7 @@ export default function RpcBooking({ navigation }) {
 
             navigation.navigate("RpcSlotSelection", {
                 enrollmentId,
+                course,
                 userInfo: {
                     name: data.name,
                     email: data.email,
@@ -390,7 +392,9 @@ export default function RpcBooking({ navigation }) {
                         >
                             <Ionicons name="chevron-back" size={24} color={colors.text} />
                         </TrackedTouchable>
-                        <Text style={[styles.headerTitle, { color: colors.text }]}>RPC Resgistration</Text>
+                        <Text style={[styles.headerTitle, { color: colors.text }]}>
+                            {course?.courseName ? `${course.courseName} Registration` : "RPC Registration"}
+                        </Text>
                         <View style={styles.headerRight} />
                     </View>
                     {/* Hero Banner */}
@@ -405,7 +409,9 @@ export default function RpcBooking({ navigation }) {
                                 <View style={styles.heroIcon}>
                                     <Ionicons name="airplane" size={32} color="#FFFFFF" />
                                 </View>
-                                <Text style={styles.heroTitle}>Remote Pilot Certificate</Text>
+                                <Text style={styles.heroTitle}>
+                                    {course?.courseName || "Remote Pilot Certificate"}
+                                </Text>
                                 <Text style={styles.heroSubtitle}>
                                     Enroll now for DGCA approved RPC training
                                 </Text>

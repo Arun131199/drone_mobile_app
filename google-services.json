@@ -25,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

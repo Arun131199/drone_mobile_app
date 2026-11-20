@@ -41,6 +41,66 @@ export default function MyCourseDetailScreen({ route, navigation }) {
     const { isDark, colors } = useTheme();
     const [courseDetails, setCourseDetails] = useState(null);
     const [loading, setLoading] = useState(true);
+    console.log("courseDetails", courseDetails);
+
+    const currentAddress = useSelector((state) => state.address.addressItem);
+
+
+    const [paymentMethod, setPaymentMethod] = useState("RAZORPAY");
+    const handleCompletePayment = () => {
+        const enrollmentId =
+            enrollment?.raw?.enrollmentId ??
+            enrollment?.enrollmentId ??
+            enrollment?.raw?.id ??
+            enrollment?.id;
+        const courseId = courseDetails?.id ?? enrollment?.raw?.courseDbId;
+
+        if (!enrollmentId || !courseId) {
+            Alert.alert("Batch Selection Unavailable", "Course or enrollment details are missing. Please try again.");
+            return;
+        }
+
+        navigation.navigate("RpcSlotSelection", {
+            bookingType: "COURSE",
+            enrollmentId,
+            courseId,
+            course: courseDetails || {
+                id: courseId,
+                courseName: enrollment.courseName,
+                price: enrollment?.raw?.coursePrice ?? 0,
+            },
+            userInfo: {
+                name: currentUser?.name || enrollment?.student?.name || "",
+                email: currentUser?.email || enrollment?.raw?.email || "",
+                mobile: currentUser?.mobile || enrollment?.raw?.mobile || "",
+            },
+        });
+    };
+
+
+    const handleShare = async () => {
+        try {
+            await Share.share({
+                message: `I'm learning ${enrollment.courseName} at Vayuratha! ${enrollment.progress}% complete.`,
+                title: enrollment.courseName,
+            });
+        } catch (error) {
+            throw new Error(error)
+        }
+    };
+
+    const handleDownloadCertificate = () => {
+        if (enrollment.certificateUrl) {
+            Linking.openURL(enrollment.certificateUrl).catch(() => {
+                Alert.alert("Error", "Could not open certificate link.");
+            });
+        }
+    };
+
+    const statusStyle = statusColors[enrollment.status] || statusColors.PENDING;
+    const isPaymentPending = enrollment?.status
+        ? enrollment.status === "PAYMENT_PENDING"
+        : enrollment?.raw?.paymentStatus === "PENDING";
 
     useEffect(() => {
         Animated.timing(fadeAnim, {
@@ -70,27 +130,6 @@ export default function MyCourseDetailScreen({ route, navigation }) {
 
         loadCourseDetails();
     }, [enrollment]);
-
-    const handleShare = async () => {
-        try {
-            await Share.share({
-                message: `I'm learning ${enrollment.courseName} at Vayuratha! ${enrollment.progress}% complete.`,
-                title: enrollment.courseName,
-            });
-        } catch (error) {
-            throw new Error(error)
-        }
-    };
-
-    const handleDownloadCertificate = () => {
-        if (enrollment.certificateUrl) {
-            Linking.openURL(enrollment.certificateUrl).catch(() => {
-                Alert.alert("Error", "Could not open certificate link.");
-            });
-        }
-    };
-
-    const statusStyle = statusColors[enrollment.status] || statusColors.PENDING;
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -140,22 +179,40 @@ export default function MyCourseDetailScreen({ route, navigation }) {
                         <Text style={styles.bannerId}>{enrollment.enrollmentId}</Text>
                     </View>
                 </View>
+
                 <View style={styles.content}>
-                    {/* Progress Section */}
-                    <View style={[styles.progressCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                        <View style={styles.progressHeader}>
-                            <Text style={[styles.progressTitle, { color: colors.text }]}>Your Progress</Text>
-                            <Text style={styles.progressPercent}>{enrollment.progress}%</Text>
-                        </View>
-                        <View style={[styles.progressBarBg, { backgroundColor: colors.border }]}>
-                            <View style={[styles.progressBarFill, { width: `${enrollment.progress}%` }]} />
-                        </View>
-                        {enrollment.progress === 100 ? (
-                            <Text style={[styles.progressNote, { color: colors.textSecondary }]}>🎉 You've completed this course!</Text>
+                    {
+                        isPaymentPending ? (
+                            <View style={styles.comPaymentContainer}>
+                                <Text style={{ color: colors.text }}>Payment is pending. Select a batch to continue to payment and access the course.</Text>
+                                <TouchableOpacity
+                                    style={styles.paymentButton}
+                                    onPress={handleCompletePayment}
+                                >
+                                    <Text style={styles.paymentButtonText}>
+                                        Select Batch & Pay{courseDetails?.price ? ` · ₹${courseDetails.price}` : ""}
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
                         ) : (
-                            <Text style={[styles.progressNote, { color: colors.textSecondary }]}>Keep going, you're doing great!</Text>
-                        )}
-                    </View>
+                            <View style={[styles.progressCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                                <View style={styles.progressHeader}>
+                                    <Text style={[styles.progressTitle, { color: colors.text }]}>Your Progress</Text>
+                                    <Text style={styles.progressPercent}>{enrollment.progress}%</Text>
+                                </View>
+                                <View style={[styles.progressBarBg, { backgroundColor: colors.border }]}>
+                                    <View style={[styles.progressBarFill, { width: `${enrollment.progress}%` }]} />
+                                </View>
+                                {enrollment.progress === 100 ? (
+                                    <Text style={[styles.progressNote, { color: colors.textSecondary }]}>🎉 You've completed this course!</Text>
+                                ) : (
+                                    <Text style={[styles.progressNote, { color: colors.textSecondary }]}>Keep going, you're doing great!</Text>
+                                )}
+                            </View>
+
+                        )
+                    }
+                    {/* Progress Section */}
 
                     {/* Certificate Section */}
                     {enrollment.certificateUrl ? (
@@ -349,4 +406,7 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     learnText: { flex: 1, fontSize: 14, color: "#374151" },
+    paymentButton: { backgroundColor: "#eab308", padding: 12, borderRadius: 8, alignItems: "center" },
+    paymentButtonText: { color: "#fff", fontWeight: "700" },
+    comPaymentContainer: { backgroundColor: "#F3F4F6", borderRadius: 12, padding: 14, marginBottom: 16, gap: 10, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
 });

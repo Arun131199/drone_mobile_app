@@ -258,7 +258,6 @@ export default function CourseScreen() {
                             isWishlisted={isInWishlist(item)}
                             onWishList={handleWishlistToggle}
                             onPress={() => {
-                                console.log("Selected course:", item);
                                 Analytics.logButton("course_card_tap", {
                                     section: "courses_list",
                                     item_id: String(item.id),

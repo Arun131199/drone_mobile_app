@@ -33,10 +33,8 @@ export const getUserCourseSummary = async (userId) => {
 
 export const getCourseSlots = async (courseId) => {
   try {
-    const response = await api.get(
-      `/v1/courses/${courseId}/batches`
-    );
-
+    const response = await api.get(`/v1/courses/${courseId}/slots`);
+    console.log("Course Slots Response", response.data);
     return response.data?.data ?? [];
   } catch (error) {
 
@@ -44,13 +42,8 @@ export const getCourseSlots = async (courseId) => {
   }
 };
 
-
-
 export const selectCourseSlot = async (enrollmentId, slotId) => {
-  const res = await api.post(
-    `/v1/courses/enrollments/${enrollmentId}/slot`,
-    { slotId }
-  );
+  const res = await api.post(`/v1/courses/enrollments/${enrollmentId}/slot`,{ slotId });
   return res.data;
 };
 

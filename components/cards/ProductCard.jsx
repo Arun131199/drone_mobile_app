@@ -418,13 +418,12 @@ const styles = StyleSheet.create({
         color: '#eab308',
     },
     price: {
-        fontSize: 20,
+        fontSize: 16,
         fontWeight: '900',
         color: '#eab308',
         letterSpacing: -0.4,
     },
 
-    /* Simple 4.5★ rating pill */
     ratingPill: {
         flexDirection: 'row',
         alignItems: 'center',

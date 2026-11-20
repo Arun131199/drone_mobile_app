@@ -36,11 +36,8 @@ export default function CourseViewPage({ route, navigation }) {
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const [getData, setData] = useState(null)
     const [loading, setLoading] = useState(false)
-
     const currentUser = useSelector((state) => state.auth.user);
-
     const isWishlisted = wishlistItems.some((item) => item.id === data.id);
-    // Animate header opacity based on scroll
     const headerOpacity = scrollY.interpolate({
         inputRange: [0, 150, 200],
         outputRange: [0, 0.5, 1],
@@ -104,15 +101,19 @@ export default function CourseViewPage({ route, navigation }) {
     };
 
     const handleEnrollNow = () => {
+        const selectedCourse = getData || data;
+        const courseName = selectedCourse?.courseName || selectedCourse?.name || "";
+        const isRemotePilotCourse = /remote\s+pilot/i.test(courseName);
+
         Analytics.logButton("enroll_now", {
-            course_id: String(getData?.id || data.id),
-            course_name: getData?.courseName || "unknown",
-            course_price: Number(getData?.price || 0),
+            course_id: String(selectedCourse?.id || data.id),
+            course_name: courseName || "unknown",
+            course_price: Number(selectedCourse?.price || 0),
             currency: "INR",
         });
 
-        navigation.navigate("Coursecheckout", {
-            course: getData,
+        navigation.navigate(isRemotePilotCourse ? "RpcBooking" : "Coursecheckout", {
+            course: selectedCourse,
         });
     };
 
@@ -242,18 +243,12 @@ export default function CourseViewPage({ route, navigation }) {
 
                     {/* Course Info Overlay */}
                     <View style={styles.bannerInfo}>
-                        <Text style={styles.bannerCourseName}>{getData.courseName}</Text>
-                        <Text style={styles.bannerTitle}>{getData.primaryTitle}</Text>
-
+                        <Text style={styles.bannerCourseName}>{getData.primaryTitle}</Text>
+                        <Text style={styles.bannerTitle}>{getData.courseName}</Text>
                         <View style={styles.bannerStats}>
                             <View style={styles.bannerStat}>
                                 <Ionicons name="star" size={16} color="#FBBF24" />
                                 <Text style={styles.bannerStatText}>{getData.ratings || 4.5}</Text>
-                            </View>
-                            <View style={styles.bannerStatDivider} />
-                            <View style={styles.bannerStat}>
-                                <Ionicons name="people" size={16} color="#FFFFFF" />
-                                <Text style={styles.bannerStatText}>{getData.students || 0} students</Text>
                             </View>
                             <View style={styles.bannerStatDivider} />
                             <View style={styles.bannerStat}>

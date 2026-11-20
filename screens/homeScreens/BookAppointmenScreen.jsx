@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
     ScrollView,
+    KeyboardAvoidingView,
     StyleSheet,
     Text,
     TextInput,
@@ -28,7 +29,7 @@ const { width } = Dimensions.get('window');
 
 export default function BookAppointmentScreen() {
     const navigation = useNavigation();
-    const [showDropdown, setShowDropdown] = useState(false);
+    const [_showDropdown, _setShowDropdown] = useState(false);
     const [calendarVisible, setCalendarVisible] = useState(false);
     const [timePickerVisible, setTimePickerVisible] = useState(false);
     const [selectedDate, setSelectedDate] = useState(null);
@@ -652,7 +653,15 @@ export default function BookAppointmentScreen() {
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
             <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
-            <ScrollView contentContainerStyle={styles.scrollContent}>
+            <KeyboardAvoidingView
+                style={styles.keyboardAvoidingView}
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+            >
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+            >
                 <LinearGradient
                     colors={['#eab308', '#eab308']}
                     start={{ x: 0, y: 0 }}
@@ -800,6 +809,7 @@ export default function BookAppointmentScreen() {
                     </View>
                 </Modal>
             </ScrollView>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
@@ -808,6 +818,9 @@ const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
         backgroundColor: '#F9FAFB',
+    },
+    keyboardAvoidingView: {
+        flex: 1,
     },
     scrollContent: {
         flexGrow: 1,

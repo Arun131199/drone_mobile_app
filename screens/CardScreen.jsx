@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,7 +25,6 @@ export default function CardScreen() {
     const cartRef = useRef({ items, totalAmount });
     cartRef.current = { items, totalAmount };
 
-    // Fires every time the cart screen comes into focus (not on every cart change)
     useFocusEffect(
         useCallback(() => {
             const { items: currentItems, totalAmount: currentAmount } = cartRef.current;
@@ -46,6 +45,8 @@ export default function CardScreen() {
         if (!item) return;
 
         const nextQuantity = item.quantity + delta;
+        // Prevent quantity from going below 1 (Amazon/Flipkart style)
+        if (nextQuantity < 1) return; 
         dispatch(updateCartQuantity({ id, quantity: nextQuantity }));
     };
 
@@ -58,80 +59,151 @@ export default function CardScreen() {
         dispatch(removeFromCart(item.id));
     };
 
+    const handleProductPress = (item) => {
+        Analytics.logButton("cart_product_tap", {
+            item_id: String(item.id),
+            item_name: String(item.name || item.productName || ""),
+        });
+        navigation.navigate("StoreDetail", { product: item });
+    };
+
+    // Helper to format currency like Amazon/Flipkart (e.g., ₹4,25,000)
+    const formatPrice = (amount) => {
+        return Number(amount).toLocaleString('en-IN', {
+            maximumFractionDigits: 0
+        });
+    };
+
     return (
         <SafeAreaView
             edges={["top", "left", "right"]}
             style={[styles.container, { backgroundColor: colors.background }]}
         >
-            <View style={[styles.header, { borderBottomColor: colors.border }]}>
+            {/* Header Section */}
+            <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.card }]}>
                 <Text style={[styles.title, { color: colors.text }]}>My Cart</Text>
-                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{totalQuantity} items</Text>
+                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+                    {totalQuantity} {totalQuantity === 1 ? 'Item' : 'Items'}
+                </Text>
             </View>
 
             {items.length === 0 ? (
                 <View style={styles.emptyState}>
-                    <Ionicons name="cart-outline" size={48} color={colors.textSecondary} />
-                    <Text style={[styles.emptyText, { color: colors.text }]}>Your cart is empty</Text>
-                    <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>Add products from the store to see them here.</Text>
+                    <Ionicons name="cart-outline" size={80} color={colors.textSecondary} style={{ opacity: 0.5 }} />
+                    <Text style={[styles.emptyText, { color: colors.text }]}>Your Cart is Empty</Text>
+                    <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
+                        Looks like you haven't added anything to your cart yet.
+                    </Text>
+                    <TouchableOpacity 
+                        style={styles.continueBtn}
+                        onPress={() => navigation.navigate("Store")} // Change this to your store screen route
+                    >
+                        <Text style={styles.continueBtnText}>Start Shopping</Text>
+                    </TouchableOpacity>
                 </View>
             ) : (
-                <ScrollView contentContainerStyle={styles.content}>
+                <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                     {items.map((item) => (
                         <View key={item.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                            <Image
-                                source={typeof item.images?.[0] === "string" ? { uri: item.images[0] } : item.images?.[0]}
-                                style={styles.image}
-                                resizeMode="cover"
-                            />
+                            
+                            {/* Top Row: Image and Details */}
+                            <View style={styles.cardTopRow}>
+                                <TouchableOpacity
+                                    onPress={() => handleProductPress(item)}
+                                    activeOpacity={0.7}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`View ${item.name || item.productName || "product"}`}
+                                >
+                                    <Image
+                                        source={typeof item.images?.[0] === "string" ? { uri: item.images[0] } : item.images?.[0]}
+                                        style={styles.image}
+                                        resizeMode="contain"
+                                    />
+                                </TouchableOpacity>
 
-                            <View style={styles.info}>
-                                <View style={styles.nameRow}>
-                                    <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
-                                    <TrackedTouchable
-                                        trackName="cart_remove_item_tap"
-                                        trackParams={{ item_id: String(item.id) }}
-                                        style={styles.removeButton}
-                                        onPress={() => handleRemove(item)}
-                                    >
-                                        <Ionicons name="close" size={18} color="#EF4444" />
-                                    </TrackedTouchable>
+                                <View style={styles.info}>
+                                    <View style={styles.nameRow}>
+                                        <TouchableOpacity
+                                            onPress={() => handleProductPress(item)}
+                                            activeOpacity={0.7}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`View ${item.name || item.productName || "product"}`}
+                                            style={{ flex: 1 }}
+                                        >
+                                            <Text numberOfLines={2} style={[styles.name, { color: colors.text }]}>
+                                                {item.name || item.productName}
+                                            </Text>
+                                        </TouchableOpacity>
+                                        <TrackedTouchable
+                                            trackName="cart_remove_item_tap"
+                                            trackParams={{ item_id: String(item.id) }}
+                                            style={styles.removeButton}
+                                            onPress={() => handleRemove(item)}
+                                        >
+                                            <Ionicons name="trash-outline" size={20} color="#EF4444" />
+                                        </TrackedTouchable>
+                                    </View>
+                                    
+                                    <View style={styles.priceContainer}>
+                                        <Text style={[styles.price, { color: colors.textSecondary }]}>
+                                            ₹{formatPrice(item.price)} 
+                                        </Text>
+                                        {item.originalPrice && item.originalPrice > item.price && (
+                                            <Text style={styles.strikePrice}>
+                                                ₹{formatPrice(item.originalPrice)}
+                                            </Text>
+                                        )}
+                                    </View>
                                 </View>
+                            </View>
 
-                                <Text style={[styles.price, { color: colors.textSecondary }]}>₹{item.price.toFixed(2)} each</Text>
-                                <Text style={[styles.totalText, { color: colors.text }]}>Total: ₹{(item.price * item.quantity).toFixed(2)}</Text>
-
-                                <View style={styles.quantityRow}>
+                            {/* Bottom Row: Quantity and Total */}
+                            <View style={[styles.cardBottomRow, { borderTopColor: colors.border }]}>
+                                <View style={[styles.qtyContainer, { borderColor: colors.border }]}>
                                     <TrackedTouchable
                                         trackName="cart_quantity_decrease"
                                         trackParams={{ item_id: String(item.id) }}
-                                        style={[styles.qtyButton, { backgroundColor: colors.background, borderColor: colors.border }]}
+                                        style={styles.qtyBtn}
                                         onPress={() => handleQuantityChange(item.id, -1)}
                                     >
-                                        <Ionicons name="remove" size={16} color={colors.text} />
+                                        <Ionicons name="remove" size={18} color={item.quantity === 1 ? colors.textSecondary : colors.text} />
                                     </TrackedTouchable>
 
-                                    <Text style={[styles.qtyText, { color: colors.text }]}>{item.quantity}</Text>
+                                    <Text style={[styles.qtyText, { color: colors.text, borderLeftColor: colors.border, borderRightColor: colors.border }]}>
+                                        {item.quantity}
+                                    </Text>
 
                                     <TrackedTouchable
                                         trackName="cart_quantity_increase"
                                         trackParams={{ item_id: String(item.id) }}
-                                        style={[styles.qtyButton, { backgroundColor: colors.background, borderColor: colors.border }]}
+                                        style={styles.qtyBtn}
                                         onPress={() => handleQuantityChange(item.id, 1)}
                                     >
-                                        <Ionicons name="add" size={16} color={colors.text} />
+                                        <Ionicons name="add" size={18} color={colors.text} />
                                     </TrackedTouchable>
+                                </View>
+
+                                <View style={styles.totalContainer}>
+                                    <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>Subtotal:</Text>
+                                    <Text style={[styles.totalValue, { color: colors.text }]}>
+                                        ₹{formatPrice(item.price * item.quantity)}
+                                    </Text>
                                 </View>
                             </View>
                         </View>
                     ))}
+                    
+                    {/* Extra Space at bottom so footer doesn't overlap */}
+                    <View style={{ height: 20 }} /> 
                 </ScrollView>
             )}
 
+            {/* Footer Section */}
             {items.length > 0 && (
                 <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
-                    <View>
-                        <Text style={[styles.footerLabel, { color: colors.textSecondary }]}>Total</Text>
-                        <Text style={[styles.footerAmount, { color: colors.text }]}>₹{totalAmount.toFixed(2)}</Text>
+                    <View style={styles.priceBreakdown}>
+                        <Text style={[styles.footerLabel, { color: colors.textSecondary }]}>Total Amount</Text>
+                        <Text style={[styles.footerAmount, { color: colors.text }]}>₹{formatPrice(totalAmount)}</Text>
                     </View>
                     <TrackedTouchable
                         trackName="cart_checkout_tap"
@@ -139,7 +211,7 @@ export default function CardScreen() {
                         style={styles.checkoutButton}
                         onPress={() => navigation.navigate("BuyScreen", { products: items, quantity: totalQuantity })}
                     >
-                        <Text style={styles.checkoutText}>Checkout</Text>
+                        <Text style={styles.checkoutText}>Proceed to Checkout</Text>
                     </TrackedTouchable>
                 </View>
             )}
@@ -147,69 +219,78 @@ export default function CardScreen() {
     );
 }
 
-
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#F8FAFC",
     },
     header: {
-        paddingHorizontal: 20,
+        paddingHorizontal: 16,
         paddingTop: 16,
-        paddingBottom: 8,
+        paddingBottom: 16,
+        borderBottomWidth: 0.5,
+        borderBottomColor: "#D1D5DB",
     },
     title: {
-        fontSize: 24,
+        fontSize: 22,
         fontWeight: "700",
-        color: "#111827",
     },
     subtitle: {
         marginTop: 4,
-        color: "#6B7280",
+        fontSize: 14,
+        fontWeight: "500",
     },
     emptyState: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        paddingHorizontal: 24,
+        paddingHorizontal: 32,
     },
     emptyText: {
-        marginTop: 12,
-        fontSize: 16,
-        fontWeight: "600",
-        color: "#374151",
+        marginTop: 20,
+        fontSize: 20,
+        fontWeight: "700",
     },
     emptySubtext: {
-        marginTop: 6,
-        color: "#6B7280",
+        marginTop: 8,
+        fontSize: 14,
         textAlign: "center",
+        lineHeight: 20,
+    },
+    continueBtn: {
+        marginTop: 24,
+        backgroundColor: "#eab308",
+        paddingHorizontal: 32,
+        paddingVertical: 12,
+        borderRadius: 8,
+    },
+    continueBtnText: {
+        color: "#FFFFFF",
+        fontWeight: "700",
+        fontSize: 16,
     },
     content: {
-        paddingHorizontal: 20,
-        paddingBottom: 20,
+        padding: 12,
     },
     card: {
+        borderRadius: 8,
+        borderWidth: 1,
+        marginBottom: 16,
+        overflow: "hidden",
+    },
+    cardTopRow: {
         flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        padding: 12,
-        marginBottom: 12,
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 2,
+        padding: 16,
     },
     image: {
-        width: 70,
-        height: 70,
-        borderRadius: 12,
-        backgroundColor: "#F3F4F6",
+        width: 90,
+        height: 90,
+        borderRadius: 8,
+        backgroundColor: "#F9FAFB",
     },
     info: {
         flex: 1,
-        marginLeft: 12,
+        marginLeft: 16,
+        justifyContent: "space-between",
     },
     nameRow: {
         flexDirection: "row",
@@ -217,72 +298,105 @@ const styles = StyleSheet.create({
         alignItems: "flex-start",
     },
     name: {
-        fontSize: 14,
-        fontWeight: "700",
-        color: "#111827",
+        fontSize: 16,
+        fontWeight: "500",
         flex: 1,
         marginRight: 8,
+        lineHeight: 22,
     },
-    price: {
-        marginTop: 4,
-        fontSize: 12,
-        color: "#6B7280",
+    removeButton: {
+        padding: 4,
     },
-    totalText: {
-        marginTop: 2,
-        fontSize: 12,
-        fontWeight: "700",
-        color: "#eab308",
-    },
-    quantityRow: {
+    priceContainer: {
         flexDirection: "row",
         alignItems: "center",
-        marginTop: 10,
+        marginTop: 8,
     },
-    qtyButton: {
-        width: 28,
-        height: 28,
-        borderRadius: 14,
-        backgroundColor: "#F3F4F6",
+    price: {
+        fontSize: 16,
+        fontWeight: "700",
+    },
+    strikePrice: {
+        marginLeft: 8,
+        fontSize: 14,
+        color: "#9CA3AF",
+        textDecorationLine: "line-through",
+    },
+    cardBottomRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderTopWidth: 1,
+    },
+    qtyContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        borderWidth: 1,
+        borderRadius: 6,
+        overflow: "hidden",
+    },
+    qtyBtn: {
+        paddingHorizontal: 12,
+        paddingVertical: 8,
         justifyContent: "center",
         alignItems: "center",
     },
     qtyText: {
-        marginHorizontal: 10,
         fontSize: 14,
-        fontWeight: "700",
-        color: "#111827",
+        fontWeight: "600",
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderLeftWidth: 1,
+        borderRightWidth: 1,
     },
-    removeButton: {
-        padding: 4,
+    totalContainer: {
+        alignItems: "flex-end",
+    },
+    totalLabel: {
+        fontSize: 12,
+    },
+    totalValue: {
+        fontSize: 16,
+        fontWeight: "700",
+        marginTop: 2,
     },
     footer: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        paddingHorizontal: 20,
-        paddingVertical: 14,
+        paddingHorizontal: 16,
+        paddingVertical: 16,
         borderTopWidth: 1,
-        borderTopColor: "#E5E7EB",
-        backgroundColor: "#FFFFFF",
+        elevation: 10,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 4,
+    },
+    priceBreakdown: {
+        flex: 1,
     },
     footerLabel: {
         fontSize: 12,
-        color: "#6B7280",
     },
     footerAmount: {
-        fontSize: 18,
-        fontWeight: "700",
-        color: "#111827",
+        fontSize: 20,
+        fontWeight: "800",
+        marginTop: 2,
     },
     checkoutButton: {
         backgroundColor: "#eab308",
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 10,
+        paddingHorizontal: 24,
+        paddingVertical: 14,
+        borderRadius: 8,
+        flexDirection: "row",
+        alignItems: "center",
     },
     checkoutText: {
         color: "#FFFFFF",
         fontWeight: "700",
+        fontSize: 15,
     },
 });

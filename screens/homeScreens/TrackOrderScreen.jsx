@@ -126,22 +126,23 @@ export default function TrackOrdersScreen() {
         };
     };
 
-    useEffect(() => {
-        const loadOrders = async () => {
-            if (!currentUser?.id) {
-                setOrdersLoading(false);
-                return;
-            }
-            setOrdersLoading(true);
-            try {
-                const orders = await getUserOrders(currentUser.id);
-                setProductOrders(orders.map(mapOrderToUI));
-            } catch {
-            } finally {
-                setOrdersLoading(false);
-            }
-        };
+    const loadOrders = async () => {
+        if (!currentUser?.id) {
+            setOrdersLoading(false);
+            return;
+        }
+        setOrdersLoading(true);
+        try {
+            const orders = await getUserOrders(currentUser.id);
+            setProductOrders(orders.map(mapOrderToUI));
+        } catch (error) {
+            console.error("Failed to load orders:", error);
+        } finally {
+            setOrdersLoading(false);
+        }
+    };
 
+    useEffect(() => {
         loadOrders();
     }, [currentUser?.id]);
 
@@ -580,6 +581,29 @@ export default function TrackOrdersScreen() {
         </Animated.View>
     );
 
+    const getCancellationMessage = (order, alreadyCancelled = false) => {
+        const statusMessage = alreadyCancelled
+            ? "This order has already been cancelled."
+            : "Your order has been cancelled successfully.";
+        const paymentType = String(
+            order.raw?.paymentType ?? order.raw?.paymentMethod ?? ""
+        ).trim().toUpperCase();
+
+        if (paymentType === "RAZORPAY") {
+            const amount = order.raw?.totalAmount;
+            const refundMessage = amount != null
+                ? `A refund of ₹${amount} will be credited to your original payment method within 4-5 working days.`
+                : "Your payment will be refunded to your original payment method within 4-5 working days.";
+            return `${statusMessage} ${refundMessage}`;
+        }
+
+        if (paymentType === "CASH_ON_DELIVERY" || paymentType === "COD") {
+            return `${statusMessage} No payment was collected, so no refund is due.`;
+        }
+
+        return statusMessage;
+    };
+
     const handleCancelOrder = (order) => {
         Alert.alert(
             "Cancel Order",
@@ -596,11 +620,11 @@ export default function TrackOrdersScreen() {
                             setCancelling(false);
 
                             if (res?.success) {
-                                Alert.alert("Order Cancelled", "Your order has been cancelled successfully.");
+                                Alert.alert("Order Cancelled", getCancellationMessage(order));
                                 setSelectedOrder(mapOrderToUI(res.data));
                             } else if (res?.message === "This order can no longer be cancelled") {
                                 // Backend already processed an earlier attempt successfully
-                                Alert.alert("Order Cancelled", "Your order has already been cancelled.");
+                                Alert.alert("Order Cancelled", getCancellationMessage(order, true));
                             } else {
                                 Alert.alert("Error", res?.message || "Failed to cancel order");
                             }

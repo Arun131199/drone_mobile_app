@@ -98,11 +98,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             if (bookingType === "COURSE" && !courseId) {
                 throw new Error("Course ID is missing. Please go back and try again.");
             }
-
-            const response = bookingType === "COURSE"
-                ? await getCourseSlots(courseId)
-                : await getRpcSlots();
-
+            const response = bookingType === "COURSE" ? await getCourseSlots(courseId) : await getRpcSlots();
             const slotData = extractSlots(response);
             setSlots(slotData);
 
@@ -125,7 +121,12 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
         loadSlots();
     }, [bookingType, courseId]);
 
-    const goToMyCourses = () =>
+    const goToMyCourses = () => {
+        if (bookingType === "COURSE") {
+            navigation.navigate("MyCourses");
+            return;
+        }
+
         navigation.navigate("MyCourses", {
             rpcBooking: {
                 enrollmentId,
@@ -134,6 +135,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 status: "CONFIRMED",
             },
         });
+    };
 
     const handleConfirm = async () => {
         const slotId = getSlotId(selectedSlot);
@@ -385,13 +387,12 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 <View style={styles.header}>
                     {/* Screen Title */}
                     <Text style={styles.title}>
-                        {bookingType === "COURSE"
+                        {bookingType === "COURSE" || course
                             ? "Select Your Course Batch"
                             : "Select Your RPC Batch"}
                     </Text>
 
-                    {/* Course Details - Only for Course Booking */}
-                    {bookingType === "COURSE" && (
+                    {(bookingType === "COURSE" || course) && (
                         <View style={styles.courseSummary}>
                             <Text style={styles.courseName}>
                                 {course?.courseName || course?.name || "Course"}

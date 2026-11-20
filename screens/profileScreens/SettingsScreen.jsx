@@ -15,9 +15,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from "react-redux";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { deleteAccount } from "../../redux/authSlice";
+import { deleteAccount, logout } from "../../redux/authSlice";
 import { checkBiometricSupport, authenticateWithBiometrics } from "../../utils/biometricAuth";
 import { useTheme } from "../../contexts/ThemeContext";
+import { removePushToken } from "../../service/notificationApi";
 
 export default function SettingsScreen({ navigation }) {
     const [notifications, setNotifications] = React.useState(true);
@@ -78,9 +79,29 @@ export default function SettingsScreen({ navigation }) {
                 {
                     text: 'Logout',
                     style: 'destructive',
-                    onPress: () => {
+                    onPress: async () => {
+                        let pushTokenRemovalFailed = false;
+                        if (user?.id) {
+                            try {
+                                await removePushToken(user.id);
+                            } catch (error) {
+                                console.error("Failed to remove push token during logout:", error);
+                                pushTokenRemovalFailed = true;
+                            }
+                        }
 
-                        Alert.alert('Logged out', 'You have been successfully logged out');
+                        dispatch(logout());
+                        navigation.reset({
+                            index: 0,
+                            routes: [{ name: "Login" }],
+                        });
+
+                        if (pushTokenRemovalFailed) {
+                            Alert.alert(
+                                "Logged out",
+                                "You have been logged out, but notifications could not be disconnected. Please check your connection."
+                            );
+                        }
                     }
                 }
             ]
@@ -326,7 +347,6 @@ export default function SettingsScreen({ navigation }) {
 
                     {/* Danger Zone */}
                     <View style={styles.dangerZone}>
-                        <Text style={styles.dangerTitle}>⚠️ DANGER ZONE</Text>
                         {
                             isLoggedIn ? (
                                 <TouchableOpacity style={styles.logoutCard} onPress={handleLogout}>
@@ -356,10 +376,7 @@ export default function SettingsScreen({ navigation }) {
 
                             )
                         }
-                        <TouchableOpacity style={styles.deleteCard}>
-                            <Ionicons name="trash-outline" size={20} color="#FF6B6B" />
-                            <Text style={styles.deleteText}>Delete Account</Text>
-                        </TouchableOpacity>
+                       
                     </View>
 
                     {/* Version */}
