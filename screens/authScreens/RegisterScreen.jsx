@@ -54,7 +54,8 @@ export default function RegisterScreen() {
             email: "",
             mobile: "",
             password: "",
-            confirmPassword: ""
+            confirmPassword: "",
+            referralCode: ""
         }
     });
 
@@ -211,6 +212,7 @@ export default function RegisterScreen() {
                 password: data.password,
                 confirmPassword: data.confirmPassword,
                 profileImage: image || "",
+                referralCode: data.referralCode.trim().toUpperCase() || null,
             });
 
             if (res?.success) {
@@ -450,6 +452,43 @@ export default function RegisterScreen() {
                         )}
                     />
 
+                    <Controller
+                        name="referralCode"
+                        control={control}
+                        render={({ field: { value, onChange } }) => (
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.label}>
+                                    Referral Code (Optional)
+                                </Text>
+
+                                <View style={styles.inputContainer}>
+                                    <Ionicons
+                                        name="gift-outline"
+                                        size={20}
+                                        color="#6B7280"
+                                        style={styles.inputIcon}
+                                    />
+
+                                    <TextInput
+                                        style={styles.input}
+                                        value={value}
+                                        onChangeText={(text) =>
+                                            onChange(text.toUpperCase().trim())
+                                        }
+                                        placeholder="Enter referral code"
+                                        placeholderTextColor="#9CA3AF"
+                                        autoCapitalize="characters"
+                                        autoCorrect={false}
+                                        maxLength={12}
+                                    />
+                                </View>
+
+                                <Text style={styles.uploadHint}>
+                                    Have a referral code? Enter it to register with a referral.
+                                </Text>
+                            </View>
+                        )}
+                    />
                     {/* Password Field */}
                     <Controller
                         control={control}

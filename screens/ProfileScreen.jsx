@@ -170,7 +170,8 @@ export default function ProfileScreen() {
         { id: 5, icon: 'document-text-outline', title: 'My Certifications', subtitle: 'View achievements', color: '#8B5CF6', path: "MyCertification" },
         { id: 6, icon: 'help-circle-outline', title: 'Support', subtitle: 'Get help', color: '#eab308', path: "Support" },
         { id: 7, icon: 'information-circle-outline', title: 'About Us', subtitle: 'Learn more', color: '#6B7280', path: "About" },
-        { id: 8, icon: "cash-outline", title: "Referrer To A Friend", subtitle: "Referrer", color: "#0d14dacc", path: "ReferFriend" }
+        { id: 8, icon: "cash-outline", title: "Referrer To A Friend", subtitle: "Referrer", color: "#0d14dacc", path: "ReferFriend" },
+        { id: 9, icon: 'ticket-outline', title: 'My Coupons', subtitle: 'Test rewards', color: '#F97316', path: "MyCoupons" },
     ];
 
     const loadStats = async () => {
@@ -199,9 +200,8 @@ export default function ProfileScreen() {
     }, [user?.id]);
 
     const stats = [
-        { id: 1, value: String(statsData.enrolledCount), label: 'Courses', icon: 'book', color: '#eab308' },
-        { id: 2, value: String(statsData.certificatesCount), label: 'Certificates', icon: 'reader-outline', color: '#8B5CF6' },
-        { id: 3, value: String(statsData.completedCount), label: 'Completed', icon: 'checkmark-done', color: '#10B981' },
+        { id: 1, value: String(statsData.enrolledCount), label: 'Courses', icon: 'book', color: '#eab308', path: "MyCourses" },
+        { id: 2, value: String(statsData.certificatesCount), label: 'Certificates', icon: 'reader-outline', color: '#8B5CF6', path: "MyCertification" },
     ];
 
     const onUpdateProfile = async (data) => {
@@ -450,12 +450,14 @@ export default function ProfileScreen() {
                         </View>
                     ) : (
                         stats.map((stat) => (
-                            <View key={stat.id} style={styles.statItem}>
-                                <View style={[styles.statIcon, { backgroundColor: stat.color + '15' }]}>
-                                    <Ionicons name={stat.icon} size={22} color={stat.color} />
-                                </View>
-                                <Text style={[styles.statValue, { color: colors.text }]}>{stat.value}</Text>
-                                <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{stat.label}</Text>
+                            <View key={stat.id} >
+                                <TouchableOpacity onPress={() => navigation.navigate(stat.path)} style={styles.statItem}>
+                                    <View style={[styles.statIcon, { backgroundColor: stat.color + '15' }]}>
+                                        <Ionicons name={stat.icon} size={22} color={stat.color} />
+                                    </View>
+                                    <Text style={[styles.statValue, { color: colors.text }]}>{stat.value}</Text>
+                                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{stat.label}</Text>
+                                </TouchableOpacity>
                             </View>
                         ))
                     )}
@@ -485,7 +487,7 @@ export default function ProfileScreen() {
                                 index === menuItems.length - 1 && styles.menuItemLast
                             ]}
                             onPress={() => {
-                                const protectedPaths = ["MyBookings", "MyCourses", "MyWishList", "Address"];
+                                const protectedPaths = ["MyBookings", "MyCourses", "MyWishList", "Address", "MyCoupons"];
                                 if (!isLoggedIn && protectedPaths.includes(item.path)) {
                                     navigation.navigate("Login", { returnTo: item.path });
                                 } else {

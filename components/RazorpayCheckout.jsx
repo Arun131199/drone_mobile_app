@@ -17,6 +17,7 @@ const buildCheckoutHtml = ({
   name,
   email,
   contact,
+  description,
 }) => {
   const jsKeyId = JSON.stringify(keyId || "");
   const jsAmount = JSON.stringify(String(amount || ""));
@@ -25,6 +26,7 @@ const buildCheckoutHtml = ({
   const jsName = JSON.stringify(name || "");
   const jsEmail = JSON.stringify(email || "");
   const jsContact = JSON.stringify(contact || "");
+  const jsDescription = JSON.stringify(description || "Vayuratha Payment");
 
   return `
 <!DOCTYPE html>
@@ -56,7 +58,7 @@ const buildCheckoutHtml = ({
 
     name: "Vayuratha Private Limited",
 
-    description: "RPC Training Enrollment",
+    description: ${jsDescription},
 
     order_id: ${jsOrderId},
 
@@ -80,7 +82,7 @@ const buildCheckoutHtml = ({
             instruments: [
               { method: "upi" },
               { method: "card" },
-              { method:"emi"},
+              { method: "emi" },
               { method: "netbanking" },
               { method: "wallet" },
             ]
@@ -166,6 +168,7 @@ export default function RazorpayCheckout({
     name: userInfo?.name,
     email: userInfo?.email,
     contact: userInfo?.mobile,
+    description: orderData.description,
   });
 
   const handleMessage = (event) => {
@@ -177,7 +180,7 @@ export default function RazorpayCheckout({
       } else if (data.status === "cancelled") {
         onCancel();
       } else {
-  
+
         onFailure(data);
       }
     } catch (error) {

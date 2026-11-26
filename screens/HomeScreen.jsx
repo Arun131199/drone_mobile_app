@@ -12,6 +12,7 @@ import {
     ActivityIndicator,
     Alert,
     AppState,
+    RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -37,6 +38,9 @@ import NotificationModal from "../components/NotificationModal";
 import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../service/notificationCenter";
 import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
+import TestBannerCard from "../components/cards/TestBannerCard";
+import { sortCoursesByDisplayOrder } from "../utils/courseUtils";
+
 const { width } = Dimensions.get('window');
 
 const clip = (value) => String(value ?? "").slice(0, 100);
@@ -77,6 +81,7 @@ export default function HomeScreen() {
     const [servicesLoading, setServicesLoading] = useState(true);
     const [newArrivals, setNewArrivals] = useState([]);
     const [newArrivalsLoading, setNewArrivalsLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [isListening, setIsListening] = useState(false);
     const { isDark, colors } = useTheme();
     const [notificationModalVisible, setNotificationModalVisible] = useState(false);
@@ -86,6 +91,9 @@ export default function HomeScreen() {
     const [searchResults, setSearchResults] = useState([]);
     const [searchLoading, setSearchLoading] = useState(false);
     const [showSearchResults, setShowSearchResults] = useState(false);
+    const [showTestSlide, setShowTestSlide] = useState(true);
+    const [activePromoIndex, setActivePromoIndex] = useState(0);
+    const promoCarouselRef = useRef(null);
     const user = useSelector(
         state => state.auth.user
     )
@@ -132,15 +140,20 @@ export default function HomeScreen() {
         startListening();
     };
 
-    useEffect(() => {
-        const loadUnreadCount = async () => {
-            if (!user?.id) return;
+    const loadUnreadCount = useCallback(async () => {
+        if (!user?.id) return;
+        try {
             await syncNotifications(user.id);
             const count = await getUnreadCount();
             setUnreadCount(count);
-        };
-        loadUnreadCount();
+        } catch (error) {
+            console.error("Home notifications loading error:", error);
+        }
     }, [user?.id]);
+
+    useEffect(() => {
+        loadUnreadCount();
+    }, [loadUnreadCount]);
 
     useEffect(() => {
         Animated.parallel([
@@ -236,19 +249,21 @@ export default function HomeScreen() {
         setNotifications([]);
     };
 
-    useEffect(() => {
-        const loadServices = async () => {
-            setServicesLoading(true);
-            try {
-                const data = await getAllServices();
-                setServices(data.map(mapServiceToUI));
-            } catch {
-            } finally {
-                setServicesLoading(false);
-            }
-        };
-        loadServices();
+    const loadServices = useCallback(async () => {
+        setServicesLoading(true);
+        try {
+            const data = await getAllServices();
+            setServices(data.map(mapServiceToUI));
+        } catch (error) {
+            console.error("Home services loading error:", error);
+        } finally {
+            setServicesLoading(false);
+        }
     }, []);
+
+    useEffect(() => {
+        loadServices();
+    }, [loadServices]);
 
     const handleBookNow = async () => {
         const findRemotePilotCourse = (courses) =>
@@ -309,41 +324,88 @@ export default function HomeScreen() {
         }, [loadProducts])
     );
 
-    useEffect(() => {
-        const loadCourses = async () => {
-            setCoursesLoading(true);
-            try {
-                const data = await getAllCourses(user?.id);
-                setCourseData(data.map(mapCourseToUI));
-            } catch {
-            } finally {
-                setCoursesLoading(false);
-            }
-        };
-        loadCourses();
+    const loadCourses = useCallback(async () => {
+        setCoursesLoading(true);
+        try {
+            const data = await getAllCourses(user?.id);
+            const sortedCourses = [...data].sort(
+                (a, b) =>
+                    (a.displayOrder ?? 999999) -
+                    (b.displayOrder ?? 999999)
+            );
+            setCourseData(sortedCourses.map(mapCourseToUI));
+        } catch (error) {
+            console.error("Home courses loading error:", error);
+        } finally {
+            setCoursesLoading(false);
+        }
     }, [user?.id]);
 
     useEffect(() => {
-        const loadNewArrivals = async () => {
-            setNewArrivalsLoading(true);
-            try {
-                const data = await getNewArrivals(user?.id);
-                setNewArrivals(data.map((p) => ({
-                    id: p.id,
-                    productName: p.productName,
-                    category: p.category,
-                    price: `₹${Number(p.discountPrice ?? p.price).toLocaleString("en-IN")}`,
-                    primaryImage: p.mainImage,
-                    rating: p.averageRating || 0,
-                    raw: p,
-                })));
-            } catch {
-            } finally {
-                setNewArrivalsLoading(false);
-            }
-        };
-        loadNewArrivals();
+        loadCourses();
+    }, [loadCourses]);
+
+    const loadNewArrivals = useCallback(async () => {
+        setNewArrivalsLoading(true);
+        try {
+            const data = await getNewArrivals(user?.id);
+            setNewArrivals(data.map((p) => ({
+                id: p.id,
+                productName: p.productName,
+                category: p.category,
+                price: `₹${Number(p.discountPrice ?? p.price).toLocaleString("en-IN")}`,
+                primaryImage: p.mainImage,
+                rating: p.averageRating || 0,
+                raw: p,
+            })));
+        } catch (error) {
+            console.error("Home new arrivals loading error:", error);
+        } finally {
+            setNewArrivalsLoading(false);
+        }
     }, [user?.id]);
+
+    useEffect(() => {
+        loadNewArrivals();
+    }, [loadNewArrivals]);
+
+    const onRefresh = useCallback(async () => {
+        Analytics.logEvent("home_pull_to_refresh");
+        setRefreshing(true);
+        try {
+            await Promise.all([
+                loadProducts(),
+                loadServices(),
+                loadCourses(),
+                loadNewArrivals(),
+                loadUnreadCount(),
+            ]);
+        } finally {
+            setRefreshing(false);
+        }
+    }, [loadProducts, loadServices, loadCourses, loadNewArrivals, loadUnreadCount]);
+
+    useEffect(() => {
+        if (!showTestSlide) {
+            setActivePromoIndex(0);
+            promoCarouselRef.current?.scrollToOffset({ offset: 0, animated: false });
+        }
+    }, [showTestSlide]);
+
+    useEffect(() => {
+        if (!showTestSlide) return undefined;
+
+        const interval = setInterval(() => {
+            const nextIndex = activePromoIndex === 0 ? 1 : 0;
+            promoCarouselRef.current?.scrollToOffset({
+                offset: nextIndex * width,
+                animated: true,
+            });
+            setActivePromoIndex(nextIndex);
+        }, 4000);
+
+        return () => clearInterval(interval);
+    }, [activePromoIndex, showTestSlide]);
 
 
     return (
@@ -354,6 +416,14 @@ export default function HomeScreen() {
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor="#eab308"
+                        colors={["#eab308"]}
+                    />
+                }
             >
                 {/* Header */}
                 <Animated.View
@@ -485,49 +555,83 @@ export default function HomeScreen() {
                 )}
 
 
-                {/* Hero Card */}
+                {/* Hero and test cards */}
                 <Animated.View
                     style={[
-                        styles.registerNow,
+                        styles.promoCarousel,
                         {
                             opacity: fadeAnim,
                             transform: [{ translateY: slideAnim }]
                         }
                     ]}
                 >
-                    <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                        <View style={styles.heroBackground}>
-                            <View style={[styles.heroGradient, isDark && { opacity: 0.15 }]} />
-                        </View>
+                    <FlatList
+                        ref={promoCarouselRef}
+                        horizontal
+                        pagingEnabled
+                        data={showTestSlide ? ["hero", "test"] : ["hero"]}
+                        keyExtractor={(item) => item}
+                        showsHorizontalScrollIndicator={false}
+                        onMomentumScrollEnd={(event) => {
+                            setActivePromoIndex(
+                                Math.round(event.nativeEvent.contentOffset.x / width)
+                            );
+                        }}
+                        renderItem={({ item }) => (
+                            <View style={[styles.promoSlide, { width }]}>
+                                {item === "hero" ? (
+                                    <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                                        <View style={styles.heroBackground}>
+                                            <View style={[styles.heroGradient, isDark && { opacity: 0.15 }]} />
+                                        </View>
 
-                        <View style={styles.heroContent}>
-                            <View style={styles.textContainer}>
-                                <View style={styles.heroBadge}>
-                                    <Text style={styles.heroBadgeText}>🚀 New Program</Text>
-                                </View>
-                                <Text style={[styles.cardTitle, { color: colors.text }]}>
-                                    Become a Certified Drone Pilot
-                                </Text>
-                                <Text style={[styles.cardDescription, { color: colors.textSecondary }]}>
-                                    Join our comprehensive training program and start your career in the drone industry today.
-                                </Text>
-                                <TrackedTouchable
-                                    trackName="hero_register_now_tap"
-                                    style={styles.registerButton}
-                                    activeOpacity={0.8}
-                                    onPress={() => handleBookNow()}
-                                >
-                                    <Text style={styles.registerButtonText}>Register Now</Text>
-                                    <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-                                </TrackedTouchable>
+                                        <View style={styles.heroContent}>
+                                            <View style={styles.textContainer}>
+                                                <View style={styles.heroBadge}>
+                                                    <Text style={styles.heroBadgeText}>🚀 New Program</Text>
+                                                </View>
+                                                <Text style={[styles.cardTitle, { color: colors.text }]}>
+                                                    Become a Certified Drone Pilot
+                                                </Text>
+                                                <Text style={[styles.cardDescription, { color: colors.textSecondary }]}>
+                                                    Join our comprehensive training program and start your career in the drone industry today.
+                                                </Text>
+                                                <TrackedTouchable
+                                                    trackName="hero_register_now_tap"
+                                                    style={styles.registerButton}
+                                                    activeOpacity={0.8}
+                                                    onPress={() => handleBookNow()}
+                                                >
+                                                    <Text style={styles.registerButtonText}>Register Now</Text>
+                                                    <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                                                </TrackedTouchable>
+                                            </View>
+                                            <View style={styles.imageContainer}>
+                                                <View style={[styles.iconCircle, isDark && { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
+                                                    <Ionicons name="airplane" size={60} color="#eab308" />
+                                                </View>
+                                            </View>
+                                        </View>
+                                    </View>
+                                ) : (
+                                    <TestBannerCard onVisibilityChange={setShowTestSlide} />
+                                )}
                             </View>
-                            <View style={styles.imageContainer}>
-                                <View style={[styles.iconCircle, isDark && { backgroundColor: 'rgba(234,179,8,0.15)' }]}>
-                                    <Ionicons name="airplane" size={60} color="#eab308" />
-                                </View>
-                            </View>
+                        )}
+                    />
+                    {showTestSlide && (
+                        <View style={styles.promoPagination}>
+                            {[0, 1].map((index) => (
+                                <View
+                                    key={index}
+                                    style={[
+                                        styles.promoDot,
+                                        index === activePromoIndex && styles.promoDotActive,
+                                    ]}
+                                />
+                            ))}
                         </View>
-                    </View>
+                    )}
                 </Animated.View>
 
                 {/* Services Section */}
@@ -905,13 +1009,39 @@ const styles = StyleSheet.create({
         padding: 8,
     },
 
-    registerNow: {
+    promoCarousel: {
         marginTop: 20,
-        paddingHorizontal: 20,
+        marginBottom: 20,
+    },
+
+    promoSlide: {
+        justifyContent: "center",
+    },
+
+    promoPagination: {
+        flexDirection: "row",
+        justifyContent: "center",
+        alignItems: "center",
+        marginTop: 12,
+    },
+
+    promoDot: {
+        width: 7,
+        height: 7,
+        borderRadius: 4,
+        marginHorizontal: 4,
+        backgroundColor: "#CBD5E1",
+    },
+
+    promoDotActive: {
+        width: 20,
+        backgroundColor: "#eab308",
     },
 
     heroCard: {
         backgroundColor: '#FFFFFF',
+        minHeight: 250,
+        marginHorizontal: 20,
         borderRadius: 24,
         padding: 20,
         position: 'relative',

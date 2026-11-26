@@ -100,30 +100,7 @@ export default function ServiceDetailScreens({ route }) {
                     </View>
                 </View>
 
-                {/* Comparison Section */}
-                {service.Comparison && service.Comparison.length > 0 && (
-                    <View style={styles.sectionContainer}>
-                        <Text style={[styles.sectionTitle, { color: colors.text }]}>Specifications</Text>
-                        {service.Comparison.map((comparison) => (
-                            <View key={comparison.id} style={[styles.comparisonCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                                <View style={styles.comparisonHeader}>
-                                    <Ionicons name="options-outline" size={22} color="#eab308" />
-                                    <Text style={[styles.comparisonTitle, { color: colors.text }]}>
-                                        {comparison.catregory}
-                                    </Text>
-                                </View>
-                                <View style={styles.comparisonList}>
-                                    {comparison.value.map((item, index) => (
-                                        <View key={index} style={styles.comparisonItem}>
-                                            <View style={[styles.bulletPoint, { backgroundColor: '#eab308' }]} />
-                                            <Text style={[styles.comparisonText, { color: colors.textSecondary }]}>{item}</Text>
-                                        </View>
-                                    ))}
-                                </View>
-                            </View>
-                        ))}
-                    </View>
-                )}
+                
 
                 {/* Bottom Spacer for Action Button */}
                 <View style={{ height: 100 + insets.bottom }} />

@@ -33,7 +33,7 @@
           "apiKey": "AIzaSyDqSPnQj5aQY2_Belf1cHZisOLV8Ih3HAY"
         }
       },
-      "versionCode": 14
+      "versionCode": 15
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -90,9 +90,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "109580cc-1e78-4eac-b919-2d3e8783fc4e"
+        "projectId": "b0c9a469-1e2c-4421-aae7-71fc193ea2a7"
       }
     },
-    "owner": "vayurath"
+    "owner": "arun1311"
   }
 }

@@ -22,6 +22,7 @@ import { getAllCourses } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
+import { sortCoursesByDisplayOrder } from "../utils/courseUtils";
 
 const { width } = Dimensions.get("window");
 
@@ -118,8 +119,11 @@ export default function CourseScreen() {
     const onRefresh = async () => {
         Analytics.logEvent("courses_pull_to_refresh");
         setRefreshing(true);
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        setRefreshing(false);
+        try {
+            await loadCourses();
+        } finally {
+            setRefreshing(false);
+        }
     };
 
     // Handle wishlist toggle
@@ -133,21 +137,24 @@ export default function CourseScreen() {
         dispatch(toggleWishlistItem(item));
     };
 
+    const loadCourses = async () => {
+        setCoursesLoading(true);
+
+        try {
+            const data = await getAllCourses(currentUser?.id);
+            const mapped = data.map(mapCourseToUI);
+
+            setData(mapped);
+            setFilteredData(mapped);
+        } catch (error) {
+            console.error("Courses loading error:", error);
+            Analytics.logEvent("courses_load_failed");
+        } finally {
+            setCoursesLoading(false);
+        }
+    };
+
     useEffect(() => {
-        const loadCourses = async () => {
-            setCoursesLoading(true);
-            try {
-                const data = await getAllCourses(currentUser?.id);
-                const mapped = data.map(mapCourseToUI);
-                setData(mapped);
-                setFilteredData(mapped);
-            } catch (error) {
-                console.error("Courses loading error:", error);
-                Analytics.logEvent("courses_load_failed");
-            } finally {
-                setCoursesLoading(false);
-            }
-        };
         loadCourses();
     }, [currentUser?.id]);
 
@@ -160,51 +167,32 @@ export default function CourseScreen() {
                         style={styles.backBtn}
                         onPress={() => navigation.goBack()}
                     >
-                        <Ionicons
-                            name="chevron-back"
-                            size={22}
-                            color="#111827"
-                        />
+                        <Ionicons name="chevron-back" size={22} color="#111827" />
                     </TrackedTouchable>
 
                     <View style={{ flex: 1, marginLeft: 14 }}>
-                        <Text style={styles.title}>
-                            Drone Courses
-                        </Text>
-                        <Text style={styles.subtitle}>
-                            Learn • Fly • Get Certified
-                        </Text>
-
+                        <Text style={styles.title}>Drone Courses</Text>
+                        <Text style={styles.subtitle}>Learn • Fly • Get Certified</Text>
                     </View>
+
                     <TrackedTouchable
                         trackName="courses_header_wishlist_tap"
                         trackParams={{ wishlist_count: wishlist.length }}
                         style={styles.cartBtn}
+                        onPress={() => navigation.navigate("MyWishList")}
                     >
-                        <Ionicons
-                            name="heart-outline"
-                            size={22}
-                            color="#eab308"
-                        />
-                        {
-                            wishlist.length > 0 && (
-                                <View style={styles.badge}>
-                                    <Text style={styles.badgeText}>
-                                        {wishlist.length}
-                                    </Text>
-                                </View>
-                            )
-                        }
+                        <Ionicons name="heart-outline" size={22} color="#eab308" />
+                        {wishlist.length > 0 && (
+                            <View style={styles.badge}>
+                                <Text style={styles.badgeText}>{wishlist.length}</Text>
+                            </View>
+                        )}
                     </TrackedTouchable>
                 </View>
 
                 {/* Search */}
                 <View style={styles.searchBar}>
-                    <Ionicons
-                        name="search"
-                        size={20}
-                        color="#94A3B8"
-                    />
+                    <Ionicons name="search" size={20} color="#94A3B8" />
                     <TextInput
                         style={styles.input}
                         placeholder="Search drone courses..."
@@ -212,44 +200,40 @@ export default function CourseScreen() {
                         value={searchQuery}
                         onChangeText={setSearchQuery}
                     />
-                    {
-                        searchQuery.length > 0 && (
-                            <TrackedTouchable
-                                trackName="courses_search_clear_tap"
-                                onPress={() => setSearchQuery("")}
-                            >
-                                <Ionicons
-                                    name="close-circle"
-                                    size={18}
-                                    color="#94A3B8"
-                                />
-                            </TrackedTouchable>
-
-                        )
-                    }
-
+                    {searchQuery.length > 0 && (
+                        <TrackedTouchable
+                            trackName="courses_search_clear_tap"
+                            onPress={() => setSearchQuery("")}
+                        >
+                            <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                        </TrackedTouchable>
+                    )}
                 </View>
-
             </View>
+
             <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+
             {coursesLoading && (
-                <View style={{ paddingVertical: 30, alignItems: 'center' }}>
+                <View style={{ paddingVertical: 30, alignItems: "center" }}>
                     <ActivityIndicator size="large" color="#eab308" />
                 </View>
             )}
+
             <Animated.FlatList
                 ref={flatListRef}
                 data={filteredData}
-                key={viewMode}
-                keyExtractor={(item) => item.id?.toString() || Math.random().toString()}
-                numColumns={viewMode === "grid" ? 2 : 1}
+                keyExtractor={(item) =>
+                    item.id?.toString() || Math.random().toString()
+                }
+                numColumns={2}
+                columnWrapperStyle={styles.columnWrapper}
                 renderItem={({ item, index }) => (
-                    <View style={viewMode === "grid" ? styles.gridItem : styles.listItem}>
+                    <View style={styles.gridItem}>
                         <CourseCard
                             item={item}
                             courseName={item?.courseName}
                             cardImage={item?.cardImage}
-                            primaryTitle={item?.primaryTitile}
+                            primaryTitle={item?.primaryTitle}
                             rating={item?.rating || 4.5}
                             students={item?.students || 0}
                             price={item?.price || "₹499"}
@@ -266,14 +250,14 @@ export default function CourseScreen() {
                                 });
                                 navigation.navigate("CourseView", { data: item });
                             }}
-                            isHorizontal={viewMode !== "grid"}
+                            isHorizontal={false}
                         />
                     </View>
                 )}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={[
                     styles.flatListContent,
-                    filteredData.length === 0 && styles.emptyListContent
+                    filteredData.length === 0 && styles.emptyListContent,
                 ]}
                 refreshControl={
                     <RefreshControl
@@ -288,11 +272,36 @@ export default function CourseScreen() {
                     { useNativeDriver: true }
                 )}
                 scrollEventThrottle={16}
+                ListEmptyComponent={
+                    !coursesLoading && (
+                        <View style={styles.emptyState}>
+                            <Ionicons
+                                name="search-outline"
+                                size={64}
+                                color="#CBD5E1"
+                            />
+                            <Text style={styles.emptyStateTitle}>
+                                No courses found
+                            </Text>
+                            <Text style={styles.emptyStateText}>
+                                Try adjusting your search to find what you're
+                                looking for.
+                            </Text>
+                            <TouchableOpacity
+                                style={styles.clearFiltersButton}
+                                onPress={() => setSearchQuery("")}
+                            >
+                                <Text style={styles.clearFiltersText}>
+                                    Clear Search
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    )
+                }
             />
         </SafeAreaView>
     );
 }
-
 
 const styles = StyleSheet.create({
     container: {
@@ -300,8 +309,10 @@ const styles = StyleSheet.create({
         backgroundColor: "#F8FAFC",
     },
 
-    headerContainer: {
+    header: {
         backgroundColor: "#FFFFFF",
+        paddingHorizontal: 16,
+        paddingTop: 8,
         paddingBottom: 12,
         borderBottomWidth: 1,
         borderBottomColor: "#F1F5F9",
@@ -310,8 +321,9 @@ const styles = StyleSheet.create({
     topRow: {
         flexDirection: "row",
         alignItems: "center",
-        marginBottom: 18,
+        marginBottom: 14,
     },
+
     backBtn: {
         width: 44,
         height: 44,
@@ -331,12 +343,12 @@ const styles = StyleSheet.create({
     },
 
     title: {
-        fontSize: 24,
+        fontSize: 22,
         fontWeight: "700",
         color: "#111827",
     },
 
-    ubtitle: {
+    subtitle: {
         fontSize: 13,
         color: "#6B7280",
         marginTop: 2,
@@ -370,6 +382,7 @@ const styles = StyleSheet.create({
         borderRadius: 9,
         justifyContent: "center",
         alignItems: "center",
+        paddingHorizontal: 4,
     },
 
     badgeText: {
@@ -378,178 +391,23 @@ const styles = StyleSheet.create({
         fontWeight: "700",
     },
 
-    headerTop: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: 16,
-        paddingTop: 8,
-        paddingBottom: 8,
-    },
-
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: "#F1F5F9",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-
-    headerTitle: {
-        fontSize: 20,
-        fontWeight: "700",
-        color: "#0F172A",
-        flex: 1,
-        marginLeft: 12,
-    },
-
-    headerActions: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-    },
-
-    iconButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: "#F1F5F9",
-        justifyContent: "center",
-        alignItems: "center",
-        position: "relative",
-    },
-
-    badge: {
-        position: "absolute",
-        top: -4,
-        right: -4,
-        backgroundColor: "#EF4444",
-        borderRadius: 10,
-        minWidth: 18,
-        height: 18,
-        justifyContent: "center",
-        alignItems: "center",
-        paddingHorizontal: 4,
-    },
-
-    badgeText: {
-        color: "#FFFFFF",
-        fontSize: 10,
-        fontWeight: "700",
-    },
-
-    searchContainer: {
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        overflow: "hidden",
-    },
-
-    searchBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#F1F5F9",
-        borderRadius: 12,
-        paddingHorizontal: 14,
-        height: 48,
-        borderWidth: 2,
-        borderColor: "transparent",
-    },
-
-    searchInput: {
-        flex: 1,
-        marginLeft: 10,
-        fontSize: 15,
-        color: "#0F172A",
-        paddingVertical: 0,
-    },
-
-    categoriesContainer: {
-        paddingVertical: 8,
-        paddingHorizontal: 16,
-    },
-
-    categoriesContent: {
-        gap: 8,
-    },
-
-    categoryButton: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        borderRadius: 20,
-        backgroundColor: "#F1F5F9",
-        marginRight: 8,
-        gap: 6,
-    },
-
-    categoryButtonActive: {
-        backgroundColor: "#eab308",
-    },
-
-    categoryText: {
-        fontSize: 13,
-        fontWeight: "500",
-        color: "#64748B",
-    },
-
-    categoryTextActive: {
-        color: "#FFFFFF",
-    },
-
-    resultsInfo: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingHorizontal: 16,
-        paddingTop: 8,
-        paddingBottom: 4,
-    },
-
-    resultsCount: {
-        fontSize: 13,
-        color: "#64748B",
-        fontWeight: "500",
-    },
-
-    viewToggle: {
-        flexDirection: "row",
-        gap: 4,
-    },
-
-    viewButton: {
-        width: 34,
-        height: 34,
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "#F1F5F9",
-    },
-
-    viewButtonActive: {
-        backgroundColor: "#FEF3C7",
-    },
-
     flatListContent: {
-        paddingHorizontal: 8,
-        paddingBottom: 20,
+        paddingHorizontal: 12,
+        paddingBottom: 24,
+        paddingTop: 12,
     },
 
     emptyListContent: {
-        flex: 1,
+        flexGrow: 1,
+    },
+
+    columnWrapper: {
+        justifyContent: "space-between",
+        marginBottom: 12,
     },
 
     gridItem: {
-        width: "50%",
-        paddingHorizontal: 4,
-        marginBottom: 8,
-    },
-
-    listItem: {
-        paddingHorizontal: 8,
-        marginBottom: 8,
-        width: "100%",
+        width: "48%",
     },
 
     emptyState: {

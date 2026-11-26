@@ -57,6 +57,11 @@ import OrderConfirmationScreen from "./screens/storeScreens/OrderConfirmationScr
 import RpcSlotSelectionScreen from "./screens/RpcSlotSelectionScreen";
 import ReferFriendScreen from "./screens/profileScreens/ReferFriendScreen";
 
+import TestIntroScreen from "./screens/testScreens/TestIntroScreen";
+import TestExamScreen from "./screens/testScreens/TestExamScreen";
+import TestResultScreen from "./screens/testScreens/TestResultScreen";
+import MyCouponsScreen from "./screens/testScreens/MyCouponsScreen";
+
 const Stack = createNativeStackNavigator();
 
 GoogleSignin.configure({
@@ -415,6 +420,10 @@ function AppContent() {
               options={{ title: "Select RPC Batch" }}
             />
             <Stack.Screen name="ReferFriend" component={ReferFriendScreen} />
+            <Stack.Screen name="TestIntro" component={TestIntroScreen} />
+            <Stack.Screen name="TestExam" component={TestExamScreen} options={{ gestureEnabled: false }} />
+            <Stack.Screen name="TestResult" component={TestResultScreen} options={{ gestureEnabled: false }} />
+            <Stack.Screen name="MyCoupons" component={MyCouponsScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       )}

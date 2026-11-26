@@ -1,6 +1,6 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
-import { Animated, View, Text, StyleSheet, Platform, TouchableOpacity } from "react-native";
+import { Animated, Easing, View, Text, StyleSheet, Platform, TouchableOpacity } from "react-native";
 import { useRef, useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HomeScreen from "../screens/HomeScreen";
@@ -10,6 +10,7 @@ import MenuScreen from "../screens/MenuScreen";
 import ServiceScreen from "../screens/ServiceScreen";
 import { useSelector } from "react-redux";
 import { useTheme } from "../contexts/ThemeContext";
+import CourseScreen from "../screens/CourseScreen";
 
 const Tab = createBottomTabNavigator();
 
@@ -21,38 +22,21 @@ const TabBarButton = ({ children, onPress, accessibilityState, focused }) => {
   const isFocused = focused || (accessibilityState && accessibilityState.selected);
 
   useEffect(() => {
-    if (isFocused) {
-      Animated.parallel([
-        Animated.spring(scaleAnim, {
-          toValue: 1.1,
-          tension: 300,
-          friction: 10,
-          useNativeDriver: true,
-        }),
-        Animated.spring(translateYAnim, {
-          toValue: -8,
-          tension: 300,
-          friction: 10,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      Animated.parallel([
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          tension: 300,
-          friction: 10,
-          useNativeDriver: true,
-        }),
-        Animated.spring(translateYAnim, {
-          toValue: 0,
-          tension: 300,
-          friction: 10,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
-  }, [isFocused]);
+    Animated.parallel([
+      Animated.spring(scaleAnim, {
+        toValue: isFocused ? 1.05 : 1,
+        tension: 140,
+        friction: 14,
+        useNativeDriver: true,
+      }),
+      Animated.spring(translateYAnim, {
+        toValue: isFocused ? -4 : 0,
+        tension: 140,
+        friction: 14,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [isFocused, scaleAnim, translateYAnim]);
 
   return (
     <TouchableOpacity
@@ -79,22 +63,13 @@ const TabIcon = ({ focused, color, size, iconName, badgeCount }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (focused) {
-      Animated.spring(scaleAnim, {
-        toValue: 1.2,
-        tension: 200,
-        friction: 7,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        tension: 200,
-        friction: 7,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [focused]);
+    Animated.spring(scaleAnim, {
+      toValue: focused ? 1.08 : 1,
+      tension: 140,
+      friction: 14,
+      useNativeDriver: true,
+    }).start();
+  }, [focused, scaleAnim]);
 
   return (
     <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
@@ -121,6 +96,14 @@ export default function TabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
+        animation: "fade",
+        transitionSpec: {
+          animation: "timing",
+          config: {
+            duration: 250,
+            easing: Easing.inOut(Easing.ease),
+          },
+        },
         tabBarStyle: [
           styles.tabBarStyle,
           {
@@ -166,6 +149,9 @@ export default function TabNavigator() {
             case "Profile":
               iconName = focused ? "person" : "person-outline";
               break;
+            case "Courses":
+              iconName = focused ? "book" : "book-outline";
+              break;
             default:
               iconName = "home-outline";
           }
@@ -208,6 +194,13 @@ export default function TabNavigator() {
         }}
       />
       <Tab.Screen
+        name="Courses"
+        component={CourseScreen}
+        options={{
+          tabBarLabel: 'Courses',
+        }}
+      />
+      <Tab.Screen
         name="Cart"
         component={CardScreen}
         options={{
@@ -228,6 +221,7 @@ export default function TabNavigator() {
           tabBarLabel: 'Profile',
         }}
       />
+
     </Tab.Navigator>
   );
 }
