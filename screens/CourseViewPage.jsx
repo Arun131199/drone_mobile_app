@@ -17,7 +17,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { toggleWishlistItem } from "../redux/wishlistSlice";
+import { toggleWishlist } from "../redux/wishlistSlice";
 import { getCourseById } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 import { Analytics } from "../service/analytics";
@@ -27,6 +27,7 @@ const { width, height } = Dimensions.get("window");
 const WEBSITE_URL = "https://play.google.com/store/apps/details?id=com.arun1311.vayurathaecom&pcampaignid=web_share"
 
 export default function CourseViewPage({ route, navigation }) {
+    const userId = useSelector((state) => state.auth.user?.id);
     const { data } = route.params;
     const dispatch = useDispatch();
     const insets = useSafeAreaInsets();
@@ -83,8 +84,13 @@ export default function CourseViewPage({ route, navigation }) {
                 course_name: getData?.courseName || "unknown",
             }
         );
+        if (!userId) return;
 
-        dispatch(toggleWishlistItem(getData));
+        dispatch(toggleWishlist({
+            userId,
+            itemId: data.id,
+            itemType: "course",
+        }));
     };
 
     const toggleReadMore = () => {

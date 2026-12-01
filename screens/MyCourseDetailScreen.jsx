@@ -41,11 +41,7 @@ export default function MyCourseDetailScreen({ route, navigation }) {
     const { isDark, colors } = useTheme();
     const [courseDetails, setCourseDetails] = useState(null);
     const [loading, setLoading] = useState(true);
-    console.log("courseDetails", courseDetails);
-
     const currentAddress = useSelector((state) => state.address.addressItem);
-
-
     const [paymentMethod, setPaymentMethod] = useState("RAZORPAY");
     const handleCompletePayment = () => {
         const enrollmentId =

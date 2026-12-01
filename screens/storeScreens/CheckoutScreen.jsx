@@ -8,7 +8,7 @@ import RazorpayCheckout from "../../components/RazorpayCheckout";
 import { createRazorpayOrder, verifyRazorpayPayment } from "../../service/paymentApi";
 import { placeOrder } from "../../service/productApi";
 import { useTheme } from "../../contexts/ThemeContext";
-import { removeFromCart } from "../../redux/cartSlice";
+import { removeFromCart } from "../../redux/cartActions";
 import TrackedTouchable from "../../components/TrackedTouchable";
 import { Analytics } from "../../service/analytics";
 
@@ -61,7 +61,7 @@ export default function CheckoutScreen() {
                     Number(res.data?.totalAmount ?? totalPrice) || 0,
                     trackItems
                 );
-                items.forEach((item) => dispatch(removeFromCart(item.id)));
+                items.forEach((item) => dispatch(removeFromCart({ id: item.id, type: item.type ?? "product" })));
                 navigation.reset({
                     index: 0,
                     routes: [

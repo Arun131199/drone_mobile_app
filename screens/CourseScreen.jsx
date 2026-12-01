@@ -16,13 +16,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import CourseCard from "../components/cards/CourseCard";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleWishlistItem } from "../redux/wishlistSlice";
 import { useNavigation } from "@react-navigation/native";
 import { getAllCourses } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
-import { sortCoursesByDisplayOrder } from "../utils/courseUtils";
+import { toggleWishlist } from "../redux/wishlistSlice";
 
 const { width } = Dimensions.get("window");
 
@@ -37,6 +36,7 @@ const categories = [
 ];
 
 export default function CourseScreen() {
+    const userId = useSelector((state) => state.auth.user?.id)
     const [getData, setData] = useState([]);
     const [filteredData, setFilteredData] = useState([]);
     const [selectedCategory, _setSelectedCategory] = useState("all");
@@ -134,9 +134,10 @@ export default function CourseScreen() {
             item_id: String(item?.id),
             action: isInWishlist(item) ? "remove" : "add",
         });
-        dispatch(toggleWishlistItem(item));
+        if (!userId || !item?.id) return;
+        dispatch(toggleWishlist({ userId, itemId: item.id, itemType: "course" }));
     };
-
+    
     const loadCourses = async () => {
         setCoursesLoading(true);
 

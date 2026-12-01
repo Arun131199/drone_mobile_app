@@ -2,7 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Image, Animated } from "react
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleWishlistItem } from "../../redux/wishlistSlice";
+import { toggleWishlist } from "../../redux/wishlistSlice";
 import { useTheme } from "../../contexts/ThemeContext";
 
 export default function ServiceCard({
@@ -21,6 +21,7 @@ export default function ServiceCard({
     const scaleAnim = useRef(new Animated.Value(1)).current;
     const buttonScaleAnim = useRef(new Animated.Value(1)).current;
     const dispatch = useDispatch();
+    const userId = useSelector((state) => state.auth.user?.id)
     const wishlistItems = useSelector((state) => state.wishlist.items);
     const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id && wishlistItem.type === "service");
     const { isDark, colors } = useTheme();
@@ -60,9 +61,14 @@ export default function ServiceCard({
     };
 
     const handleWishlistToggle = () => {
-        if (item) {
-            dispatch(toggleWishlistItem({ ...item, type: "service" }));
-        }
+        if (!userId || !item?.id) return;
+        dispatch(
+            toggleWishlist({
+                userId,
+                itemId: item.id,
+                itemType: "service",
+            })
+        );
     };
 
     return (

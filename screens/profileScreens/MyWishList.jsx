@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import { removeWishlistItem } from "../../redux/wishlistSlice";
 import { useTheme } from "../../contexts/ThemeContext";
+import { removeWishlist } from "../../redux/wishlistSlice";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = (width - 48) / 2; // 2 columns with padding
@@ -25,6 +26,8 @@ export default function MyWishList({ navigation }) {
         }
         return null;
     };
+
+    const userId = useSelector((state) => state.auth.user?.id);
 
     const getDisplayName = (item) => item?.service_name || item?.productName || item?.name || item?.courseName || "Item";
     const getDescription = (item) => item?.description || item?.category || "Saved from your favorites";
@@ -60,7 +63,11 @@ export default function MyWishList({ navigation }) {
                         </Text>
                         <TouchableOpacity
                             style={styles.shopBtn}
-                            onPress={() => navigation?.navigate?.("Home")}
+                            onPress={() =>
+                                navigation.navigate("MainTabs", {
+                                    screen: "Home",
+                                })
+                            }
                         >
                             <Text style={styles.shopBtnText}>Start Browsing</Text>
                         </TouchableOpacity>
@@ -104,7 +111,10 @@ export default function MyWishList({ navigation }) {
                                             {/* Remove / Heart icon top-right */}
                                             <TouchableOpacity
                                                 style={styles.heartBtn}
-                                                onPress={() => dispatch(removeWishlistItem({ id: item.id, type: item.type }))}
+                                                onPress={() => {
+                                                    if (!userId) return;
+                                                   dispatch(removeWishlist({ userId, itemId: item.id, itemType: item.type }));
+                                                }}
                                                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                             >
                                                 <Ionicons name="heart" size={18} color="#EF4444" />

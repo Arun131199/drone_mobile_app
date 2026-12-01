@@ -4,10 +4,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
-import { removeFromCart, updateCartQuantity } from "../redux/cartSlice";
+import { removeFromCart, updateCartItem, updateCartQuantity } from "../redux/cartSlice";
 import { useTheme } from "../contexts/ThemeContext";
 import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
+
+
 
 const toAnalyticsItem = (item, quantity) => ({
     item_id: String(item.id),
@@ -21,7 +23,7 @@ export default function CardScreen() {
     const navigation = useNavigation();
     const { items, totalQuantity, totalAmount } = useSelector((state) => state.cart);
     const { isDark, colors } = useTheme();
-
+    const userId = useSelector((state) => state.auth.user?.id)
     const cartRef = useRef({ items, totalAmount });
     cartRef.current = { items, totalAmount };
 
@@ -40,23 +42,35 @@ export default function CardScreen() {
         }, [])
     );
 
-    const handleQuantityChange = (id, delta) => {
-        const item = items.find((cartItem) => cartItem.id === id);
-        if (!item) return;
-
+    const handleQuantityChange = (item, delta) => {
         const nextQuantity = item.quantity + delta;
-        // Prevent quantity from going below 1 (Amazon/Flipkart style)
-        if (nextQuantity < 1) return; 
-        dispatch(updateCartQuantity({ id, quantity: nextQuantity }));
+        if (nextQuantity < 1 || !userId) return;
+
+        dispatch(
+            updateCartItem({
+                userId,
+                itemId: item.id,
+                itemType: item.type || "PRODUCTS",
+                quantity: nextQuantity,
+            })
+        );
     };
 
     const handleRemove = (item) => {
+        if (!userId) return;
         Analytics.logEvent("remove_from_cart", {
             currency: "INR",
             value: Number(item.price) * Number(item.quantity),
             items: [toAnalyticsItem(item)],
         });
-        dispatch(removeFromCart(item.id));
+
+        dispatch(
+            removeCartItem({
+                userId,
+                itemId: item.id,
+                itemType: item.type || "PRODUCTS",
+            })
+        );
     };
 
     const handleProductPress = (item) => {
@@ -94,7 +108,7 @@ export default function CardScreen() {
                     <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
                         Looks like you haven't added anything to your cart yet.
                     </Text>
-                    <TouchableOpacity 
+                    <TouchableOpacity
                         style={styles.continueBtn}
                         onPress={() => navigation.navigate("Store")} // Change this to your store screen route
                     >
@@ -104,8 +118,8 @@ export default function CardScreen() {
             ) : (
                 <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                     {items.map((item) => (
-                        <View key={item.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                            
+                        <View key={`${item.type ?? "product"}-${item.id}`} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+
                             {/* Top Row: Image and Details */}
                             <View style={styles.cardTopRow}>
                                 <TouchableOpacity
@@ -143,10 +157,10 @@ export default function CardScreen() {
                                             <Ionicons name="trash-outline" size={20} color="#EF4444" />
                                         </TrackedTouchable>
                                     </View>
-                                    
+
                                     <View style={styles.priceContainer}>
                                         <Text style={[styles.price, { color: colors.textSecondary }]}>
-                                            ₹{formatPrice(item.price)} 
+                                            ₹{formatPrice(item.price)}
                                         </Text>
                                         {item.originalPrice && item.originalPrice > item.price && (
                                             <Text style={styles.strikePrice}>
@@ -164,7 +178,7 @@ export default function CardScreen() {
                                         trackName="cart_quantity_decrease"
                                         trackParams={{ item_id: String(item.id) }}
                                         style={styles.qtyBtn}
-                                        onPress={() => handleQuantityChange(item.id, -1)}
+                                        onPress={() => handleQuantityChange(item, -1)}
                                     >
                                         <Ionicons name="remove" size={18} color={item.quantity === 1 ? colors.textSecondary : colors.text} />
                                     </TrackedTouchable>
@@ -177,7 +191,7 @@ export default function CardScreen() {
                                         trackName="cart_quantity_increase"
                                         trackParams={{ item_id: String(item.id) }}
                                         style={styles.qtyBtn}
-                                        onPress={() => handleQuantityChange(item.id, 1)}
+                                        onPress={() => handleQuantityChange(item, 1)}
                                     >
                                         <Ionicons name="add" size={18} color={colors.text} />
                                     </TrackedTouchable>
@@ -192,9 +206,9 @@ export default function CardScreen() {
                             </View>
                         </View>
                     ))}
-                    
+
                     {/* Extra Space at bottom so footer doesn't overlap */}
-                    <View style={{ height: 20 }} /> 
+                    <View style={{ height: 20 }} />
                 </ScrollView>
             )}
 

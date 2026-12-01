@@ -2,7 +2,6 @@ import api from "./api";
 
 export const updatePushToken = async (userId, token) => {
   const res = await api.patch("/auth/push-token", {
-    userId,
     token,
   });
 
@@ -11,7 +10,6 @@ export const updatePushToken = async (userId, token) => {
 
 export const removePushToken = async (userId) => {
   const res = await api.patch("/auth/push-token", {
-    userId,
     token: null,
   });
 

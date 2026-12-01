@@ -5,10 +5,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 import { useState } from "react";
-import { addToCart } from "../redux/cartSlice";
 import Toast from "../components/Toast";
 
 import { useTheme } from "../contexts/ThemeContext";
+import { toggleWishlist } from "../redux/wishlistSlice";
 
 const { width } = Dimensions.get('window');
 
@@ -18,8 +18,13 @@ export default function ServiceDetailScreens({ route }) {
     const insets = useSafeAreaInsets();
     const navigation = useNavigation();
     const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
+    const userId = useSelector((state) => state.auth.user?.id)
+    const wishlistItems = useSelector((state) => state.wishlist.items || []);
     const dispatch = useDispatch();
     const [toast, setToast] = useState({ visible: false, message: "", type: "success" });
+    const isWishlisted = wishlistItems.some(
+        (item) => item.id === service.id && item.type === "service"
+    );
 
     const handleBookNow = () => {
         if (isLoggedIn) {
@@ -34,16 +39,31 @@ export default function ServiceDetailScreens({ route }) {
         }
     };
 
-    const handleAddToCart = () => {
-        dispatch(addToCart({
-            id: service.id,
-            name: service.service_name,
-            price: service.price || 0,
-            images: service.primaryImageUrl ? [service.primaryImageUrl] : [],
-            quantity: 1,
-        }));
+    const handleWishlistToggle = async () => {
+        if (!userId) {
+            navigation.navigate("Login");
+            return;
+        }
 
-        setToast({ visible: true, message: "Added successfully to cart", type: "success" });
+        try {
+            await dispatch(toggleWishlist({
+                userId,
+                itemId: service.id,
+                itemType: "service",
+            })).unwrap();
+            setToast({
+                visible: true,
+                message: isWishlisted ? "Removed from wishlist" : "Added to wishlist",
+                type: "success",
+            });
+        } catch (error) {
+            console.error("Service wishlist toggle failed:", error);
+            setToast({
+                visible: true,
+                message: typeof error === "string" ? error : error?.message || "Unable to update wishlist",
+                type: "error",
+            });
+        }
     };
 
     return (
@@ -100,7 +120,7 @@ export default function ServiceDetailScreens({ route }) {
                     </View>
                 </View>
 
-                
+
 
                 {/* Bottom Spacer for Action Button */}
                 <View style={{ height: 100 + insets.bottom }} />
@@ -119,11 +139,17 @@ export default function ServiceDetailScreens({ route }) {
                 ]}
             >
                 <TouchableOpacity
-                    style={[styles.cartButton, { backgroundColor: colors.background, borderColor: colors.border }]}
-                    onPress={handleAddToCart}
+                    style={[styles.wishlistButton, { backgroundColor: colors.background, borderColor: colors.border }]}
+                    onPress={handleWishlistToggle}
                     activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
                 >
-                    <Ionicons name="cart-outline" size={24} color={colors.text} />
+                    <Ionicons
+                        name={isWishlisted ? "heart" : "heart-outline"}
+                        size={24}
+                        color={isWishlisted ? "#EF4444" : colors.text}
+                    />
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -356,7 +382,7 @@ const styles = StyleSheet.create({
         shadowRadius: 10,
         elevation: 10,
     },
-    cartButton: {
+    wishlistButton: {
         width: 52,
         height: 52,
         borderRadius: 26,

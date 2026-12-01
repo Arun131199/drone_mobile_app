@@ -38,11 +38,14 @@ import CourseCheckoutScreen from "./screens/CourseCheckoutPage";
 import RpcBooking from "./screens/RpcBooking";
 import BookAppointmentScreen from "./screens/homeScreens/BookAppointmenScreen";
 import TrackOrdersScreen from "./screens/homeScreens/TrackOrderScreen";
-import {GoogleSignin} from "@react-native-google-signin/google-signin"
-import { setCart, persistCart, restoreCart } from "./redux/cartSlice";
+import { GoogleSignin } from "@react-native-google-signin/google-signin"
+import PromoBanner from "./components/banner/PromoBanner";
+import { fetchCart, resetCart } from "./redux/cartSlice";
+import { fetchWishlist, resetWishlist } from "./redux/wishlistSlice";
+import useEngagementSync from "./hooks/useEngagementSync";
 import MyCourseDetailScreen from "./screens/MyCourseDetailScreen";
 import ForgotPasswordScreen from "./screens/authScreens/ForgotPasswordScreen";
-import {AppState,Platform,TouchableOpacity,View,Text,} from "react-native";
+import { AppState, Platform, TouchableOpacity, View, Text, Image } from "react-native";
 import { checkForOrderUpdates } from "./utils/orderStatusChecker";
 import OrderStatusBanner from "./components/OrderStatusBanner";
 import { registerForPushNotificationsAsync } from "./utils/registerForPushNotifications";
@@ -61,15 +64,17 @@ import TestIntroScreen from "./screens/testScreens/TestIntroScreen";
 import TestExamScreen from "./screens/testScreens/TestExamScreen";
 import TestResultScreen from "./screens/testScreens/TestResultScreen";
 import MyCouponsScreen from "./screens/testScreens/MyCouponsScreen";
+import Toast from "./components/Toast";
 
 const Stack = createNativeStackNavigator();
 
 GoogleSignin.configure({
-  webClientId:"86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
-  offlineAccess:false
+  webClientId: "86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
+  offlineAccess: false
 })
 
 function AppContent() {
+  const [promoBanner, setPromoBanner] = useState(null);
   const [appLockEnabled, setAppLockEnabled] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [authenticating, setAuthenticating] = useState(false);
@@ -78,21 +83,38 @@ function AppContent() {
   const [orderUpdateQueue, setOrderUpdateQueue] = useState([]);
   const currentUser = useSelector((state) => state.auth.user);
   const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
+  useEngagementSync();
   const [wasLoggedIn, setWasLoggedIn] = useState(false);
   const navigationRef = useRef(null);
   const routeNameRef = useRef(null);
+  const authHydratedRef = useRef(false);
+
+  const openTarget = (target) => {
+    const navigation = navigationRef.current;
+    if (!target || !navigation?.isReady?.()) return;
+
+    if (target === "Cart") {
+      navigation.navigate("MainTabs", { screen: "Cart" });
+    } else if (["MyWishList", "MyCourses", "TrackOrders", "MyBookings", "Courses"].includes(target)) {
+      navigation.navigate(target);
+    }
+  };
 
   const runOrderCheck = async () => {
     if (!currentUser?.id) return;
-    const updates = await checkForOrderUpdates(currentUser.id);
-    if (updates.length > 0) {
-      setOrderUpdateQueue((prev) => [...prev, ...updates]);
+    try {
+      const updates = await checkForOrderUpdates(currentUser.id);
+      if (updates?.length > 0) {
+        setOrderUpdateQueue((prev) => [...prev, ...updates]);
+      }
+    } catch (err) {
+      Toast.error("ORDER CHECK ERROR:", err);
     }
   };
 
   useEffect(() => {
     runOrderCheck();
-    const interval = setInterval(runOrderCheck, 60000); 
+    const interval = setInterval(runOrderCheck, 60000);
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
         runOrderCheck();
@@ -119,12 +141,16 @@ function AppContent() {
     let registeredToken = null;
 
     Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-      }),
+      handleNotification: async (notification) => {
+        const imageUrl = notification?.request?.content?.data?.imageUrl;
+        const hasImage = typeof imageUrl === "string" && imageUrl.startsWith("https://");
+        return {
+          shouldShowBanner: !hasImage,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        };
+      },
     });
 
     const setupNotifications = async () => {
@@ -149,10 +175,7 @@ function AppContent() {
           registeredToken = token;
         }
       } catch (error) {
-        console.error(
-          "Push registration failed; will retry when app resumes:",
-          error
-        );
+        Toast.error("NOTIFICATION SETUP ERROR:", error);
       } finally {
         inFlight = false;
       }
@@ -185,15 +208,44 @@ function AppContent() {
     const Notifications = getNotifications();
     if (!Notifications) return;
 
-    const receivedSubscription = Notifications.addNotificationReceivedListener(
-      () => {}
-    );
+    const receivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
+      const content = notification?.request?.content;
+      const imageUrl = content?.data?.imageUrl;
+      if (typeof imageUrl === "string" && imageUrl.startsWith("https://")) {
+        setPromoBanner({
+          title: content?.title ?? "",
+          body: content?.body ?? "",
+          imageUrl,
+          target: content?.data?.target,
+        });
+      }
+    });
 
-    const responseSubscription =
-      Notifications.addNotificationResponseReceivedListener((response) => {
-        const data = response.notification.request.content.data;
-        return data;
-      });
+    const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response?.notification?.request?.content?.data ?? {};
+      const target = data?.target;
+      const imageUrl = data?.imageUrl;
+      const title = response?.notification?.request?.content?.title ?? "";
+      const body = response?.notification?.request?.content?.body ?? "";
+
+      if (imageUrl && typeof imageUrl === "string" && imageUrl.startsWith("https://")) {
+        setPromoBanner({
+          title,
+          body,
+          imageUrl,
+          target,
+        });
+      }
+
+      const navigation = navigationRef.current;
+      if (!target || !navigation?.isReady?.()) return;
+
+      if (target === "Cart") {
+        navigation.navigate("MainTabs", { screen: "Cart" });
+      } else if (["MyWishList", "MyCourses", "TrackOrders", "MyBookings", "Courses"].includes(target)) {
+        navigation.navigate(target);
+      }
+    });
 
     return () => {
       receivedSubscription?.remove();
@@ -211,11 +263,13 @@ function AppContent() {
 
   useEffect(() => {
     const loadAuth = async () => {
-      const savedAuth = await restoreAuth();
-      if (savedAuth?.isLoggedIn && savedAuth?.user) {
-        dispatch(loginSuccess(savedAuth.user));
-      } else {
-        dispatch(logout());
+      try {
+        const savedAuth = await restoreAuth();
+        if (savedAuth?.isLoggedIn && savedAuth?.user) {
+          dispatch(loginSuccess(savedAuth.user));
+        }
+      } catch (error) {
+        Toast.error("AUTH RESTORATION ERROR:", error);
       }
     };
 
@@ -223,32 +277,22 @@ function AppContent() {
   }, [dispatch]);
 
   useEffect(() => {
-    const loadCart = async () => {
-      const savedCart = await restoreCart();
-      if (savedCart) {
-        dispatch(setCart(savedCart));
-      }
-    };
-    loadCart();
-  }, [dispatch]);
+    if (!authHydratedRef.current) return;
+    persistAuth({ user: currentUser, isLoggedIn }).catch((err) =>
+      Toast.error("PERSIST AUTH ERROR:", err)
+    );
+  }, [currentUser, isLoggedIn]);
 
   useEffect(() => {
-    const unsubscribe = store.subscribe(() => {
-      const authState = store.getState().auth;
-      persistAuth(authState);
-    });
+    if (currentUser?.id) {
+      dispatch(fetchCart(currentUser.id));
+      dispatch(fetchWishlist(currentUser.id));
+    } else {
+      dispatch(resetCart());
+      dispatch(resetWishlist());
+    }
+  }, [currentUser?.id, dispatch]);
 
-    return unsubscribe;
-  }, []);
-
-  useEffect(() => {
-    const unsubscribe = store.subscribe(() => {
-      const cartState = store.getState().cart;
-      persistCart(cartState);
-    });
-
-    return unsubscribe;
-  }, []);
 
   useEffect(() => {
     const loadLockPref = async () => {
@@ -261,6 +305,7 @@ function AppContent() {
     };
     loadLockPref();
   }, []);
+
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
@@ -303,12 +348,77 @@ function AppContent() {
 
   // Analytics: link events to the internal user id (no email/phone/name)
   useEffect(() => {
-    if (isLoggedIn && currentUser?.id) {
-      Analytics.setUser(String(currentUser.id));
-    } else {
-      Analytics.setUser(null);
+    try {
+      const p =
+        isLoggedIn && currentUser?.id
+          ? Analytics.setUser(String(currentUser.id))
+          : Analytics.setUser(null);
+      Promise.resolve(p).catch((err) =>
+        console.error("ANALYTICS SETUSER ERROR:", err)
+      );
+    } catch (err) {
+      console.error("ANALYTICS SETUSER SYNC ERROR:", err);
     }
   }, [isLoggedIn, currentUser?.id]);
+
+  {
+    promoBanner && (
+      <View
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: "rgba(0,0,0,0.65)",
+          justifyContent: "center",
+          alignItems: "center",
+          padding: 20,
+          zIndex: 999,
+        }}
+      >
+        <View
+          style={{
+            width: "100%",
+            maxWidth: 380,
+            backgroundColor: "#fff",
+            borderRadius: 16,
+            overflow: "hidden",
+          }}
+        >
+          <Image
+            source={{ uri: promoBanner.imageUrl }}
+            style={{ width: "100%", height: 190 }}
+            resizeMode="cover"
+          />
+          <View style={{ padding: 16 }}>
+            {!!promoBanner.title && (
+              <Text style={{ fontSize: 18, fontWeight: "700", color: "#111827" }}>
+                {promoBanner.title}
+              </Text>
+            )}
+            {!!promoBanner.body && (
+              <Text style={{ fontSize: 14, color: "#4B5563", marginTop: 6 }}>
+                {promoBanner.body}
+              </Text>
+            )}
+            <TouchableOpacity
+              onPress={() => setPromoBanner(null)}
+              style={{
+                marginTop: 14,
+                backgroundColor: "#d97706",
+                paddingVertical: 10,
+                borderRadius: 10,
+                alignItems: "center",
+              }}
+            >
+              <Text style={{ color: "#fff", fontWeight: "700" }}>Got it</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    )
+  }
 
   if (isLocked) {
     return (
@@ -427,6 +537,15 @@ function AppContent() {
           </Stack.Navigator>
         </NavigationContainer>
       )}
+
+      <PromoBanner
+        banner={promoBanner}
+        onClose={() => setPromoBanner(null)}
+        onOpen={(target) => {
+          setPromoBanner(null);
+          openTarget(target);
+        }}
+      />
 
       <OrderStatusBanner
         update={orderUpdateQueue[0]}

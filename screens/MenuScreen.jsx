@@ -1,13 +1,13 @@
-import { StyleSheet, View, Text } from "react-native";
+import { StyleSheet, View, Text, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SearchBar from "../components/storeScreenComp/SearchBar";
 import CategorySidebar from "../components/storeScreenComp/CategorySidebar";
 import ProductGrid from "../components/storeScreenComp/ProductGrid";
 import { useState, useEffect, useCallback } from "react";
-import { useDispatch } from "react-redux";
-import { addToCart } from "../redux/cartSlice";
+import { useDispatch, useSelector } from "react-redux";
+import { addToCart } from "../redux/cartActions";
 import { getAllProducts } from "../service/productApi";
-
+import { addCartItem } from "../redux/cartSlice";
 import { useTheme } from "../contexts/ThemeContext";
 
 const mapProduct = (p) => {
@@ -40,6 +40,9 @@ export default function MenuScreen({ navigation }) {
     const dispatch = useDispatch();
     const { colors } = useTheme();
 
+    const userId = useSelector((state) => state.auth.user?.id)
+
+
     const loadProducts = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -58,7 +61,20 @@ export default function MenuScreen({ navigation }) {
     }, [loadProducts]);
 
     const handleAddToCart = (product) => {
-        dispatch(addToCart(product));
+        if (!userId) {
+            Alert.alert("Login Required", "Please login to add items to cart.", [
+                { text: "Cancel", style: "cancel" },
+                { text: "Login", onPress: () => navigation.navigate("Login") },
+            ]);
+            return;
+        }
+
+        dispatch(addCartItem({
+            userId,
+            itemId: product.id,
+            itemType: "PRODUCTS",
+            quantity: 1,
+        }))
     };
 
     return (

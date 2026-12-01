@@ -1,79 +1,232 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createSlice } from "@reduxjs/toolkit";
+
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+
+import {
+  getCartApi,
+  addCartItemApi,
+  updateCartQuantityApi,
+  removeCartItemApi,
+  clearCartApi,
+} from "../service/cartApi";
+
+// Normalize backend response for React Native UI
+const normalizeCartItem = (item) => ({
+  cartItemId: item.cartItemId,
+  id: item.itemId,
+  type: item.itemType,
+  itemCode: item.itemCode,
+  name: item.itemName,
+  description: item.description,
+  price: Number(item.unitPrice || 0),
+  images: item.image ? [item.image] : [],
+  image: item.image,
+  quantity: Number(item.quantity || 1),
+  subtotal: Number(item.subtotal || 0),
+  addedAt: item.addedAt,
+});
+
+const normalizeCart = (data) => {
+  const items = (data?.items || []).map(normalizeCartItem);
+
+  return {
+    items,
+    totalQuantity: items.reduce(
+      (sum, item) => sum + item.quantity,
+      0
+    ),
+    totalAmount: Number(data?.totalAmount || 0),
+    totalItems: items.length,
+  };
+};
+
+// Fetch cart
+export const fetchCart = createAsyncThunk(
+  "cart/fetchCart",
+  async (userId, { rejectWithValue }) => {
+    try {
+      const response = await getCartApi(userId);
+      return normalizeCart(response);
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || error.message
+      );
+    }
+  }
+);
+
+// Add product/course
+export const addCartItem = createAsyncThunk(
+  "cart/addCartItem",
+  async (
+    {
+      userId,
+      itemId,
+      itemType = "PRODUCTS",
+      quantity = 1,
+    },
+    { dispatch, rejectWithValue }
+  ) => {
+    try {
+      await addCartItemApi(
+        userId,
+        itemId,
+        itemType,
+        quantity
+      );
+
+      const result = await dispatch(fetchCart(userId)).unwrap();
+
+      return result;
+    } catch (error) {
+      return rejectWithValue(error.message || "Unable to add item");
+    }
+  }
+);
+
+// Update quantity
+export const updateCartItem = createAsyncThunk(
+  "cart/updateCartItem",
+  async (
+    { userId, itemId, itemType, quantity },
+    { dispatch, rejectWithValue }
+  ) => {
+    try {
+      await updateCartQuantityApi(
+        userId,
+        itemId,
+        itemType,
+        quantity
+      );
+
+      return await dispatch(fetchCart(userId)).unwrap();
+    } catch (error) {
+      return rejectWithValue(error.message || "Unable to update quantity");
+    }
+  }
+);
+
+// Remove item
+export const removeCartItem = createAsyncThunk(
+  "cart/removeCartItem",
+  async (
+    { userId, itemId, itemType },
+    { dispatch, rejectWithValue }
+  ) => {
+    try {
+      await removeCartItemApi(userId, itemId, itemType);
+
+      return await dispatch(fetchCart(userId)).unwrap();
+    } catch (error) {
+      return rejectWithValue(error.message || "Unable to remove item");
+    }
+  }
+);
+
+// Clear cart
+export const clearUserCart = createAsyncThunk(
+  "cart/clearUserCart",
+  async (userId, { rejectWithValue }) => {
+    try {
+      await clearCartApi(userId);
+
+      return normalizeCart({
+        items: [],
+        totalAmount: 0,
+      });
+    } catch (error) {
+      return rejectWithValue(error.message || "Unable to clear cart");
+    }
+  }
+);
 
 const initialState = {
-    items: [],
-    totalQuantity: 0,
-    totalAmount: 0,
+  items: [],
+  totalQuantity: 0,
+  totalAmount: 0,
+  totalItems: 0,
+  loading: false,
+  error: null,
 };
 
 const cartSlice = createSlice({
-    name: "cart",
-    initialState,
-    reducers: {
-        addToCart: (state, action) => {
-            const existingItem = state.items.find((item) => item.id === action.payload.id);
-            const incomingQuantity = Number(action.payload.quantity) || 1;
+  name: "cart",
+  initialState,
+  reducers: {
+    setCart: (state, action) => {
+      const normalized = normalizeCart(action.payload);
 
-            if (existingItem) {
-                existingItem.quantity += incomingQuantity;
-            } else {
-                state.items.push({ ...action.payload, quantity: incomingQuantity });
-            }
-
-            state.totalQuantity = state.items.reduce((sum, item) => sum + item.quantity, 0);
-            state.totalAmount = state.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
-        },
-        removeFromCart: (state, action) => {
-            state.items = state.items.filter((item) => item.id !== action.payload);
-            state.totalQuantity = state.items.reduce((sum, item) => sum + item.quantity, 0);
-            state.totalAmount = state.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
-        },
-        updateCartQuantity: (state, action) => {
-            const { id, quantity } = action.payload;
-            const existingItem = state.items.find((item) => item.id === id);
-
-            if (!existingItem) return;
-
-            if (quantity <= 0) {
-                state.items = state.items.filter((item) => item.id !== id);
-            } else {
-                existingItem.quantity = quantity;
-            }
-
-            state.totalQuantity = state.items.reduce((sum, item) => sum + item.quantity, 0);
-            state.totalAmount = state.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
-        },
-        clearCart: (state) => {
-            state.items = [];
-            state.totalQuantity = 0;
-            state.totalAmount = 0;
-        },
-        setCart: (state, action) => {
-            state.items = action.payload.items || [];
-            state.totalQuantity = action.payload.totalQuantity || 0;
-            state.totalAmount = action.payload.totalAmount || 0;
-        },
+      state.items = normalized.items;
+      state.totalQuantity = normalized.totalQuantity;
+      state.totalAmount = normalized.totalAmount;
+      state.totalItems = normalized.totalItems;
     },
+
+    resetCart: (state) => {
+      state.items = [];
+      state.totalQuantity = 0;
+      state.totalAmount = 0;
+      state.totalItems = 0;
+      state.error = null;
+    },
+  },
+
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchCart.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchCart.fulfilled, (state, action) => {
+        state.loading = false;
+        state.items = action.payload.items;
+        state.totalQuantity = action.payload.totalQuantity;
+        state.totalAmount = action.payload.totalAmount;
+        state.totalItems = action.payload.totalItems;
+      })
+      .addCase(fetchCart.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(addCartItem.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(addCartItem.fulfilled, (state, action) => {
+        state.loading = false;
+        state.items = action.payload.items;
+        state.totalQuantity = action.payload.totalQuantity;
+        state.totalAmount = action.payload.totalAmount;
+        state.totalItems = action.payload.totalItems;
+      })
+      .addCase(addCartItem.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(updateCartItem.fulfilled, (state, action) => {
+        state.items = action.payload.items;
+        state.totalQuantity = action.payload.totalQuantity;
+        state.totalAmount = action.payload.totalAmount;
+        state.totalItems = action.payload.totalItems;
+      })
+
+      .addCase(removeCartItem.fulfilled, (state, action) => {
+        state.items = action.payload.items;
+        state.totalQuantity = action.payload.totalQuantity;
+        state.totalAmount = action.payload.totalAmount;
+        state.totalItems = action.payload.totalItems;
+      })
+
+      .addCase(clearUserCart.fulfilled, (state, action) => {
+        state.items = action.payload.items;
+        state.totalQuantity = 0;
+        state.totalAmount = 0;
+        state.totalItems = 0;
+      });
+  },
 });
 
-export const persistCart = async (cartState) => {
-    try {
-        await AsyncStorage.setItem("cartState", JSON.stringify(cartState));
-    } catch (error) {
-        throw new Error(error)
-    }
-};
+export const { setCart, resetCart } = cartSlice.actions;
 
-export const restoreCart = async () => {
-    try {
-        const storedCart = await AsyncStorage.getItem("cartState");
-        return storedCart ? JSON.parse(storedCart) : null;
-    } catch (error) {
-       throw new Error(error)
-        return null;
-    }
-};
-
-export const { addToCart, removeFromCart, updateCartQuantity, clearCart, setCart } = cartSlice.actions;
 export default cartSlice.reducer;

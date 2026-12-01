@@ -34,7 +34,6 @@ export const getUserCourseSummary = async (userId) => {
 export const getCourseSlots = async (courseId) => {
   try {
     const response = await api.get(`/v1/courses/${courseId}/slots`);
-    console.log("Course Slots Response", response.data);
     return response.data?.data ?? [];
   } catch (error) {
 

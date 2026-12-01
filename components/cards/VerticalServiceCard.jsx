@@ -2,7 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Image, Animated } from "react
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleWishlistItem } from "../../redux/wishlistSlice";
+import { toggleWishlist } from "../../redux/wishlistSlice";
 import { useTheme } from "../../contexts/ThemeContext";
 export default function VerticalServiceCard({
     title,
@@ -16,6 +16,7 @@ export default function VerticalServiceCard({
     price,
     item,
 }) {
+    const userId = useSelector((state) => state.auth.user?.id);
     const [isPressed, setIsPressed] = useState(false);
     const scaleAnim = useRef(new Animated.Value(1)).current;
     const buttonScaleAnim = useRef(new Animated.Value(1)).current;
@@ -59,9 +60,8 @@ export default function VerticalServiceCard({
     };
 
     const handleWishlistToggle = () => {
-        if (item) {
-            dispatch(toggleWishlistItem({ ...item, type: "service" }));
-        }
+        if (!userId || !item?.id) return;
+        dispatch(toggleWishlist({ userId, itemId: item.id, itemType: "service" }));
     };
 
     return (

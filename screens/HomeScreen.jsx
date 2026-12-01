@@ -24,7 +24,6 @@ import NewArrivalsBanner from "../components/banner/NewArrivalsBanner";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 import CourseCard from "../components/cards/CourseCard";
-import { toggleWishlistItem } from "../redux/wishlistSlice";
 import { useTheme } from "../contexts/ThemeContext";
 import { globalSearch } from "../service/searchApi";
 import { getProductById } from "../service/productApi";
@@ -40,6 +39,7 @@ import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
 import TestBannerCard from "../components/cards/TestBannerCard";
 import { sortCoursesByDisplayOrder } from "../utils/courseUtils";
+import { toggleWishlist } from "../redux/wishlistSlice";
 
 const { width } = Dimensions.get('window');
 
@@ -799,7 +799,8 @@ export default function HomeScreen() {
                                                 item_type: "course",
                                                 item_id: String(selectedItem.id),
                                             });
-                                            dispatch(toggleWishlistItem({ ...selectedItem, type: "course" }));
+                                            if (!user?.id || !selectedItem?.id) return;
+                                            dispatch(toggleWishlist({ userId: user.id, itemId: selectedItem.id, itemType: "course" }))
                                         }
                                     }}
                                     onPress={() => {

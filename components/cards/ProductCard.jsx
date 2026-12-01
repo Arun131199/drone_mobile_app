@@ -11,7 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRef, useState, useEffect } from "react";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from "react-redux";
-import { toggleWishlistItem } from "../../redux/wishlistSlice";
+import { toggleWishlist  } from "../../redux/wishlistSlice";
 import { useTheme } from "../../contexts/ThemeContext";
 
 const { width } = Dimensions.get('window');
@@ -30,6 +30,7 @@ export default function ProductCard({
     compact = false,
     item,
 }) {
+    const userId = useSelector((state) => state.auth.user?.id);
     const [isPressed, setIsPressed] = useState(false);
     const scaleAnim = useRef(new Animated.Value(1)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -76,9 +77,8 @@ export default function ProductCard({
     };
 
     const handleWishlistToggle = () => {
-        if (item) {
-            dispatch(toggleWishlistItem({ ...item, type: "product" }));
-        }
+        if (!userId || !item?.id) return;
+        dispatch(toggleWishlist({ userId, itemId: item.id, itemType: "product" }));
     };
 
     const renderStars = () => {
