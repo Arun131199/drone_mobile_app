@@ -1,0 +1,1171 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+    ActivityIndicator,
+    Alert,
+    Animated,
+    FlatList,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSelector } from "react-redux";
+import * as DocumentPicker from "expo-document-picker";
+import { applyForJobApi, getOpenJobsApi } from "../../service/jobs";
+import Toast from "../../components/Toast";
+
+const GENDER_OPTIONS = ["MALE", "FEMALE", "OTHER"];
+
+const COLORS = {
+    primary: "#eab308",
+    primaryDark: "#b45309",
+    primaryLight: "#fffbeb",
+    accent: "#047857",
+    accentLight: "#ecfdf5",
+    dark: "#111827",
+    gray: "#6b7280",
+    lightGray: "#e5e7eb",
+    bg: "#f3f4f6",
+    white: "#ffffff",
+};
+
+/* ---------- Small reusable components ---------- */
+
+const JobCard = ({ item, onViewDetails, onApply, index }) => {
+    const anim = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        Animated.timing(anim, {
+            toValue: 1,
+            duration: 300,
+            delay: index * 60,
+            useNativeDriver: true,
+        }).start();
+    }, [anim, index]);
+
+    const initials = (item.title || "J")
+        .split(" ")
+        .map((w) => w[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase();
+
+    return (
+        <Animated.View
+            style={[
+                styles.card,
+                {
+                    opacity: anim,
+                    transform: [
+                        {
+                            translateY: anim.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [20, 0],
+                            }),
+                        },
+                    ],
+                },
+            ]}
+        >
+            {/* Header row with avatar + title */}
+            <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => onViewDetails(item)}
+                style={styles.cardHeader}
+            >
+                <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{initials}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                    <Text style={styles.jobTitle} numberOfLines={2}>
+                        {item.title}
+                    </Text>
+                    {!!item.department && (
+                        <Text style={styles.departmentText}>{item.department}</Text>
+                    )}
+                    <View style={styles.tagRow}>
+                        {!!item.workMode && (
+                            <View style={[styles.tag, styles.tagBlue]}>
+                                <Text style={styles.tagTextBlue}>
+                                    {item.workMode}
+                                </Text>
+                            </View>
+                        )}
+                        {!!item.employmentType && (
+                            <View style={[styles.tag, styles.tagPurple]}>
+                                <Text style={styles.tagTextPurple}>
+                                    {item.employmentType.replace("_", " ")}
+                                </Text>
+                            </View>
+                        )}
+                    </View>
+                </View>
+            </TouchableOpacity>
+
+            {/* Meta row */}
+            <View style={styles.metaRow}>
+                {!!item.location && (
+                    <Text style={styles.metaItem}>📍 {item.location}</Text>
+                )}
+                {!!item.experienceRequired && (
+                    <Text style={styles.metaItem}>💼 {item.experienceRequired}</Text>
+                )}
+                {!!item.salaryRange && (
+                    <Text style={[styles.metaItem, styles.salary]}>
+                        💰 {item.salaryRange}
+                    </Text>
+                )}
+            </View>
+
+            {/* Description preview */}
+            <Text style={styles.desc} numberOfLines={3}>
+                {item.description}
+            </Text>
+
+            {/* Requirements preview */}
+            {!!item.requirements && (
+                <View style={styles.reqBox}>
+                    <Text style={styles.reqLabel}>Required Skills</Text>
+                    <Text style={styles.reqText} numberOfLines={2}>
+                        {item.requirements}
+                    </Text>
+                </View>
+            )}
+
+            {/* View Details + Apply buttons */}
+            <View style={styles.cardActionRow}>
+                <TouchableOpacity
+                    onPress={() => onViewDetails(item)}
+                    activeOpacity={0.85}
+                    style={styles.detailBtn}
+                >
+                    <Text style={styles.detailBtnText}>View Details</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    disabled={item.alreadyApplied}
+                    onPress={() => onApply(item)}
+                    activeOpacity={0.85}
+                    style={[
+                        styles.applyBtn,
+                        item.alreadyApplied && styles.appliedBtn,
+                    ]}
+                >
+                    <Text
+                        style={[
+                            styles.applyBtnText,
+                            item.alreadyApplied && styles.appliedBtnText,
+                        ]}
+                    >
+                        {item.alreadyApplied ? "✓ Applied" : "Apply Now →"}
+                    </Text>
+                </TouchableOpacity>
+            </View>
+        </Animated.View>
+    );
+};
+
+const GenderChip = ({ label, active, onPress }) => (
+    <TouchableOpacity
+        onPress={onPress}
+        activeOpacity={0.8}
+        style={[styles.genderChip, active && styles.genderChipActive]}
+    >
+        <Text style={[styles.genderText, active && styles.genderTextActive]}>
+            {label}
+        </Text>
+    </TouchableOpacity>
+);
+
+/* ---------- Main screen ---------- */
+
+export default function JobsScreen() {
+    const insets = useSafeAreaInsets();
+    const currentUser = useSelector((state) => state.auth?.user);
+
+    const [jobs, setJobs] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+
+    // Full Job Details View Modal
+    const [detailJob, setDetailJob] = useState(null);
+
+    // Apply Modal
+    const [selectedJob, setSelectedJob] = useState(null);
+    const [resumeFile, setResumeFile] = useState(null);
+    const [name, setName] = useState("");
+    const [email, setEmail] = useState("");
+    const [mobileNumber, setMobileNumber] = useState("");
+    const [gender, setGender] = useState("MALE");
+    const [portfolioUrl, setPortfolioUrl] = useState("");
+    const [coverNote, setCoverNote] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [focusedField, setFocusedField] = useState(null);
+
+    const fetchJobs = useCallback(async (silent = false) => {
+        if (!silent) setLoading(true);
+        try {
+            const list = await getOpenJobsApi();
+            setJobs(Array.isArray(list) ? list : []);
+        } catch (e) {
+            Alert.alert("Error", e?.message || "Could not load job openings");
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchJobs();
+    }, [fetchJobs]);
+
+    const onRefresh = () => {
+        setRefreshing(true);
+        fetchJobs(true);
+    };
+
+    const openApplyModal = (job) => {
+        setDetailJob(null);
+        setSelectedJob(job);
+        setName(currentUser?.name || "");
+        setEmail(currentUser?.email || "");
+        setMobileNumber(
+            currentUser?.mobile || currentUser?.mobileNumber || ""
+        );
+        setGender("MALE");
+        setResumeFile(null);
+        setPortfolioUrl("");
+        setCoverNote("");
+    };
+
+    const closeModal = () => {
+        if (submitting) return;
+        setSelectedJob(null);
+        setFocusedField(null);
+    };
+
+    const pickPdfResume = async () => {
+        try {
+            const result = await DocumentPicker.getDocumentAsync({
+                type: "application/pdf",
+                multiple: false,
+                copyToCacheDirectory: true,
+            });
+
+            if (result.canceled || !result.assets?.length) return;
+
+            const asset = result.assets[0];
+            const fileName = (asset.name || "").toLowerCase();
+            const mime = (asset.mimeType || "").toLowerCase();
+
+            if (
+                !fileName.endsWith(".pdf") ||
+                (mime &&
+                    mime !== "application/pdf" &&
+                    mime !== "application/x-pdf")
+            ) {
+                Toast.alert(
+                    "PDF Only",
+                    "Please select a valid PDF (.pdf) resume file."
+                );
+                return;
+            }
+
+            setResumeFile({
+                uri: asset.uri,
+                name: asset.name || "resume.pdf",
+                mimeType: "application/pdf",
+            });
+        } catch (e) {
+            Toast.alert("Error", "Unable to pick resume file");
+        }
+    };
+
+    const handleApply = async () => {
+        if (!selectedJob) return;
+
+        if (!name.trim()) {
+            Toast.alert("Name Required", "Please enter your full name.");
+            return;
+        }
+        if (!email.trim()) {
+            Toast.alert("Email Required", "Please enter your email address.");
+            return;
+        }
+        if (!/^\d{10,15}$/.test(mobileNumber.replace(/[^\d]/g, ""))) {
+            Toast.alert(
+                "Valid Mobile Required",
+                "Please enter a valid mobile number."
+            );
+            return;
+        }
+        if (!resumeFile) {
+            Toast.alert(
+                "Resume Required",
+                "Please attach your resume in PDF format."
+            );
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            await applyForJobApi(selectedJob.id, {
+                name,
+                email,
+                mobileNumber,
+                gender,
+                resumeFile,
+                portfolioUrl,
+                coverNote,
+            });
+
+            Toast.alert(
+                "🎉 Application Sent!",
+                "Your application with PDF resume has been submitted."
+            );
+            setSelectedJob(null);
+            setResumeFile(null);
+            setPortfolioUrl("");
+            setCoverNote("");
+            fetchJobs(true);
+        } catch (e) {
+            Toast.alert(
+                "Application Failed",
+                e?.message || "Please try again"
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    if (loading) {
+        return (
+            <View style={[styles.center, { paddingTop: insets.top }]}>
+                <StatusBar style="dark" />
+                <ActivityIndicator size="large" color={COLORS.primary} />
+                <Text style={styles.loadingText}>Finding great roles...</Text>
+            </View>
+        );
+    }
+
+    return (
+        <View style={styles.container}>
+            <StatusBar style="light" />
+
+            {/* Header banner — safe from status bar */}
+            <View
+                style={[
+                    styles.headerBanner,
+                    { paddingTop: insets.top + 16 },
+                ]}
+            >
+                <Text style={styles.headerTitle}>Open Positions</Text>
+                <Text style={styles.headerSubtitle}>
+                    {jobs.length} role{jobs.length === 1 ? "" : "s"} waiting
+                    for you
+                </Text>
+            </View>
+
+            <FlatList
+                data={jobs}
+                keyExtractor={(item) => String(item.id)}
+                contentContainerStyle={{
+                    padding: 16,
+                    gap: 14,
+                    paddingBottom: 40,
+                }}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                showsVerticalScrollIndicator={false}
+                ListEmptyComponent={
+                    <View style={styles.emptyWrap}>
+                        <Text style={styles.emptyIcon}>📭</Text>
+                        <Text style={styles.emptyText}>
+                            No open positions right now
+                        </Text>
+                        <Text style={styles.emptySub}>
+                            Pull down to refresh and check again
+                        </Text>
+                    </View>
+                }
+                renderItem={({ item, index }) => (
+                    <JobCard
+                        item={item}
+                        index={index}
+                        onViewDetails={(job) => setDetailJob(job)}
+                        onApply={openApplyModal}
+                    />
+                )}
+            />
+
+            {/* Full Job Details View Modal */}
+            <Modal
+                visible={!!detailJob}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setDetailJob(null)}
+            >
+                <View style={styles.modalBackdrop}>
+                    <View
+                        style={[
+                            styles.detailModalCard,
+                            { paddingBottom: Math.max(insets.bottom, 16) },
+                        ]}
+                    >
+                        <View style={styles.grabber} />
+
+                        <View style={styles.modalHeaderRow}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.modalEyebrow}>
+                                    JOB DETAILS
+                                </Text>
+                                <Text style={styles.modalTitle}>
+                                    {detailJob?.title}
+                                </Text>
+                                {!!detailJob?.department && (
+                                    <Text style={styles.departmentText}>
+                                        {detailJob.department}
+                                    </Text>
+                                )}
+                            </View>
+                            <TouchableOpacity
+                                onPress={() => setDetailJob(null)}
+                                hitSlop={10}
+                                style={styles.closeBtn}
+                            >
+                                <Text style={styles.closeText}>✕</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {detailJob && (
+                            <ScrollView
+                                showsVerticalScrollIndicator={false}
+                                contentContainerStyle={{ paddingBottom: 16 }}
+                            >
+                                <View style={styles.detailGrid}>
+                                    <View style={styles.detailInfoBox}>
+                                        <Text style={styles.detailInfoLabel}>
+                                            Location & Mode
+                                        </Text>
+                                        <Text style={styles.detailInfoValue}>
+                                            {detailJob.location} ·{" "}
+                                            {detailJob.workMode}
+                                        </Text>
+                                    </View>
+                                    <View style={styles.detailInfoBox}>
+                                        <Text style={styles.detailInfoLabel}>
+                                            Employment Type
+                                        </Text>
+                                        <Text style={styles.detailInfoValue}>
+                                            {(
+                                                detailJob.employmentType || ""
+                                            ).replace("_", " ")}
+                                        </Text>
+                                    </View>
+                                    <View style={styles.detailInfoBox}>
+                                        <Text style={styles.detailInfoLabel}>
+                                            Experience
+                                        </Text>
+                                        <Text style={styles.detailInfoValue}>
+                                            {detailJob.experienceRequired ||
+                                                "Not specified"}
+                                        </Text>
+                                    </View>
+                                    <View style={styles.detailInfoBox}>
+                                        <Text style={styles.detailInfoLabel}>
+                                            Salary / CTC
+                                        </Text>
+                                        <Text
+                                            style={[
+                                                styles.detailInfoValue,
+                                                { color: COLORS.accent },
+                                            ]}
+                                        >
+                                            {detailJob.salaryRange ||
+                                                "Not disclosed"}
+                                        </Text>
+                                    </View>
+                                    {!!detailJob.applicationDeadline && (
+                                        <View style={styles.detailInfoBoxFull}>
+                                            <Text style={styles.detailInfoLabel}>
+                                                Application Deadline
+                                            </Text>
+                                            <Text style={styles.detailInfoValue}>
+                                                {detailJob.applicationDeadline}
+                                            </Text>
+                                        </View>
+                                    )}
+                                </View>
+
+                                <Text style={styles.detailSectionTitle}>
+                                    About the Role & Responsibilities
+                                </Text>
+                                <Text style={styles.detailFullText}>
+                                    {detailJob.description}
+                                </Text>
+
+                                {!!detailJob.requirements && (
+                                    <>
+                                        <Text style={styles.detailSectionTitle}>
+                                            Requirements & Qualifications
+                                        </Text>
+                                        <Text style={styles.detailFullText}>
+                                            {detailJob.requirements}
+                                        </Text>
+                                    </>
+                                )}
+                            </ScrollView>
+                        )}
+
+                        {detailJob && (
+                            <View style={styles.modalActions}>
+                                <TouchableOpacity
+                                    onPress={() => setDetailJob(null)}
+                                    style={styles.cancelBtn}
+                                    activeOpacity={0.8}
+                                >
+                                    <Text style={styles.cancelText}>Close</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    disabled={detailJob.alreadyApplied}
+                                    onPress={() => openApplyModal(detailJob)}
+                                    style={[
+                                        styles.submitBtn,
+                                        { backgroundColor: COLORS.primary },
+                                        detailJob.alreadyApplied &&
+                                        styles.appliedBtn,
+                                    ]}
+                                    activeOpacity={0.85}
+                                >
+                                    <Text
+                                        style={[
+                                            styles.submitText,
+                                            detailJob.alreadyApplied &&
+                                            styles.appliedBtnText,
+                                        ]}
+                                    >
+                                        {detailJob.alreadyApplied
+                                            ? "✓ Applied"
+                                            : "Apply Now →"}
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
+                    </View>
+                </View>
+            </Modal>
+
+            {/* Apply modal */}
+            <Modal
+                visible={!!selectedJob}
+                transparent
+                animationType="slide"
+                onRequestClose={closeModal}
+            >
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === "ios" ? "padding" : undefined}
+                    style={styles.modalBackdrop}
+                >
+                    <View
+                        style={[
+                            styles.modalCard,
+                            { paddingBottom: Math.max(insets.bottom, 16) },
+                        ]}
+                    >
+                        {/* Grabber */}
+                        <View style={styles.grabber} />
+
+                        <View style={styles.modalHeaderRow}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.modalEyebrow}>
+                                    APPLYING FOR
+                                </Text>
+                                <Text
+                                    style={styles.modalTitle}
+                                    numberOfLines={2}
+                                >
+                                    {selectedJob?.title}
+                                </Text>
+                            </View>
+                            <TouchableOpacity
+                                onPress={closeModal}
+                                hitSlop={10}
+                                style={styles.closeBtn}
+                            >
+                                <Text style={styles.closeText}>✕</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView
+                            showsVerticalScrollIndicator={false}
+                            contentContainerStyle={{ paddingBottom: 8 }}
+                        >
+                            {/* Resume picker */}
+                            <TouchableOpacity
+                                style={[
+                                    styles.pdfPicker,
+                                    resumeFile && styles.pdfPickerSelected,
+                                ]}
+                                onPress={pickPdfResume}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={styles.pdfIcon}>
+                                    {resumeFile ? "✅" : "📎"}
+                                </Text>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={styles.pdfPickerText}>
+                                        {resumeFile
+                                            ? resumeFile.name
+                                            : "Attach Resume (PDF)"}
+                                    </Text>
+                                    <Text style={styles.pdfPickerHint}>
+                                        {resumeFile
+                                            ? "Tap to change file"
+                                            : "PDF only, max 5MB"}
+                                    </Text>
+                                </View>
+                            </TouchableOpacity>
+
+                            <Text style={styles.fieldLabel}>
+                                Full Name *
+                            </Text>
+                            <TextInput
+                                value={name}
+                                onChangeText={setName}
+                                placeholder="Enter your full name"
+                                placeholderTextColor="#9ca3af"
+                                onFocus={() => setFocusedField("name")}
+                                onBlur={() => setFocusedField(null)}
+                                style={[
+                                    styles.input,
+                                    focusedField === "name" &&
+                                    styles.inputFocused,
+                                ]}
+                            />
+
+                            <Text style={styles.fieldLabel}>Email *</Text>
+                            <TextInput
+                                value={email}
+                                onChangeText={setEmail}
+                                placeholder="you@example.com"
+                                placeholderTextColor="#9ca3af"
+                                keyboardType="email-address"
+                                autoCapitalize="none"
+                                onFocus={() => setFocusedField("email")}
+                                onBlur={() => setFocusedField(null)}
+                                style={[
+                                    styles.input,
+                                    focusedField === "email" &&
+                                    styles.inputFocused,
+                                ]}
+                            />
+
+                            <Text style={styles.fieldLabel}>Mobile *</Text>
+                            <TextInput
+                                value={mobileNumber}
+                                onChangeText={setMobileNumber}
+                                placeholder="10-15 digit number"
+                                placeholderTextColor="#9ca3af"
+                                keyboardType="phone-pad"
+                                onFocus={() => setFocusedField("mobile")}
+                                onBlur={() => setFocusedField(null)}
+                                style={[
+                                    styles.input,
+                                    focusedField === "mobile" &&
+                                    styles.inputFocused,
+                                ]}
+                            />
+
+                            <Text style={styles.fieldLabel}>Gender</Text>
+                            <View style={styles.genderRow}>
+                                {GENDER_OPTIONS.map((option) => (
+                                    <GenderChip
+                                        key={option}
+                                        label={option}
+                                        active={gender === option}
+                                        onPress={() => setGender(option)}
+                                    />
+                                ))}
+                            </View>
+
+                            <Text style={styles.fieldLabel}>
+                                Portfolio / LinkedIn
+                            </Text>
+                            <TextInput
+                                value={portfolioUrl}
+                                onChangeText={setPortfolioUrl}
+                                placeholder="https://..."
+                                placeholderTextColor="#9ca3af"
+                                autoCapitalize="none"
+                                onFocus={() =>
+                                    setFocusedField("portfolio")
+                                }
+                                onBlur={() => setFocusedField(null)}
+                                style={[
+                                    styles.input,
+                                    focusedField === "portfolio" &&
+                                    styles.inputFocused,
+                                ]}
+                            />
+
+                            <Text style={styles.fieldLabel}>
+                                Cover Note
+                            </Text>
+                            <TextInput
+                                value={coverNote}
+                                onChangeText={setCoverNote}
+                                placeholder="Tell them why you're a great fit..."
+                                placeholderTextColor="#9ca3af"
+                                multiline
+                                onFocus={() => setFocusedField("note")}
+                                onBlur={() => setFocusedField(null)}
+                                style={[
+                                    styles.input,
+                                    styles.textArea,
+                                    focusedField === "note" &&
+                                    styles.inputFocused,
+                                ]}
+                            />
+                        </ScrollView>
+
+                        <View style={styles.modalActions}>
+                            <TouchableOpacity
+                                onPress={closeModal}
+                                style={styles.cancelBtn}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={styles.cancelText}>Cancel</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                disabled={submitting}
+                                onPress={handleApply}
+                                style={[
+                                    styles.submitBtn,
+                                    submitting && { opacity: 0.7 },
+                                ]}
+                                activeOpacity={0.85}
+                            >
+                                {submitting ? (
+                                    <View style={styles.submitLoadingRow}>
+                                        <ActivityIndicator
+                                            size="small"
+                                            color="#fff"
+                                        />
+                                        <Text style={styles.submitText}>
+                                            {" "}
+                                            Submitting...
+                                        </Text>
+                                    </View>
+                                ) : (
+                                    <Text style={styles.submitText}>
+                                        Submit Application
+                                    </Text>
+                                )}
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </KeyboardAvoidingView>
+            </Modal>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: COLORS.bg },
+    center: { flex: 1, justifyContent: "center", alignItems: "center" },
+    loadingText: { marginTop: 12, color: COLORS.gray, fontSize: 13 },
+
+    /* Header */
+    headerBanner: {
+        backgroundColor: COLORS.primary,
+        paddingHorizontal: 20,
+        paddingBottom: 22,
+        borderBottomLeftRadius: 24,
+        borderBottomRightRadius: 24,
+    },
+    headerTitle: { fontSize: 24, fontWeight: "800", color: "#fff" },
+    headerSubtitle: {
+        fontSize: 13,
+        color: "rgba(255,255,255,0.85)",
+        marginTop: 4,
+    },
+
+    /* Empty */
+    emptyWrap: { alignItems: "center", marginTop: 60 },
+    emptyIcon: { fontSize: 48 },
+    emptyText: {
+        fontSize: 16,
+        fontWeight: "600",
+        color: COLORS.dark,
+        marginTop: 12,
+    },
+    emptySub: { fontSize: 13, color: COLORS.gray, marginTop: 4 },
+
+    /* Card */
+    card: {
+        backgroundColor: COLORS.white,
+        borderRadius: 18,
+        padding: 16,
+        borderWidth: 1,
+        borderColor: "#f0f0f0",
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.06,
+        shadowRadius: 10,
+        elevation: 3,
+    },
+    cardHeader: {
+        flexDirection: "row",
+        gap: 12,
+        alignItems: "flex-start",
+    },
+    avatar: {
+        width: 48,
+        height: 48,
+        borderRadius: 12,
+        backgroundColor: COLORS.primaryLight,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        borderColor: "#fde68a",
+    },
+    avatarText: {
+        color: COLORS.primaryDark,
+        fontWeight: "800",
+        fontSize: 16,
+    },
+    jobTitle: {
+        fontSize: 17,
+        fontWeight: "700",
+        color: COLORS.dark,
+        lineHeight: 22,
+    },
+    departmentText: {
+        fontSize: 12,
+        fontWeight: "600",
+        color: COLORS.gray,
+        marginTop: 2,
+    },
+    tagRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 6,
+        marginTop: 6,
+    },
+    tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+    tagBlue: { backgroundColor: "#eff6ff" },
+    tagTextBlue: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: "#1d4ed8",
+        textTransform: "capitalize",
+    },
+    tagPurple: { backgroundColor: "#f5f3ff" },
+    tagTextPurple: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: "#6d28d9",
+        textTransform: "capitalize",
+    },
+
+    metaRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 14,
+        marginTop: 12,
+    },
+    metaItem: { fontSize: 12, color: COLORS.gray, fontWeight: "500" },
+    salary: { color: COLORS.accent, fontWeight: "700" },
+
+    desc: {
+        fontSize: 13,
+        color: "#374151",
+        marginTop: 10,
+        lineHeight: 19,
+    },
+    reqBox: {
+        marginTop: 12,
+        backgroundColor: "#f9fafb",
+        borderRadius: 10,
+        padding: 10,
+        borderLeftWidth: 3,
+        borderLeftColor: COLORS.primary,
+    },
+    reqLabel: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: COLORS.primaryDark,
+        textTransform: "uppercase",
+        letterSpacing: 0.5,
+        marginBottom: 3,
+    },
+    reqText: { fontSize: 12, color: "#4b5563", lineHeight: 17 },
+
+    cardActionRow: {
+        flexDirection: "row",
+        gap: 10,
+        marginTop: 14,
+    },
+    detailBtn: {
+        flex: 1,
+        paddingVertical: 13,
+        borderRadius: 12,
+        alignItems: "center",
+        backgroundColor: "#f9fafb",
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+    },
+    detailBtnText: {
+        color: COLORS.dark,
+        fontWeight: "700",
+        fontSize: 13,
+    },
+    applyBtn: {
+        flex: 1.3,
+        backgroundColor: COLORS.primary,
+        paddingVertical: 13,
+        borderRadius: 12,
+        alignItems: "center",
+        shadowColor: COLORS.primary,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.25,
+        shadowRadius: 8,
+        elevation: 3,
+    },
+    appliedBtn: {
+        backgroundColor: "#f3f4f6",
+        shadowOpacity: 0,
+        elevation: 0,
+        borderWidth: 1,
+        borderColor: "#e5e7eb",
+    },
+    applyBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+    appliedBtnText: { color: "#6b7280" },
+
+    /* Detail Modal */
+    detailModalCard: {
+        backgroundColor: COLORS.white,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        paddingTop: 14,
+        paddingHorizontal: 20,
+        maxHeight: "90%",
+    },
+    detailGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 10,
+        marginBottom: 14,
+    },
+    detailInfoBox: {
+        width: "48%",
+        backgroundColor: "#f9fafb",
+        borderRadius: 12,
+        padding: 10,
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+    },
+    detailInfoBoxFull: {
+        width: "100%",
+        backgroundColor: "#f9fafb",
+        borderRadius: 12,
+        padding: 10,
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+    },
+    detailInfoLabel: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: COLORS.gray,
+        textTransform: "uppercase",
+    },
+    detailInfoValue: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: COLORS.dark,
+        marginTop: 3,
+    },
+    detailSectionTitle: {
+        fontSize: 14,
+        fontWeight: "800",
+        color: COLORS.dark,
+        marginTop: 10,
+        marginBottom: 6,
+    },
+    detailFullText: {
+        fontSize: 13,
+        color: "#374151",
+        lineHeight: 20,
+    },
+
+    /* Modal */
+    modalBackdrop: {
+        flex: 1,
+        backgroundColor: "rgba(17,24,39,0.6)",
+        justifyContent: "flex-end",
+    },
+    modalCard: {
+        backgroundColor: COLORS.white,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        paddingTop: 14,
+        paddingHorizontal: 20,
+        maxHeight: "92%",
+    },
+    grabber: {
+        width: 40,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: "#d1d5db",
+        alignSelf: "center",
+        marginBottom: 14,
+    },
+    modalHeaderRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        marginBottom: 16,
+        gap: 10,
+    },
+    modalEyebrow: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: COLORS.primaryDark,
+        letterSpacing: 1,
+    },
+    modalTitle: {
+        fontSize: 18,
+        fontWeight: "800",
+        color: COLORS.dark,
+        marginTop: 2,
+    },
+    closeBtn: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        backgroundColor: "#f3f4f6",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    closeText: { fontSize: 14, color: "#4b5563", fontWeight: "700" },
+
+    pdfPicker: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        borderWidth: 1.5,
+        borderStyle: "dashed",
+        borderColor: COLORS.primary,
+        backgroundColor: COLORS.primaryLight,
+        padding: 14,
+        borderRadius: 14,
+        marginBottom: 16,
+    },
+    pdfPickerSelected: {
+        borderStyle: "solid",
+        backgroundColor: COLORS.accentLight,
+        borderColor: COLORS.accent,
+    },
+    pdfIcon: { fontSize: 24 },
+    pdfPickerText: {
+        color: COLORS.primaryDark,
+        fontWeight: "700",
+        fontSize: 13,
+    },
+    pdfPickerHint: {
+        color: "#92400e",
+        fontSize: 11,
+        marginTop: 2,
+    },
+
+    fieldLabel: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: "#4b5563",
+        textTransform: "uppercase",
+        letterSpacing: 0.5,
+        marginBottom: 6,
+    },
+    input: {
+        borderWidth: 1.5,
+        borderColor: COLORS.lightGray,
+        borderRadius: 12,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        fontSize: 14,
+        marginBottom: 14,
+        color: COLORS.dark,
+        backgroundColor: "#fff",
+    },
+    inputFocused: {
+        borderColor: COLORS.primary,
+        backgroundColor: COLORS.primaryLight,
+    },
+    textArea: {
+        height: 88,
+        textAlignVertical: "top",
+    },
+
+    genderRow: {
+        flexDirection: "row",
+        gap: 8,
+        marginBottom: 14,
+    },
+    genderChip: {
+        flex: 1,
+        paddingVertical: 11,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        borderColor: COLORS.lightGray,
+        alignItems: "center",
+        backgroundColor: "#fff",
+    },
+    genderChipActive: {
+        backgroundColor: COLORS.primary,
+        borderColor: COLORS.primary,
+    },
+    genderText: {
+        fontSize: 12,
+        fontWeight: "700",
+        color: "#374151",
+    },
+    genderTextActive: { color: "#fff" },
+
+    modalActions: {
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        gap: 10,
+        marginTop: 12,
+        paddingTop: 14,
+        borderTopWidth: 1,
+        borderTopColor: "#f3f4f6",
+    },
+    cancelBtn: {
+        paddingVertical: 12,
+        paddingHorizontal: 18,
+        borderRadius: 12,
+        backgroundColor: "#f3f4f6",
+    },
+    cancelText: { color: "#4b5563", fontWeight: "700", fontSize: 13 },
+    submitBtn: {
+        backgroundColor: COLORS.dark,
+        paddingVertical: 12,
+        paddingHorizontal: 20,
+        borderRadius: 12,
+        shadowColor: COLORS.dark,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+        elevation: 3,
+    },
+    submitText: { color: "#fff", fontWeight: "700", fontSize: 13 },
+    submitLoadingRow: { flexDirection: "row", alignItems: "center" },
+});

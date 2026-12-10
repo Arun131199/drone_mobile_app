@@ -47,7 +47,6 @@ const formatBatchDateWithDay = (value) => {
 
 const getSlotId = (slot) => slot?.slotId ?? slot?.id;
 
-// Accepts: [..], {data:[..]}, {data:{data:[..]}}, {data:{slots:[..]}}, {slots:[..]}, {content:[..]}
 const extractSlots = (response) => {
     if (Array.isArray(response)) return response;
     const candidates = [
@@ -64,7 +63,6 @@ const extractSlots = (response) => {
     return [];
 };
 
-// Temporary helper: shows what the API actually returned when no slots are found
 const describeShape = (response) => {
     if (response === null || response === undefined) return "empty response";
     if (Array.isArray(response)) return "empty array";
@@ -79,7 +77,21 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
         bookingType = "RPC",
         courseId,
         course,
+        couponCode: paramCouponCode,
+        discountedAmount: paramDiscountedAmount,
+        originalAmount: paramOriginalAmount,
     } = route.params;
+
+    const appliedCoupon = course?.appliedCoupon || null;
+    const couponCode = paramCouponCode ?? appliedCoupon?.code ?? null;
+    const baseCoursePrice = Number(paramOriginalAmount ?? course?.originalPrice ?? course?.price ?? 0);
+    const effectiveCoursePrice =
+        paramDiscountedAmount != null
+            ? Number(paramDiscountedAmount)
+            : appliedCoupon
+                ? Math.max(0, baseCoursePrice - Math.round((baseCoursePrice * Number(appliedCoupon.discountPercent || 0)) / 100))
+                : Number(course?.price ?? 0);
+
     const [slots, setSlots] = useState([]);
     const [selectedSlot, setSelectedSlot] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -153,7 +165,6 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 ? await selectCourseSlot(enrollmentId, slotId)
                 : await selectRpcSlot(enrollmentId, slotId);
 
-
             if (!reserve?.success) {
                 Alert.alert("Batch Unavailable", reserve?.message || "This batch is no longer available.");
                 setSelectedSlot(null);
@@ -167,7 +178,6 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 setHoldMinutes(info.holdMinutes);
             }
 
-            // Student had already paid earlier: the batch is confirmed now
             if (info.paymentRequired === false) {
                 Alert.alert(
                     "Booking Confirmed",
@@ -179,7 +189,10 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
 
             const paymentResponse =
                 bookingType === "COURSE"
-                    ? await createCoursePaymentOrder(enrollmentId)
+                    ? await createCoursePaymentOrder(enrollmentId, {
+                        couponCode,
+                        amount: effectiveCoursePrice,
+                    })
                     : await createRpcPaymentOrder(enrollmentId);
             const paymentData = paymentResponse?.data;
 
@@ -187,23 +200,27 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 throw new Error(paymentResponse?.message || "Unable to start the payment. Please try again.");
             }
 
+            const finalOrderAmount =
+                paymentData.discountedAmount ??
+                paymentData.payableAmount ??
+                (bookingType === "COURSE" && appliedCoupon ? effectiveCoursePrice : paymentData.amount);
+
             setPaymentOrder({
                 orderId: paymentData.razorpayOrderId,
                 keyId: paymentData.keyId,
-                amount: paymentData.amount,
+                amount: finalOrderAmount,
                 currency: paymentData.currency || "INR",
+                couponCode,
             });
             setPaymentVisible(true);
 
         } catch (err) {
-
             const status = err?.response?.status;
             Alert.alert(
                 "Booking Failed",
                 err?.response?.data?.message || err?.message || "Unable to reserve this batch."
             );
 
-            // Batch got full / removed meanwhile: refresh the list
             if (status === 400 || status === 404 || status === 409) {
                 setSelectedSlot(null);
                 setHeldSlotId(null);
@@ -223,6 +240,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 bookingType === "COURSE"
                     ? await verifyCoursePayment({
                         enrollmentId,
+                        couponCode,
                         razorpayOrderId: paymentData.razorpay_order_id,
                         razorpayPaymentId: paymentData.razorpay_payment_id,
                         razorpaySignature: paymentData.razorpay_signature,
@@ -238,7 +256,6 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 throw new Error(verifyResponse?.message || "Payment verification failed.");
             }
 
-            // Paid, but the held seat had expired in the meantime: choose a batch again (no second payment)
             if (verifyResponse?.data?.slotConfirmed === false) {
                 setAlreadyPaid(true);
                 setHeldSlotId(null);
@@ -289,11 +306,9 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
         const isSelected = getSlotId(selectedSlot) === slotId;
         const availableSeats = item.availableSeats ?? ((item.maxStudents ?? 0) - (item.bookedStudents ?? 0));
         const isFull = availableSeats <= 0 || item.status === "FULL";
-        // The seat held for this student is counted as booked, but the student can still pick it
         const isHeldByMe = heldSlotId === slotId;
         const disabled = isFull && !isHeldByMe;
         return (
-
             <TouchableOpacity
                 activeOpacity={0.8}
                 disabled={disabled || processing}
@@ -302,12 +317,8 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 }}
                 style={[
                     styles.slotCard,
-
-                    isSelected &&
-                    styles.selectedCard,
-
-                    disabled &&
-                    styles.fullCard,
+                    isSelected && styles.selectedCard,
+                    disabled && styles.fullCard,
                 ]}
             >
                 <View style={styles.slotInfo}>
@@ -316,7 +327,6 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                             {item.batchName || item.batchDay}
                         </Text>
                     </View>
-
 
                     <View style={styles.dateContainer}>
                         <Text style={styles.batchDay}>
@@ -378,14 +388,12 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
     }
 
     return (
-
         <SafeAreaView
             style={styles.safeArea}
             edges={["top", "bottom"]}
         >
             <View style={styles.container}>
                 <View style={styles.header}>
-                    {/* Screen Title */}
                     <Text style={styles.title}>
                         {bookingType === "COURSE" || course
                             ? "Select Your Course Batch"
@@ -398,9 +406,22 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                                 {course?.courseName || course?.name || "Course"}
                             </Text>
 
-                            <Text style={styles.coursePrice}>
-                                ₹{Number(course?.price ?? 0).toLocaleString("en-IN")}
-                            </Text>
+                            <View style={styles.priceRow}>
+                                {appliedCoupon && baseCoursePrice > effectiveCoursePrice && (
+                                    <Text style={styles.strikePrice}>
+                                        ₹{baseCoursePrice.toLocaleString("en-IN")}
+                                    </Text>
+                                )}
+                                <Text style={styles.coursePrice}>
+                                    ₹{effectiveCoursePrice.toLocaleString("en-IN")}
+                                </Text>
+                            </View>
+
+                            {couponCode && (
+                                <Text style={styles.couponAppliedNote}>
+                                    Coupon {couponCode} applied ({appliedCoupon?.discountPercent ? `${appliedCoupon.discountPercent}% OFF` : "Discounted"})
+                                </Text>
+                            )}
                         </View>
                     )}
 
@@ -428,9 +449,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                             </Text>
                         </TouchableOpacity>
                     </View>
-
                 ) : (
-
                     <FlatList
                         data={slots}
                         keyExtractor={(item, index) => String(getSlotId(item) ?? index)}
@@ -439,32 +458,23 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                         showsVerticalScrollIndicator={false}
                         contentContainerStyle={styles.listContent}
                     />
-
                 )}
+
                 <View style={styles.bottomContainer}>
                     <TouchableOpacity
                         disabled={!selectedSlot || processing}
                         onPress={handleConfirm}
                         style={[
                             styles.confirmButton,
-
-                            (!selectedSlot || processing) &&
-                            styles.disabledButton,
+                            (!selectedSlot || processing) && styles.disabledButton,
                         ]}
                     >
-
                         {processing ? (
-
-                            <ActivityIndicator
-                                color="#fff"
-                            />
-
+                            <ActivityIndicator color="#fff" />
                         ) : (
-
                             <Text style={styles.confirmText}>
                                 {buttonLabel()}
                             </Text>
-
                         )}
                     </TouchableOpacity>
                 </View>
@@ -487,8 +497,6 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
 };
 
 export default RpcSlotSelectionScreen;
-
-
 
 const styles = StyleSheet.create({
     safeArea: {
@@ -517,9 +525,8 @@ const styles = StyleSheet.create({
     courseSummary: {
         backgroundColor: "#FFFFFF",
         padding: 16,
-        marginHorizontal: 16,
         marginTop: 12,
-        marginBottom: 16,
+        marginBottom: 14,
         borderRadius: 12,
         borderWidth: 1,
         borderColor: "#E5E7EB",
@@ -529,13 +536,33 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: "700",
         color: "#111827",
-        marginBottom: 8,
+        marginBottom: 6,
+    },
+
+    priceRow: {
+        flexDirection: "row",
+        alignItems: "baseline",
+        gap: 8,
+    },
+
+    strikePrice: {
+        fontSize: 16,
+        color: "#9CA3AF",
+        textDecorationLine: "line-through",
+        fontWeight: "600",
     },
 
     coursePrice: {
         fontSize: 22,
         fontWeight: "bold",
         color: "#4F46E5",
+    },
+
+    couponAppliedNote: {
+        marginTop: 6,
+        fontSize: 12,
+        fontWeight: "700",
+        color: "#059669",
     },
 
     subtitle: {
@@ -548,11 +575,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: 8,
         paddingBottom: 110,
-    },
-
-    emptyListContent: {
-        flexGrow: 1,
-        justifyContent: "center",
     },
 
     slotCard: {
@@ -668,7 +690,6 @@ const styles = StyleSheet.create({
         },
         shadowOpacity: 0.12,
         shadowRadius: 6,
-
         elevation: 4,
     },
 
@@ -684,17 +705,13 @@ const styles = StyleSheet.create({
 
     loadingContainer: {
         flex: 1,
-
         justifyContent: "center",
         alignItems: "center",
-
         paddingHorizontal: 20,
     },
 
-
     loadingText: {
         marginTop: 14,
-
         fontSize: 14,
         color: "#6B7280",
     },
@@ -702,15 +719,11 @@ const styles = StyleSheet.create({
     errorBox: {
         marginHorizontal: 20,
         marginTop: 20,
-
         padding: 20,
-
         borderRadius: 16,
-
         backgroundColor: "#FEF2F2",
         borderWidth: 1,
         borderColor: "#FECACA",
-
         alignItems: "center",
     },
 
@@ -730,12 +743,9 @@ const styles = StyleSheet.create({
 
     retryButton: {
         marginTop: 14,
-
         paddingHorizontal: 20,
         paddingVertical: 10,
-
         borderRadius: 10,
-
         backgroundColor: PRIMARY_COLOR,
     },
 
@@ -744,27 +754,4 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontWeight: "700",
     },
-
-    empty: {
-        alignItems: "center",
-
-        paddingHorizontal: 30,
-    },
-
-
-    emptyTitle: {
-        fontSize: 18,
-        fontWeight: "700",
-        color: "#111827",
-        marginBottom: 8,
-    },
-
-
-    emptyText: {
-        fontSize: 13,
-        lineHeight: 19,
-        color: "#6B7280",
-        textAlign: "center",
-    },
-
 });

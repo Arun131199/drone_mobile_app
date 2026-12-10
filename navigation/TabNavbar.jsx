@@ -4,13 +4,13 @@ import { Animated, Easing, View, Text, StyleSheet, Platform, TouchableOpacity } 
 import { useRef, useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HomeScreen from "../screens/HomeScreen";
-import CardScreen from "../screens/CardScreen";
-import ProfileScreen from "../screens/ProfileScreen";
+
 import MenuScreen from "../screens/MenuScreen";
-import ServiceScreen from "../screens/ServiceScreen";
+import ServiceScreen from "../screens/serviceScreens/ServiceScreen";
 import { useSelector } from "react-redux";
 import { useTheme } from "../contexts/ThemeContext";
 import CourseScreen from "../screens/CourseScreen";
+import JobsScreen from "../screens/jobScreen/JobScreen";
 
 const Tab = createBottomTabNavigator();
 
@@ -146,8 +146,8 @@ export default function TabNavigator() {
             case "Store":
               iconName = focused ? "bag" : "bag-outline";
               break;
-            case "Profile":
-              iconName = focused ? "person" : "person-outline";
+            case "Jobs":
+              iconName = focused ? "briefcase" : "briefcase-outline";
               break;
             case "Courses":
               iconName = focused ? "book" : "book-outline";
@@ -187,6 +187,13 @@ export default function TabNavigator() {
         }}
       />
       <Tab.Screen
+        name="Store"
+        component={MenuScreen}
+        options={{
+          tabBarLabel: 'Store',
+        }}
+      />
+      <Tab.Screen
         name="Service"
         component={ServiceScreen}
         options={{
@@ -200,25 +207,12 @@ export default function TabNavigator() {
           tabBarLabel: 'Courses',
         }}
       />
+
       <Tab.Screen
-        name="Cart"
-        component={CardScreen}
+        name="Jobs"
+        component={JobsScreen}
         options={{
-          tabBarLabel: 'Cart',
-        }}
-      />
-      <Tab.Screen
-        name="Store"
-        component={MenuScreen}
-        options={{
-          tabBarLabel: 'Store',
-        }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{
-          tabBarLabel: 'Profile',
+          tabBarLabel: 'Jobs',
         }}
       />
 

@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 import TabNavigator from "./navigation/TabNavbar";
 import SplashScreen from "./screens/SplashScreen";
-import ServiceDetailScreens from "./screens/ServiceDetailScreens";
+import ServiceDetailScreens from "./screens/serviceScreens/ServiceDetailScreens";
 import ServiceBookingScreen from "./screens/serviceScreens/ServiceBookingScreen";
 import MyBooknigsScreen from "./screens/profileScreens/MyBookingScreen";
 import { Provider } from "react-redux";
@@ -27,7 +27,6 @@ import AboutScreen from "./screens/profileScreens/AboutScreen";
 import SettingsScreen from "./screens/profileScreens/SettingsScreen";
 import LanguageScreen from "./screens/settingScreen/LanguageScreen";
 import UserGuideScreen from "./screens/settingScreen/UserGuideScreen";
-import Constants from "expo-constants";
 import "./localization/i18n";
 import PrivacyPolicyScreen from "./screens/settingScreen/PrivacyPolicyScreen";
 import TermsAndConditionScreen from "./screens/settingScreen/TermsAndConditionScreen";
@@ -65,6 +64,15 @@ import TestExamScreen from "./screens/testScreens/TestExamScreen";
 import TestResultScreen from "./screens/testScreens/TestResultScreen";
 import MyCouponsScreen from "./screens/testScreens/MyCouponsScreen";
 import Toast from "./components/Toast";
+import JobsScreen from "./screens/jobScreen/JobScreen";
+import CardScreen from "./screens/CardScreen";
+import ProfileScreen from "./screens/ProfileScreen";
+import RepairDrone from "./screens/repairDrone/RepairDrone";
+import BusinessHub from "./screens/businessHub/BusinessHub";
+import BookingOtpScreen from "./screens/serviceScreens/BookingOtpScreen";
+import LiveTrackingScreen from "./screens/serviceScreens/LiveTrackingScreen";
+import ServicePilotsScreen from "./screens/discoverScreen/ServicePilotsScreen";
+import PilotProfileScreen from "./screens/discoverScreen/PilotProfileScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -293,7 +301,6 @@ function AppContent() {
     }
   }, [currentUser?.id, dispatch]);
 
-
   useEffect(() => {
     const loadLockPref = async () => {
       const stored = await AsyncStorage.getItem("appLockEnabled");
@@ -305,7 +312,6 @@ function AppContent() {
     };
     loadLockPref();
   }, []);
-
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
@@ -534,6 +540,15 @@ function AppContent() {
             <Stack.Screen name="TestExam" component={TestExamScreen} options={{ gestureEnabled: false }} />
             <Stack.Screen name="TestResult" component={TestResultScreen} options={{ gestureEnabled: false }} />
             <Stack.Screen name="MyCoupons" component={MyCouponsScreen} />
+            <Stack.Screen name="Jobs" component={JobsScreen} />
+            <Stack.Screen name="Cart" component={CardScreen} />
+            <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen name="Repair" component={RepairDrone} />
+            <Stack.Screen name="BusinessHub" component={BusinessHub} />
+            <Stack.Screen name="BookingOtp" component={BookingOtpScreen} />
+            <Stack.Screen name="LiveTracking" component={LiveTrackingScreen} />
+            <Stack.Screen name="ServicePilots" component={ServicePilotsScreen}/>
+            <Stack.Screen name="PilotProfile" component={PilotProfileScreen}/>
           </Stack.Navigator>
         </NavigationContainer>
       )}

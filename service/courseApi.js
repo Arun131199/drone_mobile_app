@@ -30,25 +30,35 @@ export const getUserCourseSummary = async (userId) => {
   return res.data?.data ?? null;
 };
 
-
 export const getCourseSlots = async (courseId) => {
   try {
     const response = await api.get(`/v1/courses/${courseId}/slots`);
     return response.data?.data ?? [];
   } catch (error) {
-
     throw error;
   }
 };
 
 export const selectCourseSlot = async (enrollmentId, slotId) => {
-  const res = await api.post(`/v1/courses/enrollments/${enrollmentId}/slot`,{ slotId });
+  const res = await api.post(`/v1/courses/enrollments/${enrollmentId}/slot`, { slotId });
   return res.data;
 };
 
-export const createCoursePaymentOrder = async (enrollmentId) => {
+export const createCoursePaymentOrder = async (enrollmentId, payload = {}) => {
+  const couponCode =
+    typeof payload === "string" ? payload : payload?.couponCode || null;
+  const amount =
+    typeof payload === "object" && payload?.amount != null ? payload.amount : undefined;
+
   const res = await api.post(
-    `/v1/courses/enrollments/${enrollmentId}/payment/create`
+    `/v1/courses/enrollments/${enrollmentId}/payment/create`,
+    couponCode || amount != null ? { couponCode, amount } : {},
+    {
+      params: {
+        ...(couponCode ? { couponCode } : {}),
+        ...(amount != null ? { amount } : {}),
+      },
+    }
   );
   return res.data;
 };

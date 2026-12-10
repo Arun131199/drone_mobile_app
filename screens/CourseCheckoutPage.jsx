@@ -21,13 +21,14 @@ import { useNavigation } from "@react-navigation/native";
 import RazorpayCheckout from "../components/RazorpayCheckout";
 import { createRazorpayOrder, verifyRazorpayPayment } from "../service/paymentApi";
 import { enrollCourse } from "../service/courseApi";
+import api from "../service/api";
 import { Analytics } from "../service/analytics";
 
 export default function CourseCheckoutScreen({ route }) {
     const { course } = route.params;
     const navigation = useNavigation();
-    const user = useSelector(state => state.auth.user);
-    const addressList = useSelector(state => state.address.addressItem);
+    const user = useSelector((state) => state.auth.user);
+    const addressList = useSelector((state) => state.address.addressItem);
     const defaultAddress = addressList?.find((a) => a.isDefault) || addressList?.[0];
     const [isLoading, setIsLoading] = useState(false);
     const [isAgreed, setIsAgreed] = useState(false);
@@ -35,13 +36,25 @@ export default function CourseCheckoutScreen({ route }) {
     const [razorpayOrder, setRazorpayOrder] = useState(null);
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
+    // Coupon state
+    const [couponInput, setCouponInput] = useState("");
+    const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discountPercent, expiresAt, used }
+    const [couponLoading, setCouponLoading] = useState(false);
+    const [couponError, setCouponError] = useState("");
+
+    const originalPrice = Number(course?.price ?? 499);
+    const discountPercent = appliedCoupon?.discountPercent || 0;
+    const discountAmount = Math.round((originalPrice * discountPercent) / 100);
+    const discountedPrice = Math.max(0, originalPrice - discountAmount);
+    const displayPrice = appliedCoupon ? discountedPrice : originalPrice;
+
     const {
         control,
         handleSubmit,
         watch,
         setValue,
         formState: { errors },
-        reset
+        reset,
     } = useForm({
         defaultValues: {
             name: user?.name || "",
@@ -82,6 +95,47 @@ export default function CourseCheckoutScreen({ route }) {
         return () => subscription.unsubscribe();
     }, [watch]);
 
+    const handleApplyCoupon = async () => {
+        const code = couponInput.trim();
+        if (!code) {
+            setCouponError("Please enter a coupon code");
+            return;
+        }
+
+        setCouponLoading(true);
+        setCouponError("");
+        try {
+            const res = await api.get("mobile/coupons/validate", {
+                params: { code },
+            });
+            const couponData = res?.data?.data;
+            if (!couponData || !couponData.discountPercent) {
+                throw new Error(res?.data?.message || "Invalid coupon");
+            }
+            setAppliedCoupon(couponData);
+            Analytics.logEvent("course_coupon_applied", {
+                course_id: String(course?.id || ""),
+                coupon_code: couponData.code,
+                discount_percent: couponData.discountPercent,
+            });
+        } catch (error) {
+            setAppliedCoupon(null);
+            setCouponError(
+                error?.response?.data?.message ||
+                error?.message ||
+                "Invalid or expired coupon code"
+            );
+        } finally {
+            setCouponLoading(false);
+        }
+    };
+
+    const handleRemoveCoupon = () => {
+        setAppliedCoupon(null);
+        setCouponInput("");
+        setCouponError("");
+    };
+
     const finalizeEnrollment = async (formData, paymentInfo) => {
         try {
             const enrollmentData = {
@@ -90,6 +144,10 @@ export default function CourseCheckoutScreen({ route }) {
                 email: formData.email,
                 mobile: formData.mobile,
                 courseId: course.id,
+                couponCode: appliedCoupon?.code || null,
+                discountPercent: appliedCoupon?.discountPercent || 0,
+                originalAmount: originalPrice,
+                finalAmount: displayPrice,
                 paymentId: paymentInfo?.paymentId || null,
                 paymentReference: paymentInfo?.paymentReference || null,
                 gender: formData.gender,
@@ -106,10 +164,12 @@ export default function CourseCheckoutScreen({ route }) {
                 Analytics.logEvent("course_enrollment_success", {
                     course_id: String(course.id),
                     course_name: course?.courseName || "unknown",
-                    course_price: Number(course?.price || 499),
+                    course_price: displayPrice,
                     currency: "INR",
                 });
                 reset();
+                setAppliedCoupon(null);
+                setCouponInput("");
                 Alert.alert(
                     "Success",
                     res?.message || "Course enrolled successfully!",
@@ -153,7 +213,7 @@ export default function CourseCheckoutScreen({ route }) {
         Analytics.logButton("course_pay_and_enroll", {
             course_id: String(course?.id || ""),
             course_name: course?.courseName || "unknown",
-            course_price: Number(course?.price || 499),
+            course_price: displayPrice,
             currency: "INR",
         });
 
@@ -164,6 +224,10 @@ export default function CourseCheckoutScreen({ route }) {
                 email: formData.email,
                 mobile: formData.mobile,
                 courseId: course.id,
+                couponCode: appliedCoupon?.code || null,
+                discountPercent: appliedCoupon?.discountPercent || 0,
+                originalAmount: originalPrice,
+                finalAmount: displayPrice,
                 gender: formData.gender,
                 dateOfBirth: formData.dob,
                 age: Number(formData.age),
@@ -188,9 +252,16 @@ export default function CourseCheckoutScreen({ route }) {
                 bookingType: "COURSE",
                 enrollmentId: res.data.enrollmentId,
                 courseId: course.id,
-                course: course,
+                couponCode: appliedCoupon?.code || null,
+                discountedAmount: displayPrice,
+                originalAmount: originalPrice,
+                course: {
+                    ...course,
+                    price: displayPrice,
+                    originalPrice,
+                    appliedCoupon,
+                },
                 userInfo: formData,
-
             });
 
             Analytics.logButton("course_slot_selection_opened", {
@@ -251,7 +322,7 @@ export default function CourseCheckoutScreen({ route }) {
             data?.error?.description || "Your payment could not be processed."
         );
     };
-    
+
     const handlePaymentCancel = () => {
         Analytics.logEvent("course_payment_cancelled", {
             course_id: String(course?.id || ""),
@@ -260,27 +331,17 @@ export default function CourseCheckoutScreen({ route }) {
         setRazorpayVisible(false);
     };
 
-    const formatDate = (date) => {
-        if (!date) return "";
-        const d = new Date(date);
-        return d.toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-        });
-    };
-
     useEffect(() => {
         Analytics.logScreen("course_checkout");
     }, []);
 
     return (
-        <SafeAreaView style={styles.container} >
+        <SafeAreaView style={styles.container}>
             <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
             <KeyboardAvoidingView
                 style={{ flex: 1 }}
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
             >
                 <Animated.ScrollView
                     showsVerticalScrollIndicator={false}
@@ -301,7 +362,7 @@ export default function CourseCheckoutScreen({ route }) {
 
                     <View style={styles.summaryCard}>
                         <LinearGradient
-                            colors={['#eab308', '#eab308']}
+                            colors={["#eab308", "#eab308"]}
                             style={styles.summaryGradient}
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 1 }}
@@ -318,12 +379,94 @@ export default function CourseCheckoutScreen({ route }) {
                                 </View>
                                 <View style={styles.summaryPrice}>
                                     <Text style={styles.summaryPriceLabel}>Price</Text>
+                                    {appliedCoupon && (
+                                        <Text style={styles.summaryStrikePrice}>
+                                            ₹{originalPrice}
+                                        </Text>
+                                    )}
                                     <Text style={styles.summaryPriceValue}>
-                                        ₹{course?.price || 499}
+                                        ₹{displayPrice}
                                     </Text>
                                 </View>
                             </View>
                         </LinearGradient>
+                    </View>
+
+                    {/* ---------- COUPON APPLY SECTION ---------- */}
+                    <View style={styles.couponSection}>
+                        <Text style={styles.sectionTitle}>🎟️ Apply Coupon</Text>
+                        <View style={styles.couponRow}>
+                            <View style={styles.couponInputWrapper}>
+                                <Ionicons name="pricetag-outline" size={18} color="#94A3B8" />
+                                <TextInput
+                                    style={styles.couponInput}
+                                    value={couponInput}
+                                    onChangeText={(text) => {
+                                        setCouponInput(text);
+                                        if (couponError) setCouponError("");
+                                    }}
+                                    placeholder="Enter coupon code (e.g. Vayuratha25)"
+                                    placeholderTextColor="#94A3B8"
+                                    autoCapitalize="characters"
+                                    editable={!appliedCoupon && !couponLoading}
+                                />
+                            </View>
+
+                            {appliedCoupon ? (
+                                <TouchableOpacity
+                                    style={styles.removeCouponBtn}
+                                    onPress={handleRemoveCoupon}
+                                    activeOpacity={0.8}
+                                >
+                                    <Text style={styles.removeCouponText}>Remove</Text>
+                                </TouchableOpacity>
+                            ) : (
+                                <TouchableOpacity
+                                    style={[styles.applyCouponBtn, couponLoading && styles.payButtonDisabled]}
+                                    onPress={handleApplyCoupon}
+                                    disabled={couponLoading}
+                                    activeOpacity={0.8}
+                                >
+                                    {couponLoading ? (
+                                        <ActivityIndicator size="small" color="#FFFFFF" />
+                                    ) : (
+                                        <Text style={styles.applyCouponText}>Apply</Text>
+                                    )}
+                                </TouchableOpacity>
+                            )}
+                        </View>
+
+                        {!!couponError && (
+                            <Text style={styles.errorText}>{couponError}</Text>
+                        )}
+
+                        {appliedCoupon && (
+                            <View style={styles.couponSuccessBanner}>
+                                <Ionicons name="checkmark-circle" size={16} color="#059669" />
+                                <Text style={styles.couponSuccessText}>
+                                    {appliedCoupon.code} applied — {appliedCoupon.discountPercent}% OFF (-₹{discountAmount})
+                                </Text>
+                            </View>
+                        )}
+
+                        {appliedCoupon && (
+                            <View style={styles.breakdownBox}>
+                                <View style={styles.breakdownRow}>
+                                    <Text style={styles.breakdownLabel}>Original Amount</Text>
+                                    <Text style={styles.breakdownStrike}>₹{originalPrice}</Text>
+                                </View>
+                                <View style={styles.breakdownRow}>
+                                    <Text style={styles.breakdownDiscountLabel}>
+                                        Discount ({appliedCoupon.discountPercent}%)
+                                    </Text>
+                                    <Text style={styles.breakdownDiscountValue}>-₹{discountAmount}</Text>
+                                </View>
+                                <View style={[styles.breakdownRow, styles.breakdownTotalRow]}>
+                                    <Text style={styles.breakdownTotalLabel}>Discounted Price</Text>
+                                    <Text style={styles.breakdownTotalValue}>₹{discountedPrice}</Text>
+                                </View>
+                            </View>
+                        )}
                     </View>
 
                     <View style={styles.formSection}>
@@ -584,7 +727,12 @@ export default function CourseCheckoutScreen({ route }) {
                     <View style={styles.bottomContent}>
                         <View style={styles.priceSummary}>
                             <Text style={styles.totalLabel}>Total Amount</Text>
-                            <Text style={styles.totalPrice}>₹{course?.price || 499}</Text>
+                            <View style={styles.bottomPriceRow}>
+                                {appliedCoupon && (
+                                    <Text style={styles.bottomStrikePrice}>₹{originalPrice}</Text>
+                                )}
+                                <Text style={styles.totalPrice}>₹{displayPrice}</Text>
+                            </View>
                         </View>
                         <TouchableOpacity
                             style={[styles.payButton, (!isAgreed || isLoading) && styles.payButtonDisabled]}
@@ -593,7 +741,7 @@ export default function CourseCheckoutScreen({ route }) {
                             activeOpacity={0.8}
                         >
                             <LinearGradient
-                                colors={['#eab308', '#eab308']}
+                                colors={["#eab308", "#eab308"]}
                                 style={styles.payGradient}
                                 start={{ x: 0, y: 0 }}
                                 end={{ x: 1, y: 0 }}
@@ -620,7 +768,7 @@ export default function CourseCheckoutScreen({ route }) {
                 onFailure={handlePaymentFailure}
                 onCancel={handlePaymentCancel}
             />
-        </SafeAreaView >
+        </SafeAreaView>
     );
 }
 
@@ -658,7 +806,7 @@ const styles = StyleSheet.create({
     summaryCard: {
         borderRadius: 16,
         overflow: "hidden",
-        marginBottom: 24,
+        marginBottom: 18,
         shadowColor: "#eab308",
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.2,
@@ -703,11 +851,138 @@ const styles = StyleSheet.create({
         color: "rgba(255,255,255,0.6)",
         fontWeight: "500",
     },
+    summaryStrikePrice: {
+        fontSize: 13,
+        color: "rgba(255,255,255,0.75)",
+        textDecorationLine: "line-through",
+        fontWeight: "600",
+    },
     summaryPriceValue: {
         fontSize: 20,
         fontWeight: "800",
         color: "#FFFFFF",
-        marginTop: 2,
+        marginTop: 1,
+    },
+    couponSection: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: 16,
+        padding: 16,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+        marginBottom: 18,
+    },
+    couponRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
+    couponInputWrapper: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#F9FAFB",
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        height: 46,
+    },
+    couponInput: {
+        flex: 1,
+        marginLeft: 8,
+        fontSize: 14,
+        fontWeight: "600",
+        color: "#0F172A",
+    },
+    applyCouponBtn: {
+        height: 46,
+        paddingHorizontal: 18,
+        borderRadius: 12,
+        backgroundColor: "#eab308",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    applyCouponText: {
+        color: "#FFFFFF",
+        fontWeight: "700",
+        fontSize: 14,
+    },
+    removeCouponBtn: {
+        height: 46,
+        paddingHorizontal: 14,
+        borderRadius: 12,
+        backgroundColor: "#FEE2E2",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    removeCouponText: {
+        color: "#DC2626",
+        fontWeight: "700",
+        fontSize: 13,
+    },
+    couponSuccessBanner: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginTop: 10,
+        backgroundColor: "#ECFDF5",
+        paddingHorizontal: 10,
+        paddingVertical: 7,
+        borderRadius: 10,
+        alignSelf: "flex-start",
+    },
+    couponSuccessText: {
+        color: "#059669",
+        fontSize: 12.5,
+        fontWeight: "700",
+    },
+    breakdownBox: {
+        marginTop: 12,
+        paddingTop: 10,
+        borderTopWidth: 1,
+        borderTopColor: "#F1F5F9",
+        gap: 6,
+    },
+    breakdownRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+    },
+    breakdownLabel: {
+        fontSize: 13.5,
+        color: "#64748B",
+    },
+    breakdownStrike: {
+        fontSize: 13.5,
+        color: "#94A3B8",
+        textDecorationLine: "line-through",
+        fontWeight: "600",
+    },
+    breakdownDiscountLabel: {
+        fontSize: 13.5,
+        color: "#059669",
+        fontWeight: "600",
+    },
+    breakdownDiscountValue: {
+        fontSize: 13.5,
+        color: "#059669",
+        fontWeight: "700",
+    },
+    breakdownTotalRow: {
+        marginTop: 4,
+        paddingTop: 8,
+        borderTopWidth: 1,
+        borderTopColor: "#F1F5F9",
+    },
+    breakdownTotalLabel: {
+        fontSize: 15,
+        fontWeight: "700",
+        color: "#0F172A",
+    },
+    breakdownTotalValue: {
+        fontSize: 16,
+        fontWeight: "800",
+        color: "#0F172A",
     },
     formSection: {
         backgroundColor: "#FFFFFF",
@@ -720,7 +995,7 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: "700",
         color: "#0F172A",
-        marginBottom: 16,
+        marginBottom: 14,
     },
     inputGroup: {
         marginBottom: 14,
@@ -839,11 +1114,22 @@ const styles = StyleSheet.create({
         color: "#94A3B8",
         fontWeight: "500",
     },
+    bottomPriceRow: {
+        flexDirection: "row",
+        alignItems: "baseline",
+        gap: 8,
+        marginTop: 2,
+    },
+    bottomStrikePrice: {
+        fontSize: 15,
+        color: "#94A3B8",
+        textDecorationLine: "line-through",
+        fontWeight: "600",
+    },
     totalPrice: {
         fontSize: 24,
         fontWeight: "800",
         color: "#0F172A",
-        marginTop: 2,
     },
     payButton: {
         borderRadius: 14,

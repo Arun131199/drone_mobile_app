@@ -760,49 +760,7 @@ export default function ProductBuyScreen({ route }) {
                 </View>
 
                 {/* Coupon Section */}
-                <View style={[styles.couponContainer, { backgroundColor: colors.card, borderColor: colors.border }, isCouponApplied && styles.couponContainerSuccess]}>
-                    <Controller
-                        control={control}
-                        name="coupon"
-                        render={({ field: { value, onChange } }) => (
-                            <View style={[styles.couponInputWrapper, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                                <Ionicons name="pricetag-outline" size={20} color="#eab308" />
-                                <TextInput
-                                    value={value}
-                                    onChangeText={onChange}
-                                    placeholder="Enter promo code"
-                                    placeholderTextColor={colors.textSecondary}
-                                    style={[styles.couponInput, { color: colors.text }]}
-                                    editable={!isCouponApplied}
-                                />
-                                {isCouponApplied ? (
-                                    <TouchableOpacity
-                                        onPress={removeCoupon}
-                                        style={styles.removeCouponButton}
-                                    >
-                                        <Text style={styles.removeCouponText}>Remove</Text>
-                                    </TouchableOpacity>
-                                ) : (
-                                    <TouchableOpacity
-                                        onPress={applyCoupon}
-                                        style={styles.applyButton}
-                                        activeOpacity={0.7}
-                                    >
-                                        <Text style={styles.applyButtonText}>Apply ✨</Text>
-                                    </TouchableOpacity>
-                                )}
-                            </View>
-                        )}
-                    />
-                    {isCouponApplied && (
-                        <Animated.View style={[styles.couponApplied, { opacity: 1 }]}>
-                            <Ionicons name="checkmark-circle" size={16} color="#eab308" />
-                            <Text style={[styles.couponAppliedText, { color: colors.text }]}>
-                                🎉 Coupon applied! You saved ₹{couponDiscount.toFixed(2)}
-                            </Text>
-                        </Animated.View>
-                    )}
-                </View>
+               
 
                 <View style={[styles.addressContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <View style={styles.addressHeader}>

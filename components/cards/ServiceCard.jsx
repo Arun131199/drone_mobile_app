@@ -14,14 +14,14 @@ export default function ServiceCard({
     description,
     rating = 4.5,
     reviewCount = 128,
-    price,
     item,
+    style,
 }) {
     const [isPressed, setIsPressed] = useState(false);
     const scaleAnim = useRef(new Animated.Value(1)).current;
     const buttonScaleAnim = useRef(new Animated.Value(1)).current;
     const dispatch = useDispatch();
-    const userId = useSelector((state) => state.auth.user?.id)
+    const userId = useSelector((state) => state.auth.user?.id);
     const wishlistItems = useSelector((state) => state.wishlist.items);
     const isFavorite = wishlistItems.some((wishlistItem) => wishlistItem.id === item?.id && wishlistItem.type === "service");
     const { isDark, colors } = useTheme();
@@ -76,6 +76,7 @@ export default function ServiceCard({
             style={[
                 styles.card,
                 { backgroundColor: colors.card, borderColor: colors.border },
+                style, // 👈 Apply external width here
                 { transform: [{ scale: scaleAnim }] },
                 isPressed && styles.cardPressed
             ]}
@@ -109,13 +110,6 @@ export default function ServiceCard({
                 </Text>
             )}
 
-            {/* Price */}
-            {price && (
-                <View style={styles.priceContainer}>
-                    <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>From</Text>
-                    <Text style={[styles.price, { color: colors.text }]}>${price}</Text>
-                </View>
-            )}
 
             {/* Book Now Button */}
             <TouchableOpacity
@@ -154,33 +148,18 @@ export default function ServiceCard({
 
 const styles = StyleSheet.create({
     card: {
-        width: 180,
         padding: 14,
         paddingTop: 18,
-        borderRadius: 28,
-        marginRight: 16,
+        borderRadius: 24,
         backgroundColor: "#FFFFFF",
         borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.8)",
-        shadowColor: "#000",
-        shadowOpacity: 0.08,
-        shadowRadius: 15,
-        shadowOffset: {
-            width: 0,
-            height: 8,
-        },
-        elevation: 10,
+        borderColor: "rgba(0,0,0,0.05)", // Light border instead of shadow
         position: 'relative',
         overflow: 'hidden',
     },
 
     cardPressed: {
-        shadowOpacity: 0.15,
-        shadowRadius: 20,
-        shadowOffset: {
-            width: 0,
-            height: 12,
-        },
+        opacity: 0.9,
     },
 
     gradientOverlay: {
@@ -195,9 +174,9 @@ const styles = StyleSheet.create({
     },
 
     circleWrapper: {
-        width: 100,
-        height: 100,
-        borderRadius: 50,
+        width: 90,
+        height: 90,
+        borderRadius: 45,
         justifyContent: "center",
         alignItems: "center",
         alignSelf: "center",
@@ -206,25 +185,17 @@ const styles = StyleSheet.create({
     },
 
     circle: {
-        width: 88,
-        height: 88,
-        borderRadius: 44,
+        width: 78,
+        height: 78,
+        borderRadius: 39,
         justifyContent: "center",
         alignItems: "center",
         alignSelf: "center",
-        shadowColor: "#000",
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        shadowOffset: {
-            width: 0,
-            height: 4,
-        },
-        elevation: 4,
     },
 
     image: {
-        width: 60,
-        height: 60,
+        width: 50,
+        height: 50,
     },
 
     ratingBadge: {
@@ -232,7 +203,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         alignSelf: 'center',
         backgroundColor: '#F8F9FA',
-        paddingHorizontal: 10,
+        paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 16,
         marginTop: 4,
@@ -256,7 +227,7 @@ const styles = StyleSheet.create({
 
     title: {
         marginTop: 8,
-        fontSize: 16,
+        fontSize: 15, // Slightly reduced for grid
         fontWeight: "700",
         textAlign: "center",
         color: "#1A1A1A",
@@ -295,17 +266,9 @@ const styles = StyleSheet.create({
 
     button: {
         marginTop: 10,
-        height: 40,
-        borderRadius: 22,
-        paddingHorizontal: 14,
-        shadowColor: "#000",
-        shadowOpacity: 0.15,
-        shadowRadius: 6,
-        shadowOffset: {
-            width: 0,
-            height: 3,
-        },
-        elevation: 4,
+        height: 38, // Slightly reduced for grid fit
+        borderRadius: 20,
+        paddingHorizontal: 12,
         overflow: 'hidden',
     },
 
@@ -320,14 +283,14 @@ const styles = StyleSheet.create({
     buttonText: {
         color: "white",
         fontWeight: "700",
-        fontSize: 13,
+        fontSize: 12,
         letterSpacing: 0.2,
     },
 
     arrow: {
-        width: 26,
-        height: 26,
-        borderRadius: 13,
+        width: 24,
+        height: 24,
+        borderRadius: 12,
         backgroundColor: "rgba(255,255,255,0.25)",
         justifyContent: "center",
         alignItems: "center",
@@ -337,20 +300,12 @@ const styles = StyleSheet.create({
         position: 'absolute',
         top: 12,
         right: 12,
-        width: 30,
-        height: 30,
-        borderRadius: 15,
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         backgroundColor: 'rgba(255,255,255,0.9)',
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: "#000",
-        shadowOpacity: 0.08,
-        shadowRadius: 6,
-        shadowOffset: {
-            width: 0,
-            height: 2,
-        },
-        elevation: 2,
         borderWidth: 1,
         borderColor: 'rgba(0,0,0,0.05)',
     },

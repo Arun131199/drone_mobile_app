@@ -1,4 +1,4 @@
-import { ScrollView, Text, View, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import { ScrollView, Text, View, TextInput, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import RazorpayCheckout from "../../components/RazorpayCheckout";
 import { createRazorpayOrder, verifyRazorpayPayment } from "../../service/paymentApi";
 import { placeOrder } from "../../service/productApi";
+import api from "../../service/api";
 import { useTheme } from "../../contexts/ThemeContext";
 import { removeFromCart } from "../../redux/cartActions";
 import TrackedTouchable from "../../components/TrackedTouchable";
@@ -17,7 +18,7 @@ export default function CheckoutScreen() {
     const route = useRoute();
     const { items = [], totalPrice = 0, addressId } = route.params || {};
     const dispatch = useDispatch();
-    const { isDark, colors } = useTheme();
+    const { colors } = useTheme();
     const currentUser = useSelector((state) => state.auth.user);
     const currentAddress = useSelector((state) => state.address.addressItem);
     const selectedAddress = currentAddress.find((a) => a.id === addressId) || currentAddress[0];
@@ -27,6 +28,17 @@ export default function CheckoutScreen() {
     const [razorpayVisible, setRazorpayVisible] = useState(false);
     const [razorpayOrder, setRazorpayOrder] = useState(null);
 
+    // Coupon state
+    const [couponInput, setCouponInput] = useState("");
+    const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discountPercent, expiresAt, used }
+    const [couponLoading, setCouponLoading] = useState(false);
+    const [couponError, setCouponError] = useState("");
+
+    const originalAmount = Number(totalPrice) || 0;
+    const discountPercent = Number(appliedCoupon?.discountPercent) || 0;
+    const discountAmount = Math.round((originalAmount * discountPercent) / 100);
+    const payableAmount = appliedCoupon ? Math.max(0, originalAmount - discountAmount) : originalAmount;
+
     const trackItems = items.map((item) => ({
         item_id: String(item.id),
         item_name: item.name || "",
@@ -35,8 +47,48 @@ export default function CheckoutScreen() {
     }));
 
     useEffect(() => {
-        Analytics.logBeginCheckout(Number(totalPrice) || 0, trackItems);
+        Analytics.logBeginCheckout(payableAmount, trackItems);
     }, []);
+
+    const handleApplyCoupon = async () => {
+        const code = couponInput.trim();
+        if (!code) {
+            setCouponError("Please enter a coupon code");
+            return;
+        }
+
+        setCouponLoading(true);
+        setCouponError("");
+        try {
+            const res = await api.get("mobile/coupons/validate", {
+                params: { code },
+            });
+            const couponData = res?.data?.data;
+            if (!couponData || !couponData.discountPercent) {
+                throw new Error(res?.data?.message || "Invalid coupon");
+            }
+            setAppliedCoupon(couponData);
+            Analytics.logEvent("product_coupon_applied", {
+                coupon_code: couponData.code,
+                discount_percent: couponData.discountPercent,
+            });
+        } catch (error) {
+            setAppliedCoupon(null);
+            setCouponError(
+                error?.response?.data?.message ||
+                error?.message ||
+                "Invalid or expired coupon code"
+            );
+        } finally {
+            setCouponLoading(false);
+        }
+    };
+
+    const handleRemoveCoupon = () => {
+        setAppliedCoupon(null);
+        setCouponInput("");
+        setCouponError("");
+    };
 
     const buildOrderPayload = (paymentInfo) => ({
         userId: currentUser?.id,
@@ -45,6 +97,12 @@ export default function CheckoutScreen() {
         customerMobile: selectedAddress?.mobile,
         addressId: selectedAddress?.id,
         items: items.map((item) => ({ productId: item.id, quantity: item.quantity || 1 })),
+        couponCode: appliedCoupon?.code || null,
+        discountPercent: appliedCoupon?.discountPercent || 0,
+        discountAmount,
+        originalAmount,
+        finalAmount: payableAmount,
+        totalAmount: payableAmount,
         paymentType: paymentInfo?.paymentType || "CASH_ON_DELIVERY",
         paymentId: paymentInfo?.paymentId,
         paymentReference: paymentInfo?.paymentReference,
@@ -58,10 +116,12 @@ export default function CheckoutScreen() {
             if (res?.success) {
                 Analytics.logPurchase(
                     String(res.data?.orderId ?? "unknown"),
-                    Number(res.data?.totalAmount ?? totalPrice) || 0,
+                    Number(res.data?.totalAmount ?? payableAmount) || 0,
                     trackItems
                 );
                 items.forEach((item) => dispatch(removeFromCart({ id: item.id, type: item.type ?? "product" })));
+                setAppliedCoupon(null);
+                setCouponInput("");
                 navigation.reset({
                     index: 0,
                     routes: [
@@ -88,7 +148,7 @@ export default function CheckoutScreen() {
     const handleCodOrder = () => {
         Alert.alert(
             "Confirm Order",
-            `Pay ₹${totalPrice} on delivery. Proceed?`,
+            `Pay ₹${payableAmount.toLocaleString("en-IN")} on delivery. Proceed?`,
             [
                 { text: "Cancel", style: "cancel" },
                 { text: "Place Order", onPress: () => finalizeOrder({ paymentType: "CASH_ON_DELIVERY" }) },
@@ -104,7 +164,7 @@ export default function CheckoutScreen() {
         setProcessing(true);
         try {
             const res = await createRazorpayOrder(
-                totalPrice,
+                payableAmount,
                 {
                     name: selectedAddress?.fullName,
                     email: currentUser?.email,
@@ -126,7 +186,7 @@ export default function CheckoutScreen() {
                 setRazorpayVisible(true);
                 Analytics.logEvent("payment_initiated", {
                     payment_type: "RAZORPAY",
-                    value: Number(totalPrice) || 0,
+                    value: payableAmount,
                 });
             } else {
                 Alert.alert("Error", res?.message || "Failed to initiate payment");
@@ -139,9 +199,9 @@ export default function CheckoutScreen() {
                 error?.response?.status,
                 error?.response?.data,
                 error?.message,
-                "| totalPrice:",
-                totalPrice,
-                typeof totalPrice,
+                "| payableAmount:",
+                payableAmount,
+                typeof payableAmount,
                 "| userId:",
                 currentUser?.id
             );
@@ -238,6 +298,64 @@ export default function CheckoutScreen() {
                     )}
                 </View>
 
+                {/* ---------- COUPON SECTION ---------- */}
+                <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Apply Coupon</Text>
+                    <View style={styles.couponRow}>
+                        <View style={[styles.couponInputBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                            <Ionicons name="pricetag-outline" size={18} color={colors.textSecondary} />
+                            <TextInput
+                                style={[styles.couponInput, { color: colors.text }]}
+                                value={couponInput}
+                                onChangeText={(text) => {
+                                    setCouponInput(text);
+                                    if (couponError) setCouponError("");
+                                }}
+                                placeholder="Enter coupon (e.g. Vayuratha25)"
+                                placeholderTextColor={colors.textSecondary}
+                                autoCapitalize="characters"
+                                editable={!appliedCoupon && !couponLoading}
+                            />
+                        </View>
+
+                        {appliedCoupon ? (
+                            <TouchableOpacity
+                                style={styles.removeCouponBtn}
+                                onPress={handleRemoveCoupon}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={styles.removeCouponText}>Remove</Text>
+                            </TouchableOpacity>
+                        ) : (
+                            <TouchableOpacity
+                                style={[styles.applyCouponBtn, couponLoading && { opacity: 0.6 }]}
+                                onPress={handleApplyCoupon}
+                                disabled={couponLoading}
+                                activeOpacity={0.8}
+                            >
+                                {couponLoading ? (
+                                    <ActivityIndicator size="small" color="#fff" />
+                                ) : (
+                                    <Text style={styles.applyCouponText}>Apply</Text>
+                                )}
+                            </TouchableOpacity>
+                        )}
+                    </View>
+
+                    {!!couponError && (
+                        <Text style={styles.couponErrorText}>{couponError}</Text>
+                    )}
+
+                    {appliedCoupon && (
+                        <View style={styles.couponAppliedBadge}>
+                            <Ionicons name="checkmark-circle" size={16} color="#059669" />
+                            <Text style={styles.couponAppliedText}>
+                                {appliedCoupon.code} applied ({appliedCoupon.discountPercent}% OFF · -₹{discountAmount.toLocaleString("en-IN")})
+                            </Text>
+                        </View>
+                    )}
+                </View>
+
                 <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Summary</Text>
                     {items.map((item) => (
@@ -246,9 +364,28 @@ export default function CheckoutScreen() {
                             <Text style={[styles.itemPrice, { color: colors.text }]}>₹{(item.price * (item.quantity || 1)).toFixed(2)}</Text>
                         </View>
                     ))}
+
+                    {appliedCoupon && (
+                        <>
+                            <View style={styles.summaryMetaRow}>
+                                <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Original Amount</Text>
+                                <Text style={styles.strikeText}>₹{originalAmount.toLocaleString("en-IN")}</Text>
+                            </View>
+                            <View style={styles.summaryMetaRow}>
+                                <Text style={styles.discountLabel}>Discount ({appliedCoupon.discountPercent}%)</Text>
+                                <Text style={styles.discountValue}>-₹{discountAmount.toLocaleString("en-IN")}</Text>
+                            </View>
+                        </>
+                    )}
+
                     <View style={[styles.totalRow, { borderTopColor: colors.border }]}>
                         <Text style={[styles.totalLabel, { color: colors.text }]}>Total Amount</Text>
-                        <Text style={styles.totalValue}>₹{totalPrice}</Text>
+                        <View style={styles.totalPriceRight}>
+                            {appliedCoupon && (
+                                <Text style={styles.strikeText}>₹{originalAmount.toLocaleString("en-IN")}</Text>
+                            )}
+                            <Text style={styles.totalValue}>₹{payableAmount.toLocaleString("en-IN")}</Text>
+                        </View>
                     </View>
                 </View>
 
@@ -270,15 +407,13 @@ export default function CheckoutScreen() {
                             color={paymentMethod === "RAZORPAY" ? "#eab308" : colors.border}
                         />
                     </TrackedTouchable>
-
-
                 </View>
             </ScrollView>
 
             <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
                 <TrackedTouchable
                     trackName="pay_now_tap"
-                    trackParams={{ payment_method: paymentMethod, value: Number(totalPrice) || 0 }}
+                    trackParams={{ payment_method: paymentMethod, value: payableAmount }}
                     style={[styles.payButton, processing && { opacity: 0.6 }]}
                     onPress={handlePayNow}
                     disabled={processing || !selectedAddress}
@@ -287,7 +422,9 @@ export default function CheckoutScreen() {
                         <ActivityIndicator color="#fff" />
                     ) : (
                         <Text style={styles.payButtonText}>
-                            {paymentMethod === "COD" ? `Place Order · ₹${totalPrice}` : `Pay ₹${totalPrice}`}
+                            {paymentMethod === "COD"
+                                ? `Place Order · ₹${payableAmount.toLocaleString("en-IN")}`
+                                : `Pay ₹${payableAmount.toLocaleString("en-IN")}`}
                         </Text>
                     )}
                 </TrackedTouchable>
@@ -326,6 +463,73 @@ const styles = StyleSheet.create({
     addressName: { fontSize: 14, fontWeight: "600", color: "#111827" },
     addressText: { fontSize: 13, color: "#6B7280" },
     warningText: { fontSize: 13, color: "#EF4444" },
+    couponRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
+    couponInputBox: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        borderWidth: 1,
+        borderRadius: 10,
+        paddingHorizontal: 10,
+        height: 44,
+    },
+    couponInput: {
+        flex: 1,
+        marginLeft: 8,
+        fontSize: 14,
+        fontWeight: "600",
+    },
+    applyCouponBtn: {
+        height: 44,
+        paddingHorizontal: 16,
+        borderRadius: 10,
+        backgroundColor: "#eab308",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    applyCouponText: {
+        color: "#fff",
+        fontWeight: "700",
+        fontSize: 13,
+    },
+    removeCouponBtn: {
+        height: 44,
+        paddingHorizontal: 12,
+        borderRadius: 10,
+        backgroundColor: "#FEE2E2",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    removeCouponText: {
+        color: "#DC2626",
+        fontWeight: "700",
+        fontSize: 13,
+    },
+    couponErrorText: {
+        color: "#DC2626",
+        fontSize: 12,
+        marginTop: 6,
+    },
+    couponAppliedBadge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginTop: 8,
+        backgroundColor: "#ECFDF5",
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 8,
+        alignSelf: "flex-start",
+    },
+    couponAppliedText: {
+        color: "#059669",
+        fontSize: 12,
+        fontWeight: "700",
+    },
     itemRow: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -333,15 +537,36 @@ const styles = StyleSheet.create({
     },
     itemName: { fontSize: 13, color: "#374151", flex: 1, marginRight: 8 },
     itemPrice: { fontSize: 13, fontWeight: "600", color: "#111827" },
+    summaryMetaRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginTop: 6,
+    },
+    metaLabel: { fontSize: 13 },
+    strikeText: {
+        fontSize: 13,
+        color: "#9CA3AF",
+        textDecorationLine: "line-through",
+        fontWeight: "600",
+    },
+    discountLabel: { fontSize: 13, color: "#059669", fontWeight: "600" },
+    discountValue: { fontSize: 13, color: "#059669", fontWeight: "700" },
     totalRow: {
         flexDirection: "row",
         justifyContent: "space-between",
+        alignItems: "center",
         marginTop: 10,
         paddingTop: 10,
         borderTopWidth: 1,
         borderTopColor: "#F0F0F5",
     },
     totalLabel: { fontSize: 15, fontWeight: "700", color: "#1F2937" },
+    totalPriceRight: {
+        flexDirection: "row",
+        alignItems: "baseline",
+        gap: 8,
+    },
     totalValue: { fontSize: 16, fontWeight: "700", color: "#eab308" },
     paymentOption: {
         flexDirection: "row",

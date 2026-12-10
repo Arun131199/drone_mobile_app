@@ -1,31 +1,70 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image, ScrollView, Text, TouchableOpacity, View, StyleSheet, Dimensions, Modal, TouchableWithoutFeedback, Animated } from "react-native";
+import {
+    Image,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
+    StyleSheet,
+    Modal,
+    TouchableWithoutFeedback,
+    Animated,
+    Dimensions,
+    Platform,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { useNavigation } from "@react-navigation/native";
 import CustomDropdown from "../../components/customInputs/CustomDropdown";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { getUserOrders } from "../../service/productApi";
 import { getMyServiceBookings } from "../../service/serviceEnrollmentApi";
 import { useTheme } from "../../contexts/ThemeContext";
 
-const { width } = Dimensions.get('window');
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+const BRAND_GOLD = "#eab308";
+const BRAND_GOLD_DARK = "#A16207";
+const BRAND_GOLD_SOFT = "#FEF9C3";
+const BRAND_GOLD_GLOW = "rgba(234, 179, 8, 0.12)";
+
+const CATEGORIES = [
+    { key: "all", label: "All", icon: "apps-outline" },
+    { key: "service", label: "Services", icon: "airplane-outline" },
+    { key: "product", label: "Products", icon: "cube-outline" },
+    { key: "course", label: "Courses", icon: "school-outline" },
+];
+
+const STATUS_COLORS = {
+    Confirmed: { color: "#059669", bg: "#ECFDF5", border: "#A7F3D0", icon: "checkmark-circle" },
+    Pending: { color: "#D97706", bg: "#FFFBEB", border: "#FDE68A", icon: "time-outline" },
+    Completed: { color: "#A16207", bg: "#FEF9C3", border: "#FDE047", icon: "checkmark-done-circle" },
+    Cancelled: { color: "#DC2626", bg: "#FEF2F2", border: "#FECACA", icon: "close-circle" },
+};
+
+const CATEGORY_BADGES = {
+    service: { bg: "#FEF3C7", color: "#B45309", label: "SERVICE", icon: "airplane" },
+    course: { bg: "#EDE9FE", color: "#6D28D9", label: "COURSE", icon: "school" },
+    product: { bg: "#DBEAFE", color: "#1D4ED8", label: "PRODUCT", icon: "cube" },
+};
 
 export default function MyBookingsScreen() {
     const currentUser = useSelector((state) => state.auth.user);
+    const reduxBookings = useSelector((state) => state.booking?.bookings || []);
     const [bookings, setBookings] = useState([]);
     const [loadingBookings, setLoadingBookings] = useState(true);
+    const [selectedCategory, setSelectedCategory] = useState("all");
     const navigation = useNavigation();
     const [openFilter, setOpenFilter] = useState(false);
     const [service, setService] = useState(null);
     const { isDark, colors } = useTheme();
 
-    // Animation values
     const fadeAnim = useRef(new Animated.Value(0)).current;
-    const scaleAnim = useRef(new Animated.Value(0.95)).current;
-    const slideAnim = useRef(new Animated.Value(50)).current;
+    const scaleAnim = useRef(new Animated.Value(0.92)).current;
+    const slideAnim = useRef(new Animated.Value(30)).current;
+    const headerGlow = useRef(new Animated.Value(0)).current;
 
-    const services = [
+    const statusOptions = [
         { label: "Pending", value: "Pending" },
         { label: "Confirmed", value: "Confirmed" },
         { label: "Completed", value: "Completed" },
@@ -47,274 +86,389 @@ export default function MyBookingsScreen() {
     };
 
     const loadAllBookings = useCallback(async () => {
-        if (!currentUser?.id) {
-            setLoadingBookings(false);
-            return;
-        }
-
         setLoadingBookings(true);
         try {
             const [orders, serviceBookings] = await Promise.all([
-                getUserOrders(currentUser.id).catch(() => []),
-                currentUser.email ? getMyServiceBookings(currentUser.email).catch(() => []) : Promise.resolve([]),
+                currentUser?.id ? getUserOrders(currentUser.id).catch(() => []) : Promise.resolve([]),
+                currentUser?.email ? getMyServiceBookings(currentUser.email).catch(() => []) : Promise.resolve([]),
             ]);
 
-            const mappedOrders = orders.map((o) => ({
-                id: `product-${o.id}`,
-                type: "product",
-                status: mapOrderStatus(o.orderStatus),
-                serviceImage: o.items?.[0]?.productImage || null,
-                service: o.items?.map((i) => i.productName).join(", ") || "Product Order",
-                name: o.customerName,
-                mobile: o.customerMobile,
-                email: o.customerEmail,
-                date: o.orderedAt ? new Date(o.orderedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "-",
-                time: `₹${o.totalAmount}`,
-                sortDate: o.orderedAt,
-            }));
+            const mappedOrders = (Array.isArray(orders) ? orders : []).map((o) => {
+                const firstTitle = String(o.items?.[0]?.productName || "").toLowerCase();
+                const isCourseOrder =
+                    firstTitle.includes("course") ||
+                    firstTitle.includes("training") ||
+                    firstTitle.includes("rpc") ||
+                    String(o.orderType || "").toUpperCase() === "COURSE";
 
-            const mappedServices = serviceBookings.map((s) => ({
+                return {
+                    id: `product-${o.id}`,
+                    rawId: o.id,
+                    type: isCourseOrder ? "course" : "product",
+                    status: mapOrderStatus(o.orderStatus),
+                    serviceImage: o.items?.[0]?.productImage || null,
+                    service: o.items?.map((i) => i.productName).join(", ") || "Product Order",
+                    name: o.customerName,
+                    mobile: o.customerMobile,
+                    email: o.customerEmail,
+                    date: o.orderedAt
+                        ? new Date(o.orderedAt).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                        })
+                        : "-",
+                    time: `₹${o.totalAmount}`,
+                    sortDate: o.orderedAt,
+                    rawData: o,
+                };
+            });
+
+            const mappedServices = (Array.isArray(serviceBookings) ? serviceBookings : []).map((s) => ({
                 id: `service-${s.id}`,
+                rawId: s.id,
+                serviceEnrollmentId: s.serviceEnrollmentId,
                 type: "service",
                 status: mapServiceStatus(s.status),
+                rawStatus: s.status,
                 serviceImage: null,
                 service: s.serviceName,
+                serviceName: s.serviceName,
+                packageName: s.packageName,
+                amount: s.amount,
+                paymentStatus: s.paymentStatus,
+                startJobOtp: s.startJobOtp || currentUser?.serviceOtp || null,
+                address: s.address,
                 name: s.fullName,
                 mobile: s.mobileNumber,
                 email: s.email,
                 date: s.bookingDate,
+                bookingDate: s.bookingDate,
                 time: s.slotTime,
+                slotTime: s.slotTime,
+                assignedPilotId: s.assignedPilotId,
+                assignedPilotName: s.assignedPilotName,
+                assignedPilotPhone: s.assignedPilotPhone,
+                pilotLat: s.pilotLat,
+                pilotLng: s.pilotLng,
+                siteLat: s.siteLat,
+                siteLng: s.siteLng,
+                pilotCurrentArea: s.pilotCurrentArea,
                 sortDate: s.createdAt,
+                rawData: s,
             }));
 
-            const combined = [...mappedOrders, ...mappedServices].sort(
+            const apiServiceIds = new Set(mappedServices.map((item) => String(item.rawId)));
+            const localExtraServices = (Array.isArray(reduxBookings) ? reduxBookings : [])
+                .filter((rb) => !apiServiceIds.has(String(rb.id)))
+                .map((rb) => ({
+                    id: `local-service-${rb.id}`,
+                    rawId: rb.id,
+                    serviceEnrollmentId: rb.serviceEnrollmentId,
+                    type: "service",
+                    status: mapServiceStatus(rb.status),
+                    rawStatus: rb.status || "PENDING",
+                    serviceImage: rb.serviceImage || null,
+                    service: rb.service || rb.serviceName || "Drone Service",
+                    serviceName: rb.service || rb.serviceName || "Drone Service",
+                    packageName: rb.packageName,
+                    amount: rb.amount,
+                    paymentStatus: rb.paymentStatus || "PAID",
+                    startJobOtp: rb.startJobOtp || currentUser?.serviceOtp || null,
+                    address: rb.address,
+                    name: rb.name,
+                    mobile: rb.mobile,
+                    email: rb.email,
+                    date: rb.date,
+                    bookingDate: rb.date,
+                    time: rb.time,
+                    slotTime: rb.time,
+                    sortDate: new Date().toISOString(),
+                    rawData: rb,
+                }));
+
+            const combined = [...localExtraServices, ...mappedServices, ...mappedOrders].sort(
                 (a, b) => new Date(b.sortDate || 0) - new Date(a.sortDate || 0)
             );
 
             setBookings(combined);
         } catch {
+            // Keep existing state on error
         } finally {
             setLoadingBookings(false);
         }
-    }, [currentUser?.id, currentUser?.email]);
+    }, [currentUser?.id, currentUser?.email, currentUser?.serviceOtp, reduxBookings]);
 
     useEffect(() => {
         loadAllBookings();
     }, [loadAllBookings]);
 
-    const filteredBookings = bookings.filter((booking) => {
-        if (!service) return true;
-        return booking.status.toLowerCase() === service.toLowerCase();
-    });
+    useEffect(() => {
+        Animated.loop(
+            Animated.sequence([
+                Animated.timing(headerGlow, { toValue: 1, duration: 2000, useNativeDriver: true }),
+                Animated.timing(headerGlow, { toValue: 0, duration: 2000, useNativeDriver: true }),
+            ])
+        ).start();
+    }, [headerGlow]);
 
-    // Animation effects
+    const categoryCounts = useMemo(() => ({
+        all: bookings.length,
+        service: bookings.filter((b) => b.type === "service").length,
+        product: bookings.filter((b) => b.type === "product").length,
+        course: bookings.filter((b) => b.type === "course").length,
+    }), [bookings]);
+
+    const filteredBookings = useMemo(() => {
+        return bookings.filter((booking) => {
+            const categoryMatch = selectedCategory === "all" || booking.type === selectedCategory;
+            const statusMatch = !service || booking.status.toLowerCase() === service.toLowerCase();
+            return categoryMatch && statusMatch;
+        });
+    }, [bookings, selectedCategory, service]);
+
+    const handleOpenItemDetails = (item) => {
+        if (item.type === "service") {
+            navigation.navigate("BookingOtp", {
+                booking: {
+                    ...item.rawData,
+                    id: item.rawId,
+                    serviceEnrollmentId: item.serviceEnrollmentId,
+                    serviceName: item.serviceName || item.service,
+                    service: item.serviceName || item.service,
+                    packageName: item.packageName,
+                    amount: item.amount,
+                    paymentStatus: item.paymentStatus || "PAID",
+                    startJobOtp: item.startJobOtp,
+                    bookingDate: item.bookingDate || item.date,
+                    date: item.bookingDate || item.date,
+                    slotTime: item.slotTime || item.time,
+                    time: item.slotTime || item.time,
+                    address: item.address,
+                    name: item.name,
+                    mobile: item.mobile,
+                    email: item.email,
+                    status: item.rawStatus || "PENDING",
+                },
+            });
+        }
+    };
+
     useEffect(() => {
         if (openFilter) {
             Animated.parallel([
-                Animated.timing(fadeAnim, {
-                    toValue: 1,
-                    duration: 250,
-                    useNativeDriver: true,
-                }),
-                Animated.spring(scaleAnim, {
-                    toValue: 1,
-                    friction: 8,
-                    tension: 40,
-                    useNativeDriver: true,
-                }),
-                Animated.spring(slideAnim, {
-                    toValue: 0,
-                    friction: 8,
-                    tension: 40,
-                    useNativeDriver: true,
-                }),
+                Animated.timing(fadeAnim, { toValue: 1, duration: 250, useNativeDriver: true }),
+                Animated.spring(scaleAnim, { toValue: 1, friction: 9, tension: 50, useNativeDriver: true }),
+                Animated.spring(slideAnim, { toValue: 0, friction: 9, tension: 50, useNativeDriver: true }),
             ]).start();
         } else {
             Animated.parallel([
-                Animated.timing(fadeAnim, {
-                    toValue: 0,
-                    duration: 200,
-                    useNativeDriver: true,
-                }),
-                Animated.timing(scaleAnim, {
-                    toValue: 0.95,
-                    duration: 200,
-                    useNativeDriver: true,
-                }),
-                Animated.timing(slideAnim, {
-                    toValue: 50,
-                    duration: 200,
-                    useNativeDriver: true,
-                }),
+                Animated.timing(fadeAnim, { toValue: 0, duration: 180, useNativeDriver: true }),
+                Animated.timing(scaleAnim, { toValue: 0.92, duration: 180, useNativeDriver: true }),
+                Animated.timing(slideAnim, { toValue: 30, duration: 180, useNativeDriver: true }),
             ]).start();
         }
-    }, [openFilter]);
+    }, [openFilter, fadeAnim, scaleAnim, slideAnim]);
 
-    const handleApplyFilter = () => {
-        setOpenFilter(false);
-    };
-
-    const handleCloseFilter = () => {
-        setOpenFilter(false);
-    };
-
+    const handleApplyFilter = () => setOpenFilter(false);
+    const handleCloseFilter = () => setOpenFilter(false);
     const handleResetFilter = () => {
         setService(null);
+        setSelectedCategory("all");
     };
 
-    const getStatusConfig = (status) => {
-        const statusMap = {
-            'Confirmed': {
-                color: '#10B981',
-                bg: '#D1FAE5',
-                icon: 'checkmark-circle',
-                label: 'Confirmed'
-            },
-            'Pending': {
-                color: '#F59E0B',
-                bg: '#FEF3C7',
-                icon: 'time-outline',
-                label: 'Pending'
-            },
-            'Completed': {
-                color: '#eab308',
-                bg: '#DBEAFE',
-                icon: 'checkmark-done-circle',
-                label: 'Completed'
-            },
-            'Cancelled': {
-                color: '#EF4444',
-                bg: '#FEE2E2',
-                icon: 'close-circle',
-                label: 'Cancelled'
-            }
-        };
-        return statusMap[status] || statusMap['Pending'];
-    };
+    const getStatusConfig = (status) => STATUS_COLORS[status] || STATUS_COLORS.Pending;
+    const getCategoryBadgeStyle = (type) => CATEGORY_BADGES[type] || CATEGORY_BADGES.product;
 
-    const formatDate = (dateString) => {
-        if (!dateString) return 'N/A';
-        try {
-            const date = new Date(dateString);
-            return date.toLocaleDateString('en-IN', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric'
-            });
-        } catch {
-            return dateString;
-        }
-    };
-
+    // ── EMPTY STATE ──
     if (!loadingBookings && bookings.length === 0) {
         return (
             <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
                 <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
                     <TouchableOpacity
-                        onPress={() => navigation.goBack()}
+                        onPress={() => navigation.navigate("MainTabs", { screen: "Home" })}
                         style={[styles.backButton, { backgroundColor: colors.card }]}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="chevron-back" size={24} color={colors.text} />
+                        <Ionicons name="chevron-back" size={22} color={colors.text} />
                     </TouchableOpacity>
                     <Text style={[styles.headerTitle, { color: colors.text }]}>My Orders</Text>
-                    <View style={styles.headerRight} />
+                    <View style={{ width: 40 }} />
                 </View>
 
                 <View style={styles.emptyState}>
-                    <View style={[styles.emptyIconContainer, { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#EEF2FF' }]}>
-                        <Ionicons name="calendar-outline" size={64} color="#eab308" />
+                    <View style={[styles.emptyIconOuter, { backgroundColor: isDark ? "rgba(234,179,8,0.08)" : "#FFFBEB" }]}>
+                        <View style={[styles.emptyIconInner, { backgroundColor: isDark ? "rgba(234,179,8,0.15)" : BRAND_GOLD_SOFT }]}>
+                            <Ionicons name="receipt-outline" size={48} color={BRAND_GOLD} />
+                        </View>
                     </View>
-                    <Text style={[styles.emptyTitle, { color: colors.text }]}>No orders Yet</Text>
+                    <Text style={[styles.emptyTitle, { color: colors.text }]}>No Orders Yet</Text>
                     <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-                        You haven't made any orders yet. Start exploring services or Products and Place Your Order!
+                        Your order history will appear here. Start exploring our services, products, and courses.
                     </Text>
+                    <TouchableOpacity style={styles.emptyCta} onPress={() => navigation.navigate("Home")} activeOpacity={0.85}>
+                        <Ionicons name="compass-outline" size={18} color="#FFF" />
+                        <Text style={styles.emptyCtaText}>Explore Now</Text>
+                    </TouchableOpacity>
                 </View>
             </SafeAreaView>
         );
     }
+
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            {/* ── HEADER ── */}
             <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
                 <TouchableOpacity
-                    onPress={() => navigation.goBack()}
+                    onPress={() => navigation.navigate("MainTabs", { screen: "Home" })}
                     style={[styles.backButton, { backgroundColor: colors.card }]}
                     activeOpacity={0.7}
                 >
-                    <Ionicons name="chevron-back" size={24} color={colors.text} />
+                    <Ionicons name="chevron-back" size={22} color={colors.text} />
                 </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: colors.text }]}>My Orders</Text>
+
+                <View style={styles.headerCenter}>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>My Orders</Text>
+                    <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+                        {bookings.length} {bookings.length === 1 ? "order" : "orders"} total
+                    </Text>
+                </View>
+
                 <TouchableOpacity
                     style={[styles.filterButton, { backgroundColor: colors.card }]}
                     onPress={() => setOpenFilter(true)}
                     activeOpacity={0.7}
                 >
-                    <Ionicons name="options-outline" size={24} color={colors.text} />
-                    {service && (
-                        <View style={styles.filterBadge} />
+                    <Ionicons name="options-outline" size={22} color={colors.text} />
+                    {(service || selectedCategory !== "all") && (
+                        <View style={styles.filterBadge}>
+                            <View style={styles.filterBadgeDot} />
+                        </View>
                     )}
                 </TouchableOpacity>
             </View>
 
-            {/* Stats Summary */}
-            <View style={[styles.statsContainer, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <View style={styles.statItem}>
-                    <Text style={[styles.statNumber, { color: colors.text }]}>{bookings.length}</Text>
-                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Total</Text>
-                </View>
-                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-                <View style={styles.statItem}>
-                    <Text style={[styles.statNumber, { color: '#10B981' }]}>
-                        {bookings.filter(b => b.status === 'Confirmed').length}
-                    </Text>
-                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Confirmed</Text>
-                </View>
-                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-                <View style={styles.statItem}>
-                    <Text style={[styles.statNumber, { color: '#F59E0B' }]}>
-                        {bookings.filter(b => b.status === 'Pending').length}
-                    </Text>
-                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Pending</Text>
-                </View>
-                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-                <View style={styles.statItem}>
-                    <Text style={[styles.statNumber, { color: '#eab308' }]}>
-                        {bookings.filter(b => b.status === 'Completed').length}
-                    </Text>
-                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Completed</Text>
-                </View>
+            {/* ── CATEGORY PILLS ── */}
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.categoryRow}
+                style={styles.categoryScrollView}
+            >
+                {CATEGORIES.map((cat) => {
+                    const active = selectedCategory === cat.key;
+                    const count = categoryCounts[cat.key] ?? 0;
+                    return (
+                        <TouchableOpacity
+                            key={cat.key}
+                            onPress={() => setSelectedCategory(cat.key)}
+                            activeOpacity={0.8}
+                            style={[
+                                styles.categoryChip,
+                                {
+                                    backgroundColor: active
+                                        ? isDark ? "rgba(234,179,8,0.15)" : BRAND_GOLD
+                                        : colors.card,
+                                    borderColor: active ? BRAND_GOLD : colors.border,
+                                    shadowColor: active ? BRAND_GOLD : "#000",
+                                    shadowOpacity: active ? 0.25 : 0.04,
+                                },
+                            ]}
+                        >
+                            <Ionicons
+                                name={cat.icon}
+                                size={15}
+                                color={active ? "#FFF" : colors.textSecondary}
+                            />
+                            <Text style={[styles.categoryChipText, { color: active ? "#FFF" : colors.text }]}>
+                                {cat.label}
+                            </Text>
+                            <View
+                                style={[
+                                    styles.categoryCountPill,
+                                    { backgroundColor: active ? "rgba(255,255,255,0.25)" : colors.background },
+                                ]}
+                            >
+                                <Text style={[styles.categoryCountText, { color: active ? "#FFF" : colors.textSecondary }]}>
+                                    {count}
+                                </Text>
+                            </View>
+                        </TouchableOpacity>
+                    );
+                })}
+            </ScrollView>
+
+            {/* ── STATS BAR ── */}
+            <View style={[styles.statsBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                {[
+                    { label: "Total", value: filteredBookings.length, color: colors.text },
+                    { label: "Confirmed", value: filteredBookings.filter((b) => b.status === "Confirmed").length, color: "#059669" },
+                    { label: "Pending", value: filteredBookings.filter((b) => b.status === "Pending").length, color: "#D97706" },
+                    { label: "Completed", value: filteredBookings.filter((b) => b.status === "Completed").length, color: BRAND_GOLD_DARK },
+                ].map((stat, i) => (
+                    <View key={stat.label} style={{ flexDirection: "row", flex: 1 }}>
+                        {i > 0 && <View style={[styles.statDivider, { backgroundColor: colors.border }]} />}
+                        <View style={styles.statItem}>
+                            <Text style={[styles.statNumber, { color: stat.color }]}>{stat.value}</Text>
+                            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{stat.label}</Text>
+                        </View>
+                    </View>
+                ))}
             </View>
 
-            {/* Active Filter Indicator */}
-            {service && (
-                <View style={[styles.activeFilterContainer, { backgroundColor: colors.card }]}>
-                    <Text style={[styles.activeFilterText, { color: colors.textSecondary }]}>
-                        Filtered by: <Text style={styles.activeFilterValue}>
-                            {services.find(s => s.value === service)?.label || service}
+            {/* ── ACTIVE FILTER CHIP ── */}
+            {(service || selectedCategory !== "all") && (
+                <View style={[styles.activeFilterBar, { backgroundColor: isDark ? "rgba(234,179,8,0.1)" : BRAND_GOLD_GLOW }]}>
+                    <View style={styles.activeFilterLeft}>
+                        <Ionicons name="funnel" size={14} color={BRAND_GOLD_DARK} />
+                        <Text style={[styles.activeFilterText, { color: BRAND_GOLD_DARK }]}>
+                            {CATEGORIES.find((c) => c.key === selectedCategory)?.label || "All"}
+                            {service ? ` · ${service}` : ""}
                         </Text>
-                    </Text>
-                    <TouchableOpacity onPress={handleResetFilter} style={styles.clearFilterButton}>
-                        <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
-                        <Text style={[styles.clearFilterText, { color: colors.textSecondary }]}>Clear</Text>
+                    </View>
+                    <TouchableOpacity onPress={handleResetFilter} style={styles.clearFilterBtn}>
+                        <Ionicons name="close" size={14} color={BRAND_GOLD_DARK} />
+                        <Text style={styles.clearFilterText}>Clear</Text>
                     </TouchableOpacity>
                 </View>
             )}
 
+            {/* ── LIST ── */}
             <View style={{ flex: 1 }}>
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.scrollContent}
                 >
                     {loadingBookings && (
-                        <Text style={{ textAlign: 'center', color: colors.textSecondary, marginVertical: 20 }}>Loading your orders...</Text>
+                        <View style={styles.loadingContainer}>
+                            <Text style={{ color: colors.textSecondary }}>Loading your orders...</Text>
+                        </View>
                     )}
 
                     {filteredBookings.length > 0 ? (
-                        filteredBookings.map((item) => {
+                        filteredBookings.map((item, index) => {
                             const statusConfig = getStatusConfig(item.status);
+                            const catBadge = getCategoryBadgeStyle(item.type);
+                            const isServiceItem = item.type === "service";
+
+                            const CardWrapper = isServiceItem ? TouchableOpacity : View;
+
                             return (
-                                <View key={item.id} style={[styles.bookingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                                    {/* Service Image */}
+                                <CardWrapper
+                                    key={item.id}
+                                    {...(isServiceItem
+                                        ? { activeOpacity: 0.88, onPress: () => handleOpenItemDetails(item) }
+                                        : {})}
+                                    style={[
+                                        styles.bookingCard,
+                                        { backgroundColor: colors.card, borderColor: colors.border },
+                                        isServiceItem && styles.bookingCardService,
+                                    ]}
+                                >
+                                    {/* Service accent bar */}
+                                    {isServiceItem && <View style={styles.serviceAccentBar} />}
+
+                                    {/* Image */}
                                     {item.serviceImage && (
                                         <Image
                                             source={typeof item.serviceImage === "string" ? { uri: item.serviceImage } : item.serviceImage}
@@ -323,85 +477,129 @@ export default function MyBookingsScreen() {
                                         />
                                     )}
 
-                                    {/* Status Badge */}
-                                    {/* Status Badge */}
-                                    <View style={[
-                                        styles.statusBadge,
-                                        { backgroundColor: statusConfig.bg },
-                                        !item.serviceImage && styles.statusBadgeInline
-                                    ]}>
-                                        <Ionicons name={statusConfig.icon} size={14} color={statusConfig.color} />
+                                    {/* Status badge */}
+                                    <View
+                                        style={[
+                                            styles.statusBadge,
+                                            {
+                                                backgroundColor: statusConfig.bg,
+                                                borderColor: statusConfig.border,
+                                            },
+                                            !item.serviceImage && styles.statusBadgeInline,
+                                        ]}
+                                    >
+                                        <Ionicons name={statusConfig.icon} size={12} color={statusConfig.color} />
                                         <Text style={[styles.statusText, { color: statusConfig.color }]}>
                                             {statusConfig.label}
                                         </Text>
                                     </View>
 
                                     <View style={styles.cardContent}>
-                                        {/* Service Name + Type Badge */}
-                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
-                                            <Text style={[styles.serviceName, { marginBottom: 0, color: colors.text }]}>{item.service}</Text>
-                                            <View style={{ backgroundColor: item.type === 'product' ? '#DBEAFE' : '#FEF3C7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                                                <Text style={{ fontSize: 10, fontWeight: '700', color: item.type === 'product' ? '#1D4ED8' : '#B45309' }}>
-                                                    {item.type === 'product' ? 'PRODUCT' : 'SERVICE'}
+                                        {/* Title + Category */}
+                                        <View style={styles.titleRow}>
+                                            <Text style={[styles.serviceName, { color: colors.text }]} numberOfLines={2}>
+                                                {item.service}
+                                            </Text>
+                                            <View style={[styles.catBadge, { backgroundColor: catBadge.bg }]}>
+                                                <Ionicons name={catBadge.icon} size={10} color={catBadge.color} />
+                                                <Text style={[styles.catBadgeText, { color: catBadge.color }]}>
+                                                    {catBadge.label}
                                                 </Text>
                                             </View>
                                         </View>
 
-                                        <View style={styles.infoRow}>
-                                            <Ionicons name="person-outline" size={16} color={colors.textSecondary} />
-                                            <Text style={[styles.infoText, { color: colors.textSecondary }]}>{item.name}</Text>
-                                        </View>
-
-                                        <View style={styles.infoRow}>
-                                            <Ionicons name="call-outline" size={16} color={colors.textSecondary} />
-                                            <Text style={[styles.infoText, { color: colors.textSecondary }]}>{item.mobile}</Text>
-                                        </View>
-
-                                        <View style={styles.infoRow}>
-                                            <Ionicons name="mail-outline" size={16} color={colors.textSecondary} />
-                                            <Text style={[styles.infoText, { color: colors.textSecondary }]}>{item.email}</Text>
-                                        </View>
-
-                                        {/* Date & Time */}
-                                        <View style={[styles.dateTimeContainer, { backgroundColor: colors.background }]}>
-                                            <View style={styles.dateTimeItem}>
-                                                <Ionicons name="calendar-outline" size={18} color="#eab308" />
-                                                <Text style={[styles.dateTimeText, { color: colors.text }]}>
-                                                    {item.date}
+                                        {item.packageName && (
+                                            <View style={styles.packageRow}>
+                                                <Ionicons name="layers-outline" size={14} color={BRAND_GOLD_DARK} />
+                                                <Text style={[styles.packageText, { color: colors.textSecondary }]}>
+                                                    {item.packageName}
                                                 </Text>
                                             </View>
-                                            <View style={[styles.dateTimeDivider, { backgroundColor: colors.border }]} />
-                                            <View style={styles.dateTimeItem}>
-                                                <Ionicons name={item.type === 'product' ? 'cash-outline' : 'time-outline'} size={18} color="#eab308" />
-                                                <Text style={[styles.dateTimeText, { color: colors.text }]}>{item.time}</Text>
+                                        )}
+
+                                        {/* OTP Banner */}
+                                        {isServiceItem && item.startJobOtp && (
+                                            <View style={styles.otpBanner}>
+                                                <View style={styles.otpBannerLeft}>
+                                                    <View style={styles.otpIconCircle}>
+                                                        <Ionicons name="lock-closed" size={13} color="#FFF" />
+                                                    </View>
+                                                    <Text style={styles.otpLabel}>Start Job OTP</Text>
+                                                </View>
+                                                <Text style={styles.otpCode}>{item.startJobOtp}</Text>
+                                            </View>
+                                        )}
+
+                                        {/* Contact info — compact grid */}
+                                        <View style={styles.contactGrid}>
+                                            <View style={styles.contactItem}>
+                                                <Ionicons name="person-outline" size={14} color={colors.textSecondary} />
+                                                <Text style={[styles.contactText, { color: colors.textSecondary }]} numberOfLines={1}>
+                                                    {item.name}
+                                                </Text>
+                                            </View>
+                                            <View style={styles.contactItem}>
+                                                <Ionicons name="call-outline" size={14} color={colors.textSecondary} />
+                                                <Text style={[styles.contactText, { color: colors.textSecondary }]} numberOfLines={1}>
+                                                    {item.mobile}
+                                                </Text>
                                             </View>
                                         </View>
+
+                                        {/* Date/Amount footer */}
+                                        <View style={[styles.footerRow, { backgroundColor: colors.background }]}>
+                                            <View style={styles.footerItem}>
+                                                <Ionicons name="calendar-outline" size={15} color={BRAND_GOLD} />
+                                                <Text style={[styles.footerText, { color: colors.text }]}>{item.date}</Text>
+                                            </View>
+                                            <View style={[styles.footerDivider, { backgroundColor: colors.border }]} />
+                                            <View style={styles.footerItem}>
+                                                <Ionicons
+                                                    name={item.type === "product" ? "cash-outline" : "time-outline"}
+                                                    size={15}
+                                                    color={BRAND_GOLD}
+                                                />
+                                                <Text style={[styles.footerText, { color: colors.text }]}>{item.time}</Text>
+                                            </View>
+                                        </View>
+
+                                        {/* Service CTA */}
+                                        {isServiceItem && (
+                                            <View style={styles.serviceCta}>
+                                                <View style={styles.serviceCtaLeft}>
+                                                    <Ionicons name="shield-checkmark-outline" size={14} color={BRAND_GOLD_DARK} />
+                                                    <Text style={styles.serviceCtaText}>View OTP & track pilot</Text>
+                                                </View>
+                                                <View style={styles.serviceCtaArrow}>
+                                                    <Ionicons name="arrow-forward" size={14} color="#FFF" />
+                                                </View>
+                                            </View>
+                                        )}
                                     </View>
-                                </View>
+                                </CardWrapper>
                             );
                         })
                     ) : (
                         !loadingBookings && (
                             <View style={styles.noResultsContainer}>
-                                <Ionicons name="search-outline" size={64} color={colors.textSecondary} />
+                                <View style={[styles.noResultsIcon, { backgroundColor: colors.card }]}>
+                                    <Ionicons name="search-outline" size={40} color={colors.textSecondary} />
+                                </View>
                                 <Text style={[styles.noResultsTitle, { color: colors.text }]}>No matching orders</Text>
                                 <Text style={[styles.noResultsSubtitle, { color: colors.textSecondary }]}>
-                                    Try adjusting your filter criteria
+                                    Try a different category or clear your filters
                                 </Text>
-                                <TouchableOpacity
-                                    style={styles.clearFilterButtonLarge}
-                                    onPress={handleResetFilter}
-                                >
-                                    <Text style={styles.clearFilterButtonText}>Clear Filters</Text>
+                                <TouchableOpacity style={styles.clearFilterLarge} onPress={handleResetFilter} activeOpacity={0.85}>
+                                    <Ionicons name="refresh-outline" size={16} color="#FFF" />
+                                    <Text style={styles.clearFilterLargeText}>Show All</Text>
                                 </TouchableOpacity>
                             </View>
                         )
                     )}
-
-                    <View style={{ height: 20 }} />
+                    <View style={{ height: 30 }} />
                 </ScrollView>
 
-                {/* Enhanced Filter Modal */}
+                {/* ── FILTER MODAL ── */}
                 <Modal
                     visible={openFilter}
                     transparent
@@ -410,92 +608,74 @@ export default function MyBookingsScreen() {
                     statusBarTranslucent
                 >
                     <TouchableWithoutFeedback onPress={handleCloseFilter}>
-                        <Animated.View
-                            style={[
-                                styles.modalOverlay,
-                                {
-                                    opacity: fadeAnim,
-                                }
-                            ]}
-                        >
+                        <Animated.View style={[styles.modalOverlay, { opacity: fadeAnim }]}>
                             <TouchableWithoutFeedback>
                                 <Animated.View
                                     style={[
                                         styles.modalContent,
                                         { backgroundColor: colors.card },
-                                        {
-                                            transform: [
-                                                { scale: scaleAnim },
-                                                { translateY: slideAnim }
-                                            ]
-                                        }
+                                        { transform: [{ scale: scaleAnim }, { translateY: slideAnim }] },
                                     ]}
                                 >
-                                    {/* Modal Header */}
+                                    {/* Drag handle */}
+                                    <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+
                                     <View style={styles.modalHeader}>
-                                        <Text style={[styles.modalTitle, { color: colors.text }]}>Filter Orders</Text>
+                                        <View>
+                                            <Text style={[styles.modalTitle, { color: colors.text }]}>Filter Orders</Text>
+                                            <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
+                                                Narrow down by status
+                                            </Text>
+                                        </View>
                                         <TouchableOpacity
                                             onPress={handleCloseFilter}
-                                            style={[styles.modalCloseButton, { backgroundColor: colors.background }]}
+                                            style={[styles.modalClose, { backgroundColor: colors.background }]}
                                             activeOpacity={0.7}
                                         >
-                                            <Ionicons name="close" size={24} color={colors.textSecondary} />
+                                            <Ionicons name="close" size={20} color={colors.textSecondary} />
                                         </TouchableOpacity>
                                     </View>
 
-                                    {/* Divider */}
-                                    <View style={[styles.modalDivider, { backgroundColor: colors.border }]} />
-
-                                    {/* Dropdown Section */}
-                                    <View style={styles.modalDropdownSection}>
-                                        <Text style={[styles.modalDropdownLabel, { color: colors.text }]}>
-                                            Select Status
-                                        </Text>
-                                        <CustomDropdown
-                                            data={services}
-                                            value={service}
-                                            onSelect={setService}
-                                            placeholder="All Orders"
-                                            containerStyle={[styles.customDropdownContainer, { backgroundColor: colors.background, borderColor: colors.border }]}
-                                            textStyle={[styles.customDropdownText, { color: colors.text }]}
-                                            placeholderStyle={[styles.customDropdownPlaceholder, { color: colors.textSecondary }]}
-                                            dropdownStyle={[styles.customDropdownList, { backgroundColor: colors.card, borderColor: colors.border }]}
-                                        />
+                                    {/* Status quick-select chips */}
+                                    <View style={styles.statusChipGrid}>
+                                        {statusOptions.map((opt) => {
+                                            const active = service === opt.value;
+                                            const cfg = STATUS_COLORS[opt.value];
+                                            return (
+                                                <TouchableOpacity
+                                                    key={opt.value}
+                                                    onPress={() => setService(active ? null : opt.value)}
+                                                    activeOpacity={0.8}
+                                                    style={[
+                                                        styles.statusChip,
+                                                        {
+                                                            backgroundColor: active ? cfg.bg : colors.background,
+                                                            borderColor: active ? cfg.border : colors.border,
+                                                        },
+                                                    ]}
+                                                >
+                                                    <Ionicons name={cfg.icon} size={14} color={active ? cfg.color : colors.textSecondary} />
+                                                    <Text style={[styles.statusChipText, { color: active ? cfg.color : colors.text }]}>
+                                                        {opt.label}
+                                                    </Text>
+                                                </TouchableOpacity>
+                                            );
+                                        })}
                                     </View>
 
-                                    {/* Selected Filter Display */}
-                                    {service && (
-                                        <View style={styles.selectedFilterContainer}>
-                                            <Ionicons name="checkmark-circle" size={18} color="#10B981" />
-                                            <Text style={[styles.selectedFilterText, { color: colors.textSecondary }]}>
-                                                Filtering by: <Text style={styles.selectedFilterValue}>
-                                                    {services.find(s => s.value === service)?.label}
-                                                </Text>
-                                            </Text>
-                                        </View>
-                                    )}
-
-                                    {/* Action Buttons */}
                                     <View style={[styles.modalActions, { borderTopColor: colors.border }]}>
                                         <TouchableOpacity
                                             onPress={handleResetFilter}
-                                            style={[styles.modalResetButton, { backgroundColor: colors.background }]}
+                                            style={[styles.modalResetBtn, { backgroundColor: colors.background }]}
                                             activeOpacity={0.7}
                                         >
-                                            <Ionicons name="refresh-outline" size={18} color={colors.textSecondary} />
-                                            <Text style={[styles.modalResetButtonText, { color: colors.textSecondary }]}>Reset</Text>
+                                            <Ionicons name="refresh-outline" size={16} color={colors.textSecondary} />
+                                            <Text style={[styles.modalResetText, { color: colors.textSecondary }]}>Reset</Text>
                                         </TouchableOpacity>
-
-                                        <View style={styles.modalActionButtons}>
-                                            <TouchableOpacity
-                                                onPress={handleApplyFilter}
-                                                style={styles.modalApplyButton}
-                                                activeOpacity={0.7}
-                                            >
-                                                <Ionicons name="checkmark" size={18} color="#FFF" />
-                                                <Text style={styles.modalApplyButtonText}>Apply</Text>
-                                            </TouchableOpacity>
-                                        </View>
+                                        <TouchableOpacity onPress={handleApplyFilter} style={styles.modalApplyBtn} activeOpacity={0.85}>
+                                            <Ionicons name="checkmark" size={16} color="#FFF" />
+                                            <Text style={styles.modalApplyText}>Apply Filters</Text>
+                                        </TouchableOpacity>
                                     </View>
                                 </Animated.View>
                             </TouchableWithoutFeedback>
@@ -508,472 +688,428 @@ export default function MyBookingsScreen() {
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#F8F9FE',
-    },
+    container: { flex: 1 },
+
+    // Header
     header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        paddingVertical: 16,
-        backgroundColor: '#fff',
-        borderBottomWidth: 1,
-        borderBottomColor: '#F0F0F5',
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderBottomWidth: StyleSheet.hairlineWidth,
     },
     backButton: {
         width: 40,
         height: 40,
-        borderRadius: 20,
-        backgroundColor: '#F8F9FE',
-        justifyContent: 'center',
-        alignItems: 'center',
+        borderRadius: 14,
+        justifyContent: "center",
+        alignItems: "center",
     },
-    headerTitle: {
-        fontSize: 18,
-        fontWeight: '700',
-        color: '#1A1A2E',
-    },
-    headerRight: {
-        width: 40,
-    },
+    headerCenter: { alignItems: "center", flex: 1 },
+    headerTitle: { fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
+    headerSubtitle: { fontSize: 11, fontWeight: "500", marginTop: 1 },
     filterButton: {
         width: 40,
         height: 40,
-        borderRadius: 20,
-        backgroundColor: '#F8F9FE',
-        justifyContent: 'center',
-        alignItems: 'center',
-        position: 'relative',
+        borderRadius: 14,
+        justifyContent: "center",
+        alignItems: "center",
     },
     filterBadge: {
-        position: 'absolute',
-        top: 8,
-        right: 8,
+        position: "absolute",
+        top: 6,
+        right: 6,
+        width: 12,
+        height: 12,
+        borderRadius: 6,
+        backgroundColor: "#FFF",
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    filterBadgeDot: {
         width: 8,
         height: 8,
         borderRadius: 4,
-        backgroundColor: '#eab308',
+        backgroundColor: BRAND_GOLD,
     },
-    activeFilterContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: '#EEF2FF',
-        marginHorizontal: 20,
-        marginTop: 12,
+
+    categoryScrollView: {
+        maxHeight: 60, 
+        flexGrow: 0,   
+        marginTop: 10,
+    },
+    categoryRow: {
         paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 10,
+        gap: 8,
+        alignItems: "center", 
     },
-    activeFilterText: {
-        fontSize: 14,
-        color: '#4B5563',
+
+    // Category pills
+    categoryRow: {
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 4,
+        gap: 8,
     },
-    activeFilterValue: {
-        fontWeight: '600',
-        color: '#eab308',
-    },
-    clearFilterButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-    },
-    clearFilterText: {
-        fontSize: 13,
-        color: '#6B7280',
-        fontWeight: '500',
-    },
-    statsContainer: {
-        flexDirection: 'row',
-        backgroundColor: '#fff',
-        marginHorizontal: 20,
-        marginTop: 16,
-        borderRadius: 12,
-        paddingVertical: 12,
-        shadowColor: '#000',
+    categoryChip: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        height:40,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: 999,
+        borderWidth: 1,
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
+        shadowRadius: 6,
         elevation: 2,
     },
-    statusBadgeInline: {
-        position: 'relative',
-        top: 0,
-        right: 0,
-        alignSelf: 'flex-end',
-        margin: 12,
-        marginBottom: 0,
+    categoryChipText: { fontSize: 12.5, fontWeight: "700", letterSpacing: 0.2 },
+    categoryCountPill: {
+        paddingHorizontal: 6,
+        paddingVertical: 1,
+        borderRadius: 999,
+        minWidth: 18,
+        alignItems: "center",
     },
-    statItem: {
-        flex: 1,
-        alignItems: 'center',
-    },
-    statNumber: {
-        fontSize: 20,
-        fontWeight: '700',
-        color: '#1A1A2E',
-    },
-    statLabel: {
-        fontSize: 12,
-        color: '#6B7280',
-        marginTop: 2,
-    },
-    statDivider: {
-        width: 1,
-        backgroundColor: '#F0F0F5',
-    },
-    scrollContent: {
-        paddingHorizontal: 20,
-        paddingTop: 16,
-    },
-    bookingCard: {
-        backgroundColor: '#fff',
+    categoryCountText: { fontSize: 10.5, fontWeight: "800" },
+
+    // Stats
+    statsBar: {
+        flexDirection: "row",
+        marginHorizontal: 16,
+        marginTop: 10,
         borderRadius: 16,
-        marginBottom: 16,
-        overflow: 'hidden',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
+        paddingVertical: 14,
+        borderWidth: 1,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.04,
+        shadowRadius: 12,
+        elevation: 2,
+    },
+    statItem: { flex: 1, alignItems: "center" },
+    statNumber: { fontSize: 19, fontWeight: "800", letterSpacing: -0.5 },
+    statLabel: { fontSize: 10.5, fontWeight: "600", marginTop: 2, letterSpacing: 0.2 },
+    statDivider: { width: 1, marginVertical: 4 },
+
+    // Active filter
+    activeFilterBar: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginHorizontal: 16,
+        marginTop: 10,
+        paddingHorizontal: 14,
+        paddingVertical: 9,
+        borderRadius: 12,
+    },
+    activeFilterLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
+    activeFilterText: { fontSize: 12.5, fontWeight: "700" },
+    clearFilterBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
+    clearFilterText: { fontSize: 12, fontWeight: "700", color: BRAND_GOLD_DARK },
+
+    // Scroll / list
+    scrollContent: { paddingHorizontal: 16, paddingTop: 14 },
+    loadingContainer: { alignItems: "center", paddingVertical: 30 },
+
+    bookingCard: {
+        borderRadius: 18,
+        marginBottom: 14,
+        overflow: "hidden",
+        borderWidth: 1,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.06,
-        shadowRadius: 10,
+        shadowRadius: 14,
         elevation: 3,
     },
-    serviceImage: {
-        width: '100%',
-        height: 180,
-        backgroundColor: '#F3F4F6',
+    bookingCardService: {
+        shadowOpacity: 0.1,
+        shadowColor: BRAND_GOLD,
     },
+    serviceAccentBar: {
+        position: "absolute",
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 4,
+        backgroundColor: BRAND_GOLD,
+        zIndex: 2,
+    },
+    serviceImage: { width: "100%", height: 170, backgroundColor: "#F3F4F6" },
+
     statusBadge: {
-        position: 'absolute',
+        position: "absolute",
         top: 12,
         right: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 20,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 999,
         gap: 4,
-        shadowColor: '#000',
+        borderWidth: 1,
+        shadowColor: "#000",
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
+        shadowOpacity: 0.08,
         shadowRadius: 4,
         elevation: 2,
     },
-    statusText: {
-        fontSize: 12,
-        fontWeight: '600',
-        marginLeft: 4,
+    statusBadgeInline: {
+        position: "relative",
+        top: 0,
+        right: 0,
+        alignSelf: "flex-end",
+        marginTop: 12,
+        marginRight: 14,
+        marginBottom: 0,
     },
-    cardContent: {
-        padding: 16,
-    },
-    serviceName: {
-        fontSize: 18,
-        fontWeight: '700',
-        color: '#1A1A2E',
-        marginBottom: 12,
-    },
-    infoRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 8,
-        gap: 10,
-    },
-    infoText: {
-        fontSize: 14,
-        color: '#4A4A6A',
-        flex: 1,
-    },
-    dateTimeContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#F8F9FE',
-        borderRadius: 10,
-        paddingVertical: 10,
-        paddingHorizontal: 14,
-        marginVertical: 12,
-    },
-    dateTimeItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
+    statusText: { fontSize: 11, fontWeight: "700", letterSpacing: 0.2 },
+
+    cardContent: { padding: 14 },
+
+    titleRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
         gap: 8,
+        marginBottom: 6,
     },
-    dateTimeDivider: {
-        width: 1,
+    serviceName: { fontSize: 16.5, fontWeight: "800", flex: 1, letterSpacing: -0.3, lineHeight: 21 },
+    catBadge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 3,
+        paddingHorizontal: 7,
+        paddingVertical: 3,
+        borderRadius: 6,
+    },
+    catBadgeText: { fontSize: 9, fontWeight: "800", letterSpacing: 0.5 },
+
+    packageRow: { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 8 },
+    packageText: { fontSize: 12, fontWeight: "600" },
+
+    otpBanner: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: BRAND_GOLD_SOFT,
+        borderWidth: 1,
+        borderColor: BRAND_GOLD,
+        borderRadius: 12,
+        paddingLeft: 6,
+        paddingRight: 12,
+        paddingVertical: 6,
+        marginBottom: 10,
+    },
+    otpBannerLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
+    otpIconCircle: {
+        width: 24,
         height: 24,
-        backgroundColor: '#E5E7EB',
-        marginHorizontal: 12,
+        borderRadius: 12,
+        backgroundColor: BRAND_GOLD_DARK,
+        justifyContent: "center",
+        alignItems: "center",
     },
-    dateTimeText: {
-        fontSize: 13,
-        color: '#1A1A2E',
-        fontWeight: '500',
-        flexShrink: 1,
+    otpLabel: { fontSize: 12, fontWeight: "700", color: BRAND_GOLD_DARK },
+    otpCode: {
+        fontSize: 16,
+        fontWeight: "900",
+        color: "#713F12",
+        letterSpacing: 3,
+        fontVariant: ["tabular-nums"],
     },
-    actionContainer: {
-        flexDirection: 'row',
-        gap: 10,
-        marginTop: 4,
+
+    contactGrid: { flexDirection: "row", gap: 14, marginBottom: 10 },
+    contactItem: { flexDirection: "row", alignItems: "center", gap: 5, flex: 1 },
+    contactText: { fontSize: 12.5, fontWeight: "500", flex: 1 },
+
+    footerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        borderRadius: 12,
+        paddingVertical: 9,
+        paddingHorizontal: 12,
+        marginBottom: 6,
     },
-    actionButton: {
-        flex: 1,
-        paddingVertical: 10,
-        borderRadius: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'row',
-        gap: 6,
+    footerItem: { flexDirection: "row", alignItems: "center", flex: 1, gap: 6 },
+    footerDivider: { width: 1, height: 18, marginHorizontal: 10 },
+    footerText: { fontSize: 12.5, fontWeight: "600", flexShrink: 1 },
+
+    serviceCta: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginTop: 6,
+        paddingTop: 10,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: "#E5E7EB",
     },
-    cancelButton: {
-        backgroundColor: '#FEE2E2',
-        flex: 0.5,
+    serviceCtaLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
+    serviceCtaText: { fontSize: 12, fontWeight: "700", color: BRAND_GOLD_DARK },
+    serviceCtaArrow: {
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        backgroundColor: BRAND_GOLD,
+        justifyContent: "center",
+        alignItems: "center",
     },
-    cancelButtonText: {
-        color: '#EF4444',
-        fontWeight: '600',
-        fontSize: 14,
-    },
-    detailButton: {
-        backgroundColor: '#EEF2FF',
-        flex: 1,
-    },
-    detailButtonText: {
-        color: '#eab308',
-        fontWeight: '600',
-        fontSize: 14,
-    },
-    emptyState: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: 40,
-        paddingVertical: 60,
-    },
-    emptyIconContainer: {
-        width: 120,
-        height: 120,
-        borderRadius: 60,
-        backgroundColor: '#EEF2FF',
-        justifyContent: 'center',
-        alignItems: 'center',
+
+    // Empty state
+    emptyState: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 40 },
+    emptyIconOuter: {
+        width: 140,
+        height: 140,
+        borderRadius: 70,
+        justifyContent: "center",
+        alignItems: "center",
         marginBottom: 24,
     },
-    emptyTitle: {
-        fontSize: 22,
-        fontWeight: '700',
-        color: '#1A1A2E',
-        marginBottom: 8,
+    emptyIconInner: {
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        justifyContent: "center",
+        alignItems: "center",
     },
-    emptySubtitle: {
-        fontSize: 15,
-        color: '#6B7280',
-        textAlign: 'center',
-        lineHeight: 22,
-        marginBottom: 30,
-    },
-    exploreButton: {
-        width: '100%',
-        height: 52,
-        borderRadius: 26,
-        overflow: 'hidden',
-    },
-    exploreButtonGradient: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
+    emptyTitle: { fontSize: 21, fontWeight: "800", marginBottom: 10, letterSpacing: -0.4 },
+    emptySubtitle: { fontSize: 14, textAlign: "center", lineHeight: 21, marginBottom: 28 },
+    emptyCta: {
+        flexDirection: "row",
+        alignItems: "center",
         gap: 8,
+        backgroundColor: BRAND_GOLD,
+        paddingHorizontal: 24,
+        paddingVertical: 13,
+        borderRadius: 14,
+        shadowColor: BRAND_GOLD,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.35,
+        shadowRadius: 12,
+        elevation: 6,
     },
-    exploreButtonText: {
-        color: '#fff',
-        fontSize: 16,
-        fontWeight: '600',
-        letterSpacing: 0.5,
-    },
+    emptyCtaText: { color: "#FFF", fontWeight: "800", fontSize: 14, letterSpacing: 0.2 },
+
+    // Modal
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'center',
-        alignItems: 'center',
+        backgroundColor: "rgba(0,0,0,0.55)",
+        justifyContent: "center",
+        alignItems: "center",
         padding: 20,
     },
     modalContent: {
-        width: '100%',
-        maxWidth: 400,
-        backgroundColor: '#FFFFFF',
-        borderRadius: 24,
-        padding: 24,
-        shadowColor: '#000',
-        shadowOffset: {
-            width: 0,
-            height: 10,
-        },
-        shadowOpacity: 0.25,
-        shadowRadius: 20,
-        elevation: 24,
+        width: "100%",
+        maxWidth: 420,
+        borderRadius: 26,
+        padding: 22,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 16 },
+        shadowOpacity: 0.3,
+        shadowRadius: 28,
+        elevation: 28,
+    },
+    dragHandle: {
+        width: 40,
+        height: 4,
+        borderRadius: 2,
+        alignSelf: "center",
+        marginBottom: 16,
     },
     modalHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 16,
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 18,
     },
-    modalTitle: {
-        fontSize: 20,
-        fontWeight: '700',
-        color: '#1F2937',
-        letterSpacing: 0.3,
-    },
-    modalCloseButton: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: '#F3F4F6',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    modalDivider: {
-        height: 1,
-        backgroundColor: '#E5E7EB',
-        marginBottom: 20,
-    },
-    modalDropdownSection: {
-        marginBottom: 16,
-    },
-    modalDropdownLabel: {
-        fontSize: 14,
-        fontWeight: '500',
-        color: '#4B5563',
-        marginBottom: 8,
-    },
-    customDropdownContainer: {
-        backgroundColor: '#F9FAFB',
+    modalTitle: { fontSize: 19, fontWeight: "800", letterSpacing: -0.4 },
+    modalSubtitle: { fontSize: 12, fontWeight: "500", marginTop: 2 },
+    modalClose: {
+        width: 34,
+        height: 34,
         borderRadius: 12,
-        borderWidth: 1,
-        borderColor: '#E5E7EB',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
+        justifyContent: "center",
+        alignItems: "center",
     },
-    customDropdownText: {
-        color: '#1F2937',
-        fontSize: 15,
-        fontWeight: '500',
-    },
-    customDropdownPlaceholder: {
-        color: '#9CA3AF',
-        fontSize: 15,
-    },
-    customDropdownList: {
-        marginTop: 4,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: '#E5E7EB',
-        backgroundColor: '#FFFFFF',
-        maxHeight: 200,
-        shadowColor: '#000',
-        shadowOffset: {
-            width: 0,
-            height: 4,
-        },
-        shadowOpacity: 0.1,
-        shadowRadius: 12,
-        elevation: 8,
-    },
-    selectedFilterContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#F0FDF4',
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 8,
-        marginBottom: 20,
+    statusChipGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
         gap: 8,
+        marginBottom: 20,
     },
-    selectedFilterText: {
-        fontSize: 14,
-        color: '#065F46',
-    },
-    selectedFilterValue: {
-        fontWeight: '600',
-    },
-    modalActions: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        borderTopWidth: 1,
-        borderTopColor: '#F3F4F6',
-        paddingTop: 20,
-    },
-    modalResetButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
+    statusChip: {
+        flexDirection: "row",
+        alignItems: "center",
         gap: 6,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 8,
-        backgroundColor: '#F3F4F6',
-    },
-    modalResetButtonText: {
-        color: '#6B7280',
-        fontSize: 14,
-        fontWeight: '500',
-    },
-    modalActionButtons: {
-        flexDirection: 'row',
-        gap: 10,
-    },
-    modalApplyButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
+        paddingHorizontal: 14,
         paddingVertical: 10,
-        paddingHorizontal: 24,
         borderRadius: 12,
-        backgroundColor: '#eab308',
-        shadowColor: '#eab308',
-        shadowOffset: {
-            width: 0,
-            height: 4,
-        },
+        borderWidth: 1.5,
+    },
+    statusChipText: { fontSize: 13, fontWeight: "700" },
+    modalActions: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        borderTopWidth: StyleSheet.hairlineWidth,
+        paddingTop: 18,
+        gap: 12,
+    },
+    modalResetBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 16,
+        paddingVertical: 11,
+        borderRadius: 12,
+    },
+    modalResetText: { fontSize: 13, fontWeight: "600" },
+    modalApplyBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 12,
+        paddingHorizontal: 22,
+        borderRadius: 12,
+        backgroundColor: BRAND_GOLD,
+        flex: 1,
+        shadowColor: BRAND_GOLD,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.35,
+        shadowRadius: 10,
+        elevation: 4,
+    },
+    modalApplyText: { color: "#FFF", fontSize: 14, fontWeight: "800", letterSpacing: 0.2 },
+
+    // No results
+    noResultsContainer: { alignItems: "center", justifyContent: "center", paddingVertical: 60, paddingHorizontal: 20 },
+    noResultsIcon: {
+        width: 90,
+        height: 90,
+        borderRadius: 45,
+        justifyContent: "center",
+        alignItems: "center",
+        marginBottom: 16,
+    },
+    noResultsTitle: { fontSize: 17, fontWeight: "700", marginBottom: 6 },
+    noResultsSubtitle: { fontSize: 13, textAlign: "center", marginBottom: 20, lineHeight: 19 },
+    clearFilterLarge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        backgroundColor: BRAND_GOLD,
+        paddingHorizontal: 22,
+        paddingVertical: 12,
+        borderRadius: 12,
+        shadowColor: BRAND_GOLD,
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,
         elevation: 4,
     },
-    modalApplyButtonText: {
-        color: '#FFFFFF',
-        fontSize: 14,
-        fontWeight: '600',
-    },
-    noResultsContainer: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 60,
-        paddingHorizontal: 20,
-    },
-    noResultsTitle: {
-        fontSize: 18,
-        fontWeight: '600',
-        color: '#1F2937',
-        marginTop: 16,
-        marginBottom: 8,
-    },
-    noResultsSubtitle: {
-        fontSize: 14,
-        color: '#6B7280',
-        textAlign: 'center',
-        marginBottom: 20,
-    },
-    clearFilterButtonLarge: {
-        backgroundColor: '#eab308',
-        paddingHorizontal: 24,
-        paddingVertical: 12,
-        borderRadius: 12,
-    },
-    clearFilterButtonText: {
-        color: '#FFFFFF',
-        fontWeight: '600',
-        fontSize: 14,
-    },
+    clearFilterLargeText: { color: "#FFF", fontWeight: "800", fontSize: 13 },
 });

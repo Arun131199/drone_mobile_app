@@ -101,9 +101,7 @@ export default function TestBannerCard({ onVisibilityChange }) {
         outputRange: [0, -8],
     });
 
-    const subtitle = test
-        ? `${test.questionCount} questions  •  ${test.durationMinutes} min  •  ${formatPrice(test.price)}`
-        : "Answer quick questions and unlock exclusive discounts on courses & products.";
+
 
     return (
         <TrackedTouchable
@@ -144,14 +142,6 @@ export default function TestBannerCard({ onVisibilityChange }) {
                         >
                             {test?.title || "Take a Test & Unlock Rewards"}
                         </Text>
-
-                        <Text
-                            style={[styles.subtitle, { color: colors.textSecondary }]}
-                            numberOfLines={3}
-                        >
-                            {subtitle}
-                        </Text>
-
                         <View style={styles.ctaRow}>
                             <LinearGradient
                                 colors={["#FACC15", "#EAB308", "#D97706"]}
@@ -159,7 +149,7 @@ export default function TestBannerCard({ onVisibilityChange }) {
                                 end={{ x: 1, y: 1 }}
                                 style={styles.cta}
                             >
-                                <Text style={styles.ctaText}>Start Test</Text>
+                                <Text style={styles.ctaText}>Start </Text>
                                 <Ionicons
                                     name="arrow-forward"
                                     size={16}
@@ -191,7 +181,7 @@ export default function TestBannerCard({ onVisibilityChange }) {
                             >
                                 <Ionicons
                                     name="ribbon"
-                                    size={40}
+                                    size={32}
                                     color="#EAB308"
                                 />
                             </View>
@@ -208,9 +198,9 @@ const styles = StyleSheet.create({
         marginHorizontal: 20,
     },
     card: {
-        minHeight: 250,
-        padding: 22,
-        borderRadius: 28,
+        minHeight: 210,
+        padding: 16,
+        borderRadius: 22,
         borderWidth: 1.5,
         justifyContent: "center",
         overflow: "hidden",
@@ -245,7 +235,7 @@ const styles = StyleSheet.create({
     },
     textWrap: {
         flex: 1,
-        paddingRight: 14,
+        paddingRight: 10,
     },
     badge: {
         alignSelf: "flex-start",
@@ -253,10 +243,10 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 5,
         backgroundColor: "#FEF3C7",
-        paddingHorizontal: 10,
-        paddingVertical: 5,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
         borderRadius: 20,
-        marginBottom: 10,
+        marginBottom: 8,
     },
     badgeDark: {
         backgroundColor: "rgba(234,179,8,0.16)",
@@ -268,27 +258,27 @@ const styles = StyleSheet.create({
         letterSpacing: 1,
     },
     title: {
-        fontSize: 21,
+        fontSize: 18,
         fontWeight: "800",
-        lineHeight: 27,
+        lineHeight: 23,
         letterSpacing: -0.3,
     },
     subtitle: {
-        fontSize: 13,
-        marginTop: 8,
-        lineHeight: 19,
+        fontSize: 12,
+        marginTop: 6,
+        lineHeight: 17,
     },
     ctaRow: {
         flexDirection: "row",
-        marginTop: 16,
+        marginTop: 12,
     },
     cta: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-        paddingHorizontal: 18,
-        paddingVertical: 12,
-        borderRadius: 14,
+        paddingHorizontal: 14,
+        paddingVertical: 9,
+        borderRadius: 12,
         // CTA shadow
         shadowColor: "#D97706",
         shadowOffset: { width: 0, height: 4 },
@@ -307,9 +297,9 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     iconGradientRing: {
-        width: 84,
-        height: 84,
-        borderRadius: 42,
+        width: 70,
+        height: 70,
+        borderRadius: 35,
         alignItems: "center",
         justifyContent: "center",
         // Glow
@@ -320,9 +310,9 @@ const styles = StyleSheet.create({
         elevation: 6,
     },
     iconCircle: {
-        width: 72,
-        height: 72,
-        borderRadius: 36,
+        width: 58,
+        height: 58,
+        borderRadius: 29,
         alignItems: "center",
         justifyContent: "center",
     },

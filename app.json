@@ -86,6 +86,12 @@
             "useFrameworks": "static"
           }
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Vayuratha to access your location to show your current area and nearby drone services."
+        }
       ]
     ],
     "extra": {
