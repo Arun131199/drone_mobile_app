@@ -33,7 +33,7 @@ export const verifyServiceRazorpayPayment = async ({
 };
 
 export const getBookingTracking = async (id) => {
-    const res = await api.get(`/api/v1/service-enrollments/${id}/tracking`);
+    const res = await api.get(`/v1/service-enrollments/${id}/tracking`);
     return res.data?.data ?? null;
 };
 

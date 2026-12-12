@@ -55,6 +55,18 @@ const minutesAgo = (iso) => {
     return diff <= 0 ? "just now" : `${diff} min ago`;
 };
 
+const memberSinceText = (iso) => {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    const months = (new Date().getFullYear() - d.getFullYear()) * 12 + (new Date().getMonth() - d.getMonth());
+    const label = d.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+    if (months < 1) return `Joined ${label}`;
+    if (months < 12) return `${label} (${months} mo)`;
+    const years = Math.floor(months / 12);
+    return `${label} (${years}+ yr${years > 1 ? "s" : ""})`;
+};
+
 export default function BookingOtpScreen({ route, navigation }) {
     const { booking: initialBooking, enrollmentId } = route.params || {};
     const [booking, setBooking] = useState(initialBooking || null);
@@ -334,29 +346,91 @@ export default function BookingOtpScreen({ route, navigation }) {
                             </View>
                         </View>
                     ) : (
-                        <View style={[styles.cardBox, styles.pilotRow, { backgroundColor: cardBg, borderColor: borderCol }]}>
-                            {tracking?.pilotPhoto ? (
-                                <Image source={{ uri: tracking.pilotPhoto }} style={styles.avatarCircle} />
-                            ) : (
-                                <View style={[styles.avatarCircle, { backgroundColor: BRAND_GOLD_SOFT }]}>
-                                    <Text style={styles.avatarText}>{pilotInitials}</Text>
-                                </View>
-                            )}
+                        <View style={[styles.cardBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
+                            <View style={styles.pilotRow}>
+                                {tracking?.pilotPhoto ? (
+                                    <Image source={{ uri: tracking.pilotPhoto }} style={styles.avatarCircle} />
+                                ) : (
+                                    <View style={[styles.avatarCircle, { backgroundColor: BRAND_GOLD_SOFT }]}>
+                                        <Text style={styles.avatarText}>{pilotInitials}</Text>
+                                    </View>
+                                )}
 
-                            <View style={{ flex: 1 }}>
-                                <Text style={[styles.pilotName, { color: headingColor }]}>{pilotName}</Text>
-                                <Text style={styles.pilotBadge}>
-                                    ★ RPC Verified Pilot
-                                    {tracking?.pilotRating ? ` • ${Number(tracking.pilotRating).toFixed(1)}` : ""}
-                                </Text>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={[styles.pilotName, { color: headingColor }]}>{pilotName}</Text>
+                                    <Text style={styles.pilotBadge}>
+                                        ★ RPC Verified Pilot
+                                        {tracking?.pilotRating ? ` • ${Number(tracking.pilotRating).toFixed(1)}` : ""}
+                                    </Text>
+                                </View>
+
+                                {Boolean(pilotPhone) && !isCompleted && (
+                                    <TouchableOpacity onPress={handleCallPilot} style={styles.callBtn}>
+                                        <Ionicons name="call" size={16} color="#854D0E" />
+                                        <Text style={styles.callBtnText}>Call</Text>
+                                    </TouchableOpacity>
+                                )}
                             </View>
 
-                            {Boolean(pilotPhone) && !isCompleted && (
-                                <TouchableOpacity onPress={handleCallPilot} style={styles.callBtn}>
-                                    <Ionicons name="call" size={16} color="#854D0E" />
-                                    <Text style={styles.callBtnText}>Call</Text>
-                                </TouchableOpacity>
-                            )}
+                            {/* Pilot details: experience, member since, drone, UIN */}
+                            <View style={[styles.pilotInfoGrid, { borderTopColor: borderCol }]}>
+                                <View style={styles.pilotInfoItem}>
+                                    <Ionicons name="ribbon-outline" size={16} color="#A16207" />
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={styles.pilotInfoLabel}>Experience</Text>
+                                        <Text style={[styles.pilotInfoValue, { color: headingColor }]}>
+                                            {tracking?.pilotExperienceYears != null
+                                                ? `${tracking.pilotExperienceYears} yr${tracking.pilotExperienceYears === 1 ? "" : "s"}`
+                                                : "—"}
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                <View style={styles.pilotInfoItem}>
+                                    <Ionicons name="calendar-outline" size={16} color="#A16207" />
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={styles.pilotInfoLabel}>VOne Operator since</Text>
+                                        <Text style={[styles.pilotInfoValue, { color: headingColor }]} numberOfLines={1}>
+                                            {memberSinceText(tracking?.pilotMemberSince) || "—"}
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                <View style={styles.pilotInfoItem}>
+                                    <Ionicons name="checkmark-done-outline" size={16} color="#A16207" />
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={styles.pilotInfoLabel}>Jobs completed</Text>
+                                        <Text style={[styles.pilotInfoValue, { color: headingColor }]}>
+                                            {tracking?.pilotCompletedJobs ?? 0}
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                <View style={styles.pilotInfoItem}>
+                                    <Ionicons name="airplane-outline" size={16} color="#A16207" />
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={styles.pilotInfoLabel}>Drone model</Text>
+                                        <Text style={[styles.pilotInfoValue, { color: headingColor }]} numberOfLines={1}>
+                                            {tracking?.droneModel || "—"}
+                                        </Text>
+                                    </View>
+                                </View>
+                            </View>
+
+                            <View style={[styles.uinRow, { borderTopColor: borderCol }]}>
+                                <Ionicons name="shield-checkmark-outline" size={16} color="#64748B" />
+                                <Text style={styles.pilotInfoLabel}>Drone UIN</Text>
+                                <Text style={[styles.uinValue, { color: headingColor }]} numberOfLines={1}>
+                                    {tracking?.droneUin || "Not provided"}
+                                </Text>
+                                {tracking?.droneUin ? (
+                                    <View style={[styles.uinBadge, !tracking?.droneUinVerified && { backgroundColor: "#F1F5F9" }]}>
+                                        <Text style={[styles.uinBadgeText, !tracking?.droneUinVerified && { color: "#64748B" }]}>
+                                            {tracking?.droneUinVerified ? "✓ DGCA Verified" : "Verification pending"}
+                                        </Text>
+                                    </View>
+                                ) : null}
+                            </View>
                         </View>
                     )}
                 </View>
@@ -605,6 +679,28 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 8,
     },
+    pilotInfoGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        marginTop: 14,
+        paddingTop: 12,
+        borderTopWidth: 1,
+        rowGap: 12,
+    },
+    pilotInfoItem: { width: "50%", flexDirection: "row", alignItems: "flex-start", gap: 8, paddingRight: 8 },
+    pilotInfoLabel: { fontSize: 11.5, color: "#64748B", fontWeight: "500" },
+    pilotInfoValue: { fontSize: 14, fontWeight: "700", marginTop: 1 },
+    uinRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginTop: 12,
+        paddingTop: 12,
+        borderTopWidth: 1,
+    },
+    uinValue: { flex: 1, fontSize: 13.5, fontWeight: "800", letterSpacing: 0.5, fontVariant: ["tabular-nums"] },
+    uinBadge: { backgroundColor: "#DCFCE7", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+    uinBadgeText: { fontSize: 11, fontWeight: "700", color: "#15803D" },
     liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#16A34A" },
     liveTagText: { fontSize: 11.5, fontWeight: "700", color: "#475569" },
     etaSplitRow: { flexDirection: "row", gap: 14 },

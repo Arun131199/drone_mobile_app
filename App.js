@@ -63,7 +63,6 @@ import TestIntroScreen from "./screens/testScreens/TestIntroScreen";
 import TestExamScreen from "./screens/testScreens/TestExamScreen";
 import TestResultScreen from "./screens/testScreens/TestResultScreen";
 import MyCouponsScreen from "./screens/testScreens/MyCouponsScreen";
-import Toast from "./components/Toast";
 import JobsScreen from "./screens/jobScreen/JobScreen";
 import CardScreen from "./screens/CardScreen";
 import ProfileScreen from "./screens/ProfileScreen";
@@ -73,6 +72,8 @@ import BookingOtpScreen from "./screens/serviceScreens/BookingOtpScreen";
 import LiveTrackingScreen from "./screens/serviceScreens/LiveTrackingScreen";
 import ServicePilotsScreen from "./screens/discoverScreen/ServicePilotsScreen";
 import PilotProfileScreen from "./screens/discoverScreen/PilotProfileScreen";
+import RatePilotScreen from "./screens/serviceScreens/RatePilotScreen";
+
 
 const Stack = createNativeStackNavigator();
 
@@ -96,6 +97,32 @@ function AppContent() {
   const navigationRef = useRef(null);
   const routeNameRef = useRef(null);
   const authHydratedRef = useRef(false);
+  const pendingPushRef = useRef(null);
+  const handledPushIdRef = useRef(null);
+
+  const openBookingFromPush = (data) => {
+    if (data?.type !== "BOOKING_UPDATE" || !data?.bookingId) return false;
+    const navigation = navigationRef.current;
+    if (!navigation?.isReady?.()) {
+      pendingPushRef.current = data;
+      return true;
+    }
+    pendingPushRef.current = null;
+    const bookingId = Number(data.bookingId);
+    if (data.jobStatus === "COMPLETED") {
+      navigation.navigate("RatePilot", { bookingId });
+    } else {
+      navigation.navigate("BookingOtp", { enrollmentId: bookingId });
+    }
+    return true;
+  };
+
+  const handlePushResponse = (response) => {
+    const id = response?.notification?.request?.identifier;
+    if (id && handledPushIdRef.current === id) return true; // oray notification rendu thadava open aaga koodaadhu
+    if (id) handledPushIdRef.current = id;
+    return openBookingFromPush(response?.notification?.request?.content?.data);
+  };
 
   const openTarget = (target) => {
     const navigation = navigationRef.current;
@@ -116,7 +143,7 @@ function AppContent() {
         setOrderUpdateQueue((prev) => [...prev, ...updates]);
       }
     } catch (err) {
-      Toast.error("ORDER CHECK ERROR:", err);
+      console.error("ORDER CHECK ERROR:", err);
     }
   };
 
@@ -183,7 +210,7 @@ function AppContent() {
           registeredToken = token;
         }
       } catch (error) {
-        Toast.error("NOTIFICATION SETUP ERROR:", error);
+        console.error("NOTIFICATION SETUP ERROR:", error);
       } finally {
         inFlight = false;
       }
@@ -230,6 +257,8 @@ function AppContent() {
     });
 
     const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      if (handlePushResponse(response)) return;
+
       const data = response?.notification?.request?.content?.data ?? {};
       const target = data?.target;
       const imageUrl = data?.imageUrl;
@@ -255,6 +284,13 @@ function AppContent() {
       }
     });
 
+
+    Notifications.getLastNotificationResponseAsync?.()
+      .then((response) => {
+        if (response) handlePushResponse(response);
+      })
+      .catch(() => { });
+
     return () => {
       receivedSubscription?.remove();
       responseSubscription?.remove();
@@ -277,7 +313,7 @@ function AppContent() {
           dispatch(loginSuccess(savedAuth.user));
         }
       } catch (error) {
-        Toast.error("AUTH RESTORATION ERROR:", error);
+        console.error("AUTH RESTORATION ERROR:", error);
       }
     };
 
@@ -287,7 +323,7 @@ function AppContent() {
   useEffect(() => {
     if (!authHydratedRef.current) return;
     persistAuth({ user: currentUser, isLoggedIn }).catch((err) =>
-      Toast.error("PERSIST AUTH ERROR:", err)
+      console.error("PERSIST AUTH ERROR:", err)
     );
   }, [currentUser, isLoggedIn]);
 
@@ -488,7 +524,11 @@ function AppContent() {
             if (current) {
               Analytics.logScreen(current);
             }
+            if (pendingPushRef.current) {
+              openBookingFromPush(pendingPushRef.current);
+            }
           }}
+          
           onStateChange={() => {
             const previous = routeNameRef.current;
             const current = navigationRef.current?.getCurrentRoute()?.name;
@@ -547,8 +587,9 @@ function AppContent() {
             <Stack.Screen name="BusinessHub" component={BusinessHub} />
             <Stack.Screen name="BookingOtp" component={BookingOtpScreen} />
             <Stack.Screen name="LiveTracking" component={LiveTrackingScreen} />
-            <Stack.Screen name="ServicePilots" component={ServicePilotsScreen}/>
-            <Stack.Screen name="PilotProfile" component={PilotProfileScreen}/>
+            <Stack.Screen name="ServicePilots" component={ServicePilotsScreen} />
+            <Stack.Screen name="PilotProfile" component={PilotProfileScreen} />
+            <Stack.Screen name="RatePilot" component={RatePilotScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       )}
