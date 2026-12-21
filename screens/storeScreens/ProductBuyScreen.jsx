@@ -278,9 +278,11 @@ export default function ProductBuyScreen({ route }) {
     const productPrice = product?.price || 0;
     const subtotal = items.reduce((sum, item) => sum + (item.price * (item.quantity || 1)), 0);
     const finalPrice = products ? subtotal : productQuantity * productPrice;
-    const taxPrice = (finalPrice * 0.18).toFixed(2);
+    // Product prices already include 18% GST (the product page says so and the invoice splits it out),
+    // so GST is only shown here, never added on top.
+    const taxPrice = (finalPrice * 18 / 118).toFixed(2);
     const shippingPrice = finalPrice > 500 ? 0 : 40;
-    const totalPrice = (finalPrice + parseFloat(taxPrice) + shippingPrice - couponDiscount).toFixed(2);
+    const totalPrice = (finalPrice + shippingPrice - couponDiscount).toFixed(2);
     const [openModel, setOpenModel] = useState(false)
     const [isEditingAddress, setIsEditingAddress] = useState(false)
     const [selectedAddressId, setSelectedAddressId] = useState(null)
@@ -531,6 +533,7 @@ export default function ProductBuyScreen({ route }) {
                         navigation.navigate("Checkout", {
                             items,
                             totalPrice,
+                            shippingPrice,
                             addressId: selectedAddressId,
                         });
                     }
@@ -905,7 +908,7 @@ export default function ProductBuyScreen({ route }) {
                     </View>
 
                     <View style={styles.summaryRow}>
-                        <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Tax (GST 18%)</Text>
+                        <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>GST 18% (included)</Text>
                         <Text style={[styles.summaryValue, { color: colors.text }]}>₹{taxPrice}</Text>
                     </View>
 

@@ -1,3 +1,4 @@
+import { errorText } from "../utils/errorText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
     FlatList,
@@ -35,6 +36,7 @@ import { getAllProducts, getNewArrivals } from "../service/productApi";
 import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { requestSpeechPermissions, startListening, stopListening } from "../utils/voiceSearch";
 import NotificationModal from "../components/NotificationModal";
+import WelcomeOfferPopup from "../components/WelcomeOfferPopup";
 import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../service/notificationCenter";
 import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
@@ -57,6 +59,7 @@ const mapProduct = (p) => {
         discount: hasDiscount ? Math.round(((p.price - p.discountPrice) / p.price) * 100) : 0,
         rating: p.averageRating || 0,
         images: p.mainImage ? [p.mainImage, ...(p.images || [])] : (p.images || []),
+        videoUrl: p.videoUrl || null,
         primaryImage: p.mainImage,
         category: p.category,
         brand: p.brand,
@@ -68,12 +71,11 @@ const mapProduct = (p) => {
     };
 };
 
-/* ---------- Category config with unique colors per tile ---------- */
 const categoryListing = [
     {
         id: 1,
         icon: "storefront",
-        name: "Buy a Drone",
+        name: "Store",
         description: "Drones & Spares",
         path: "Store",
         iconBg: "#FEF3C7",
@@ -126,7 +128,6 @@ const categoryListing = [
     },
 ];
 
-/* ---------- Reusable category tile with press animation ---------- */
 const CategoryTile = ({ item, onPress }) => {
     const scale = useRef(new Animated.Value(1)).current;
 
@@ -406,7 +407,7 @@ export default function HomeScreen() {
                 }
             }
         } catch (error) {
-            Toast.alert("Error", error?.message || "Could not open this item. Please try again.");
+            Toast.alert("Error", errorText(error, "Could not open this item. Please try again."));
         }
     };
 
@@ -461,7 +462,7 @@ export default function HomeScreen() {
             } catch (error) {
                 Toast.alert(
                     "Course Unavailable",
-                    error?.response?.data?.message || error?.message || "Unable to load the Remote Pilot Training course."
+                    errorText(error, "Unable to load the Remote Pilot Training course.")
                 );
                 return;
             }
@@ -481,7 +482,7 @@ export default function HomeScreen() {
         } catch (error) {
             Toast.alert(
                 "Product Refresh Failed",
-                error?.response?.data?.message || error?.message || "Unable to refresh products."
+                errorText(error, "Unable to refresh products.")
             );
         } finally {
             setProductsLoading(false);
@@ -879,6 +880,27 @@ export default function HomeScreen() {
                     ))}
                 </Animated.View>
 
+                {/* ---------- NEW ARRIVALS ---------- */}
+                {!newArrivalsLoading && newArrivals.length > 0 && (
+                    <View style={{ flex: 1, backgroundColor: colors.background, marginTop: 8 }}>
+                        <NewArrivalsBanner
+                            data={newArrivals}
+                            onProductPress={(item) => {
+                                Analytics.logButton("new_arrival_tap", {
+                                    section: "new_arrivals",
+                                    item_id: String(item.id),
+                                    item_name: clip(item.productName),
+                                });
+                                navigation.navigate("StoreDetail", { product: mapProduct(item.raw) });
+                            }}
+                            autoPlay
+                            autoPlayInterval={3000}
+                            showDots
+                            showArrow
+                        />
+                    </View>
+                )}
+
                 {/* ---------- PRODUCTS ---------- */}
                 <Animated.View style={styles.sectionContainer}>
                     <SectionHeader
@@ -1038,26 +1060,7 @@ export default function HomeScreen() {
                     </View>
                 </Animated.View>
 
-                {/* ---------- NEW ARRIVALS ---------- */}
-                {!newArrivalsLoading && newArrivals.length > 0 && (
-                    <View style={{ flex: 1, backgroundColor: colors.background, marginTop: 8 }}>
-                        <NewArrivalsBanner
-                            data={newArrivals}
-                            onProductPress={(item) => {
-                                Analytics.logButton("new_arrival_tap", {
-                                    section: "new_arrivals",
-                                    item_id: String(item.id),
-                                    item_name: clip(item.productName),
-                                });
-                                navigation.navigate("StoreDetail", { product: mapProduct(item.raw) });
-                            }}
-                            autoPlay
-                            autoPlayInterval={3000}
-                            showDots
-                            showArrow
-                        />
-                    </View>
-                )}
+
 
                 {/* ---------- QUICK ACTIONS ---------- */}
                 <Animated.View style={[styles.quickActions, { opacity: fadeAnim }]}>
@@ -1126,6 +1129,12 @@ export default function HomeScreen() {
                     loading={notificationsLoading}
                     onClear={handleClearNotifications}
                 />
+                <WelcomeOfferPopup
+                    userId={user?.id}
+                    onExplore={(offer) => navigation.navigate(
+                        offer?.appliesTo?.[0] === "PRODUCT" ? "Store" : offer?.appliesTo?.[0] === "SERVICE" ? "Service" : "Courses"
+                    )}
+                />
             </ScrollView>
         </SafeAreaView>
     );
@@ -1147,7 +1156,7 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 8 },
         shadowRadius: 16,
         elevation: 6,
-        gap:5
+        gap: 5
     },
     header: {
         flexDirection: "row",

@@ -1,21 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Animated,
-    Dimensions,
-    FlatList,
-    Image,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    ActivityIndicator, Animated, BackHandler, Dimensions, FlatList, Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+    TrackedRefreshControl as RefreshControl,
+    TrackedTouchableOpacity as TouchableOpacity,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import {
     getServiceCategories,
     getServicesByCategory,
@@ -123,12 +115,29 @@ export default function ServiceScreen() {
         }
     };
 
-    const handleBackToCategories = () => {
+    const handleBackToCategories = useCallback(() => {
         setActiveCategory(null);
         setServices([]);
         setSearch("");
         loadCategories();
-    };
+    }, [loadCategories]);
+
+    useFocusEffect(
+        useCallback(() => {
+            if (!activeCategory && !search.trim()) return undefined;
+
+            const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+                if (search.trim()) {
+                    setSearch("");
+                    return true;
+                }
+                handleBackToCategories();
+                return true;
+            });
+
+            return () => subscription.remove();
+        }, [activeCategory, handleBackToCategories, search])
+    );
 
     const filteredCategories = categories.filter((cat) => {
         if (!search.trim()) return true;

@@ -1,14 +1,18 @@
+import { errorText } from "../../utils/errorText";
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, FlatList, Dimensions, StatusBar, Animated, TextInput, ActivityIndicator, Alert } from "react-native";
 import { SafeAreaView, useSafeAreaInsets, } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { addToCart } from "../../redux/cartActions";
-import { getProductReviews, addProductReview } from "../../service/productApi";
+import { addToCart, ensureInCart } from "../../redux/cartActions";
+import { toggleWishlist } from "../../redux/wishlistSlice";
+import { getProductReviews, addProductReview, getReviewEligibility, getProductById } from "../../service/productApi";
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "../../contexts/ThemeContext";
 import TrackedTouchable from "../../components/TrackedTouchable";
+import ProductVideo from "../../components/ProductVideo";
+import ReviewMediaStrip, { PickedMediaRow } from "../../components/ReviewMediaStrip";
 import { Analytics } from "../../service/analytics";
 const { width, height } = Dimensions.get("window");
 
@@ -19,12 +23,15 @@ export default function ProductDetailsScreen({ route }) {
     const insets = useSafeAreaInsets();
     const [activeImage, setActiveImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
-    const [isFavorite, setIsFavorite] = useState(false);
+    // Read from the saved wishlist, so the heart is right when the page opens
+    const isFavorite = useSelector((state) => (state.wishlist?.items || []).some(
+        (w) => String(w.id) === String(product.id) && w.type === "product"));
     const [selectedVariant, setSelectedVariant] = useState(null);
     const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
     const [productReviews, setProductReviews] = useState([]);
     const [reviewsLoading, setReviewsLoading] = useState(true);
-    const [myReviewImage, setMyReviewImage] = useState(null);
+    const [myReviewMedia, setMyReviewMedia] = useState([]);
+    const [eligibility, setEligibility] = useState(null);
     const [myRating, setMyRating] = useState(0);
     const [myReviewText, setMyReviewText] = useState("");
     const [submittingReview, setSubmittingReview] = useState(false);
@@ -38,6 +45,22 @@ export default function ProductDetailsScreen({ route }) {
     const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
 
     const productIdText = String(product.id);
+
+    // Highlights come from the product list; when the screen was opened from somewhere that
+    // does not carry them (e.g. the cart), they are loaded once. Nothing is shown when there are none.
+    const cleanHighlights = (list) =>
+        Array.isArray(list) ? list.map((h) => String(h ?? "").trim()).filter(Boolean) : [];
+    const knownHighlights = product.highlights ?? product.raw?.highlights;
+    const [highlights, setHighlights] = useState(() => cleanHighlights(knownHighlights));
+
+    useEffect(() => {
+        if (knownHighlights !== undefined || product.id == null) return;
+        let active = true;
+        getProductById(product.id)
+            .then((full) => { if (active) setHighlights(cleanHighlights(full?.highlights)); })
+            .catch(() => {});
+        return () => { active = false; };
+    }, [product.id]);
 
     const getTrackItem = (qty) => ({
         item_id: productIdText,
@@ -67,7 +90,7 @@ export default function ProductDetailsScreen({ route }) {
         setReviewsLoading(true);
         getProductReviews(product.id)
             .then((data) => setProductReviews(data))
-            .catch((err) => Alert.alert("Failed to load reviews", err))
+            .catch((err) => Alert.alert("Could not load reviews", errorText(err)))
             .finally(() => setReviewsLoading(false));
 
     };
@@ -75,6 +98,25 @@ export default function ProductDetailsScreen({ route }) {
     useEffect(() => {
         loadReviews();
     }, [product.id]);
+
+    // Only customers whose order with this product was delivered can write a review.
+    // Checked again each time the screen opens, e.g. after logging in.
+    useFocusEffect(
+        useCallback(() => {
+            let alive = true;
+            if (!isLoggedIn) {
+                setEligibility({ canReview: false, reason: "LOGIN_REQUIRED" });
+                return () => { alive = false; };
+            }
+            getReviewEligibility(product.id)
+                .then((e) => alive && setEligibility(e))
+                .catch(() => alive && setEligibility(null));
+            return () => { alive = false; };
+        }, [product.id, isLoggedIn])
+    );
+
+    const maxPhotos = eligibility?.maxPhotos ?? 5;
+    const maxVideos = eligibility?.maxVideos ?? 2;
 
     const totalPrice = quantity * product.price;
 
@@ -137,7 +179,15 @@ export default function ProductDetailsScreen({ route }) {
                         </View>
                     )}
                     <View>
-                        <Text style={styles.reviewUserName}>{item.userName}</Text>
+                        <View style={styles.reviewNameRow}>
+                            <Text style={styles.reviewUserName}>{item.userName}</Text>
+                            {item.verified || item.isVerified ? (
+                                <View style={styles.verifiedBadge}>
+                                    <Ionicons name="checkmark-circle" size={12} color="#16A34A" />
+                                    <Text style={styles.verifiedText}>Verified Buyer</Text>
+                                </View>
+                            ) : null}
+                        </View>
                         <View style={styles.reviewRating}>
                             {renderRatingStars(item.rating, 12)}
                         </View>
@@ -147,10 +197,21 @@ export default function ProductDetailsScreen({ route }) {
                     {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}
                 </Text>
             </View>
-            <Text style={styles.reviewComment}>{item.review}</Text>
-            {item.imageUrl && (
-                <Image source={{ uri: item.imageUrl }} style={styles.reviewCardImage} />
-            )}
+            {item.review ? <Text style={styles.reviewComment}>{item.review}</Text> : null}
+            {item.media?.length ? (
+                <ReviewMediaStrip media={item.media} />
+            ) : item.imageUrl ? (
+                <ReviewMediaStrip media={[{ url: item.imageUrl, mediaType: "IMAGE" }]} />
+            ) : null}
+            {item.adminReply ? (
+                <View style={styles.replyBox}>
+                    <View style={styles.replyHead}>
+                        <Ionicons name="chatbubble-ellipses" size={14} color="#B45309" />
+                        <Text style={styles.replyTitle}>Reply from Vayuratha</Text>
+                    </View>
+                    <Text style={styles.replyText}>{item.adminReply}</Text>
+                </View>
+            ) : null}
         </View>
     );
 
@@ -177,18 +238,23 @@ export default function ProductDetailsScreen({ route }) {
         if (!isLoggedIn) {
             navigation.navigate("Login")
         } else {
-            dispatch(addToCart({
+            dispatch(ensureInCart({
                 id: product.id,
-                name: product.productName,
-                price: product.price,
-                images: product.images,
-                quantity: quantity,
-            }));
+                name: product.name ?? product.productName,
+                price: Number(product.price),
+                images: product.images || [],
+            }, quantity));
             navigation.navigate("BuyScreen", { product: product, quantity: quantity })
         }
     };
     const toggleFavorite = () => {
-        setIsFavorite(!isFavorite);
+        if (!isLoggedIn || !currentUser?.id) {
+            navigation.navigate("Login");
+            return;
+        }
+        dispatch(toggleWishlist({ userId: currentUser.id, itemId: product.id, itemType: "product" }))
+            .unwrap()
+            .catch((msg) => Alert.alert("Wishlist", typeof msg === "string" ? msg : "Could not update your wishlist. Please try again"));
     };
 
     const incrementQuantity = () => {
@@ -199,23 +265,49 @@ export default function ProductDetailsScreen({ route }) {
         if (quantity > 1) setQuantity(quantity - 1);
     };
 
-    const pickReviewImage = async () => {
+    const pickReviewMedia = async () => {
+        const photos = myReviewMedia.filter((m) => m.type !== "video").length;
+        const videos = myReviewMedia.filter((m) => m.type === "video").length;
+        const left = maxPhotos - photos + (maxVideos - videos);
+        if (left <= 0) {
+            Alert.alert("Limit reached", `You can add up to ${maxPhotos} photos and ${maxVideos} videos.`);
+            return;
+        }
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
-            Alert.alert("Permission Denied", "Please allow access to your photo library");
+            Alert.alert("Permission Denied", "Please allow access to your photos and videos");
             return;
         }
 
         const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ["images"],
-            allowsEditing: true,
-            aspect: [1, 1],
+            mediaTypes: ["images", "videos"],
+            allowsMultipleSelection: true,
+            selectionLimit: left,
             quality: 0.7,
+            videoMaxDuration: 60,
         });
+        if (result.canceled) return;
 
-        if (!result.canceled) {
-            setMyReviewImage(result.assets[0].uri);
+        let p = photos;
+        let v = videos;
+        const added = [];
+        const skipped = [];
+        for (const a of result.assets || []) {
+            const isVideo = a.type === "video" || a.mimeType?.startsWith("video/");
+            const mb = a.fileSize ? a.fileSize / (1024 * 1024) : 0;
+            if (isVideo) {
+                if (v >= maxVideos) { skipped.push(`Only ${maxVideos} videos are allowed`); continue; }
+                if (mb > 50) { skipped.push("A video is bigger than 50 MB"); continue; }
+                v++;
+            } else {
+                if (p >= maxPhotos) { skipped.push(`Only ${maxPhotos} photos are allowed`); continue; }
+                if (mb > 10) { skipped.push("A photo is bigger than 10 MB"); continue; }
+                p++;
+            }
+            added.push({ uri: a.uri, type: isVideo ? "video" : "image", mimeType: a.mimeType, fileName: a.fileName, duration: a.duration });
         }
+        if (added.length) setMyReviewMedia((cur) => [...cur, ...added]);
+        if (skipped.length) Alert.alert("Some files were not added", [...new Set(skipped)].join("\n"));
     };
 
     const handleSubmitReview = async () => {
@@ -241,26 +333,29 @@ export default function ProductDetailsScreen({ route }) {
                     userName: currentUser.name,
                     userEmail: currentUser.email,
                     rating: myRating,
-                    review: myReviewText,
+                    review: myReviewText.trim(),
                 },
-                myReviewImage
+                myReviewMedia
             );
 
             if (res?.success) {
                 Analytics.logEvent("review_submitted", {
                     product_id: productIdText,
                     rating: myRating,
+                    photos: myReviewMedia.filter((m) => m.type !== "video").length,
+                    videos: myReviewMedia.filter((m) => m.type === "video").length,
                 });
                 setMyRating(0);
                 setMyReviewText("");
-                setMyReviewImage(null);
+                setMyReviewMedia([]);
+                setEligibility((e) => ({ ...(e || {}), canReview: false, reason: "ALREADY_REVIEWED" }));
                 loadReviews();
                 Alert.alert("Success", "Review submitted successfully!");
             } else {
                 Alert.alert("Error", res?.message || "Failed to submit review");
             }
         } catch (error) {
-            Alert.alert("Error", error?.response?.data?.message || "Failed to submit review. Please try again.");
+            Alert.alert("Error", errorText(error, "Failed to submit review. Please try again."));
         } finally {
             setSubmittingReview(false);
         }
@@ -406,6 +501,25 @@ export default function ProductDetailsScreen({ route }) {
                         )}
                     </View>
 
+                    {highlights.length > 0 && (
+                        <View style={styles.descriptionSection}>
+                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Highlights</Text>
+                            {highlights.map((h, i) => (
+                                <View key={`${i}-${h}`} style={styles.highlightRow}>
+                                    <Ionicons name="checkmark-circle" size={18} color="#10B981" style={styles.highlightIcon} />
+                                    <Text style={[styles.highlightText, { color: colors.textSecondary }]}>{h}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    )}
+
+                    {!!product.videoUrl && (
+                        <View style={styles.descriptionSection}>
+                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Product Video</Text>
+                            <ProductVideo url={product.videoUrl} />
+                        </View>
+                    )}
+
                     <View style={styles.quantitySection}>
                         <Text style={[styles.sectionTitle, { color: colors.text }]}>Quantity</Text>
                         <View style={[styles.quantitySelector, { borderColor: colors.border }]}>
@@ -466,7 +580,30 @@ export default function ProductDetailsScreen({ route }) {
                             <Text style={[styles.sectionTitle, { color: colors.text }]}>Customer Reviews</Text>
                         </View>
 
-                        {/* Write a Review */}
+                        {/* Write a Review: only for customers whose order was delivered */}
+                        {eligibility && !eligibility.canReview ? (
+                            <View style={[styles.reviewLockCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                                <Ionicons
+                                    name={eligibility.reason === "ALREADY_REVIEWED" ? "checkmark-circle" : eligibility.reason === "LOGIN_REQUIRED" ? "person-circle-outline" : "bag-check-outline"}
+                                    size={22}
+                                    color={eligibility.reason === "ALREADY_REVIEWED" ? "#16A34A" : "#B45309"}
+                                />
+                                <View style={{ flex: 1 }}>
+                                    <Text style={[styles.reviewLockText, { color: colors.text }]}>
+                                        {eligibility.reason === "ALREADY_REVIEWED"
+                                            ? "Thanks! You have reviewed this product."
+                                            : eligibility.reason === "LOGIN_REQUIRED"
+                                                ? "Login to write a review"
+                                                : "Only customers who bought this product can review it. You can write a review once your order is delivered."}
+                                    </Text>
+                                    {eligibility.reason === "LOGIN_REQUIRED" ? (
+                                        <TouchableOpacity onPress={() => navigation.navigate("Login")} style={styles.reviewLoginBtn}>
+                                            <Text style={styles.reviewLoginText}>Login</Text>
+                                        </TouchableOpacity>
+                                    ) : null}
+                                </View>
+                            </View>
+                        ) : eligibility?.canReview ? (
                         <View style={[styles.writeReviewCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                             <Text style={[styles.writeReviewTitle, { color: colors.text }]}>Write a Review</Text>
                             <View style={styles.starSelector}>
@@ -496,29 +633,25 @@ export default function ProductDetailsScreen({ route }) {
                                 numberOfLines={3}
                             />
 
-                            {myReviewImage ? (
-                                <View style={styles.reviewImagePreviewWrap}>
-                                    <Image source={{ uri: myReviewImage }} style={styles.reviewImagePreview} />
-                                    <TrackedTouchable
-                                        trackName="review_remove_photo_tap"
-                                        trackParams={{ product_id: productIdText }}
-                                        style={styles.removeReviewImageBtn}
-                                        onPress={() => setMyReviewImage(null)}
-                                    >
-                                        <Ionicons name="close-circle" size={22} color="#EF4444" />
-                                    </TrackedTouchable>
-                                </View>
-                            ) : (
-                                <TrackedTouchable
-                                    trackName="review_add_photo_tap"
-                                    trackParams={{ product_id: productIdText }}
-                                    style={[styles.addReviewImageBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
-                                    onPress={pickReviewImage}
-                                >
-                                    <Ionicons name="camera-outline" size={18} color={colors.textSecondary} />
-                                    <Text style={[styles.addReviewImageText, { color: colors.textSecondary }]}>Add Photo (optional)</Text>
-                                </TrackedTouchable>
-                            )}
+                            <PickedMediaRow
+                                items={myReviewMedia}
+                                onRemove={(i) => setMyReviewMedia((cur) => cur.filter((_, k) => k !== i))}
+                            />
+                            <TrackedTouchable
+                                trackName="review_add_media_tap"
+                                trackParams={{ product_id: productIdText }}
+                                style={[styles.addReviewImageBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
+                                onPress={pickReviewMedia}
+                                disabled={submittingReview}
+                            >
+                                <Ionicons name="images-outline" size={18} color={colors.textSecondary} />
+                                <Text style={[styles.addReviewImageText, { color: colors.textSecondary }]}>
+                                    Add Photos / Videos (optional)
+                                </Text>
+                            </TrackedTouchable>
+                            <Text style={[styles.mediaHint, { color: colors.textSecondary }]}>
+                                Up to {maxPhotos} photos and {maxVideos} videos (max 50 MB each)
+                            </Text>
 
                             <TrackedTouchable
                                 trackName="review_submit_tap"
@@ -529,10 +662,13 @@ export default function ProductDetailsScreen({ route }) {
                                 activeOpacity={0.7}
                             >
                                 <Text style={styles.submitReviewText}>
-                                    {submittingReview ? "Submitting..." : "Submit Review"}
+                                    {submittingReview
+                                        ? (myReviewMedia.length ? "Uploading..." : "Submitting...")
+                                        : "Submit Review"}
                                 </Text>
                             </TrackedTouchable>
                         </View>
+                        ) : null}
 
                         {reviewsLoading ? (
                             <ActivityIndicator size="small" color="#eab308" style={{ marginVertical: 20 }} />
@@ -605,6 +741,11 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#FFFFFF',
+    },
+    // Keeps the back and heart buttons above the page content, which scrolls under the header
+    headerWrapper: {
+        zIndex: 20,
+        elevation: 20,
     },
     header: {
         flexDirection: 'row',
@@ -769,6 +910,20 @@ const styles = StyleSheet.create({
     },
     descriptionSection: {
         marginBottom: 20,
+    },
+    highlightRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        marginBottom: 8,
+    },
+    highlightIcon: {
+        marginRight: 8,
+        marginTop: 2,
+    },
+    highlightText: {
+        flex: 1,
+        fontSize: 14,
+        lineHeight: 22,
     },
     sectionTitle: {
         fontSize: 18,
@@ -949,6 +1104,80 @@ const styles = StyleSheet.create({
         fontSize: 14,
         color: '#4B5563',
         lineHeight: 20,
+    },
+    reviewNameRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 6,
+    },
+    verifiedBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 3,
+        backgroundColor: '#DCFCE7',
+        borderRadius: 10,
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+    },
+    verifiedText: {
+        fontSize: 10,
+        fontWeight: '600',
+        color: '#15803D',
+    },
+    replyBox: {
+        marginTop: 10,
+        backgroundColor: '#FFFBEB',
+        borderLeftWidth: 3,
+        borderLeftColor: '#F59E0B',
+        borderRadius: 8,
+        padding: 10,
+    },
+    replyHead: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginBottom: 4,
+    },
+    replyTitle: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#B45309',
+    },
+    replyText: {
+        fontSize: 13,
+        color: '#44403C',
+        lineHeight: 19,
+    },
+    reviewLockCard: {
+        flexDirection: 'row',
+        gap: 10,
+        borderWidth: 1,
+        borderRadius: 12,
+        padding: 14,
+        marginBottom: 16,
+    },
+    reviewLockText: {
+        fontSize: 13,
+        lineHeight: 19,
+    },
+    reviewLoginBtn: {
+        marginTop: 8,
+        alignSelf: 'flex-start',
+        backgroundColor: '#eab308',
+        borderRadius: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 6,
+    },
+    reviewLoginText: {
+        color: '#FFFFFF',
+        fontWeight: '600',
+        fontSize: 13,
+    },
+    mediaHint: {
+        fontSize: 11,
+        marginTop: -6,
+        marginBottom: 12,
     },
     noReviews: {
         alignItems: 'center',

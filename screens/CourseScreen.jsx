@@ -7,6 +7,7 @@ import {
     TextInput,
     StatusBar,
     Animated,
+    BackHandler,
     RefreshControl,
     ActivityIndicator,
     Image,
@@ -15,7 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import CourseCard from "../components/cards/CourseCard";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { getAllCourses } from "../service/courseApi";
 import api from "../service/api";
 import { mapCourseToUI } from "../utils/courseMapper";
@@ -178,14 +179,31 @@ export default function CourseScreen() {
         });
     };
 
-    const handleBackPress = () => {
+    const handleBackPress = useCallback(() => {
         if (selectedCategory) {
             setSelectedCategory(null);
             setSearchQuery("");
             return;
         }
         navigation.goBack();
-    };
+    }, [navigation, selectedCategory]);
+
+    useFocusEffect(
+        useCallback(() => {
+            if (!selectedCategory && !searchQuery.trim()) return undefined;
+
+            const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+                if (searchQuery.trim()) {
+                    setSearchQuery("");
+                    return true;
+                }
+                setSelectedCategory(null);
+                return true;
+            });
+
+            return () => subscription.remove();
+        }, [searchQuery, selectedCategory])
+    );
 
     const onRefresh = async () => {
         Analytics.logEvent("courses_pull_to_refresh");

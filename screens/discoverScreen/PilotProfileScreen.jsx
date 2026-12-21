@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Image, ScrollView, Text, View } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
+import { errorText } from "../../utils/errorText";
 import api from "../../service/api";
+import { getServiceById } from "../../service/serviceApi";
+import { mapServiceToUI } from "../../utils/serviceMapper";
 import { Avatar } from "./DiscoverPilotsScreen";
 
 
@@ -10,9 +14,25 @@ export default function PilotProfileScreen({ route, navigation }) {
 
     useEffect(() => {
         api.get(
-            `/api/v1/pilots/profile/${pilotId}`, { params: coords ?? {} }
-        ).then((r) => setP(r.data?.data));
+            `/v1/pilots/profile/${pilotId}`, { params: coords ?? {} }
+        ).then((r) => setP(r.data?.data)).catch((error) => {
+            Alert.alert("Could not load this pilot", errorText(error));
+            navigation.goBack();
+        });
     }, [pilotId]);
+
+    const handleOpenService = async (serviceId) => {
+        try {
+            const service = await getServiceById(serviceId);
+            if (!service) {
+                Alert.alert("Could not load service", "This service is no longer available.");
+                return;
+            }
+            navigation.navigate("ServiceDetail", { service: mapServiceToUI(service) });
+        } catch (error) {
+            Alert.alert("Could not load service", errorText(error));
+        }
+    };
 
     if (!p) return <ActivityIndicator style={{ marginTop: 40 }} />;
     return (
@@ -86,7 +106,7 @@ export default function PilotProfileScreen({ route, navigation }) {
                 {p.specialities.map((s) => (
                     <TouchableOpacity
                         key={s.id}
-                        onPress={() => navigation.navigate("ServiceDetails", { serviceId: s.id })}
+                        onPress={() => handleOpenService(s.id)}
                         style={{
                             backgroundColor: "#fff7d6",
                             paddingHorizontal: 12,

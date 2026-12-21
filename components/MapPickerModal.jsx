@@ -1,5 +1,9 @@
 import { useState, useRef } from "react";
-import { Modal, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import { Modal, View, Text, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    trackAction,
+} from "./TrackedTouchable";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
@@ -44,7 +48,7 @@ export default function MapPickerModal({ visible, onClose, onConfirm }) {
         try {
             const addressData = await reverseGeocode(marker.latitude, marker.longitude);
             if (addressData) {
-                onConfirm(addressData);
+                onConfirm({ ...addressData, latitude: marker.latitude, longitude: marker.longitude });
                 onClose();
             } else {
                 Alert.alert("Error", "Could not determine address for this location. Please try a different spot.");
@@ -76,9 +80,15 @@ export default function MapPickerModal({ visible, onClose, onConfirm }) {
                         latitudeDelta: 0.05,
                         longitudeDelta: 0.05,
                     }}
-                    onPress={handleMapPress}
+                    onPress={trackAction("location_map_tap", handleMapPress)}
                 >
-                    <Marker coordinate={marker} draggable onDragEnd={(e) => setMarker(e.nativeEvent.coordinate)} />
+                    <Marker
+                        coordinate={marker}
+                        draggable
+                        onDragEnd={trackAction("location_marker_drag", (event) =>
+                            setMarker(event.nativeEvent.coordinate)
+                        )}
+                    />
                 </MapView>
 
                 <TouchableOpacity style={styles.currentLocationBtn} onPress={handleUseCurrentLocation} disabled={loadingLocation}>

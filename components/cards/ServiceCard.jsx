@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, TouchableOpacity, Image, Animated } from "react-native";
+import { View, Text, StyleSheet, Animated } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../TrackedTouchable";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toggleWishlist } from "../../redux/wishlistSlice";
 import { useTheme } from "../../contexts/ThemeContext";
+import FitImage from "./FitImage";
 
 export default function ServiceCard({
     title,
@@ -81,15 +83,12 @@ export default function ServiceCard({
                 isPressed && styles.cardPressed
             ]}
         >
-            {/* Decorative gradient overlay */}
-            <View style={[styles.gradientOverlay, { backgroundColor: bgColor + '15' }]} />
-
-            {/* Image Circle with glow effect */}
-            <View style={[styles.circleWrapper, { backgroundColor: bgColor + '20' }]}>
-                <View style={[styles.circle, { backgroundColor: bgColor }]}>
-                    <Image source={typeof image === "string" ? { uri: image } : image} style={styles.image} resizeMode="contain" />
-                </View>
-            </View>
+            {/* Service photo, shown whole */}
+            <FitImage
+                source={image}
+                placeholderColor={colors.textSecondary}
+                style={[styles.photo, { backgroundColor: bgColor || (isDark ? '#0F172A' : '#F1F5F9') }]}
+            />
 
             {/* Rating Badge */}
             <View style={[styles.ratingBadge, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F8F9FA', borderColor: colors.border }]}>
@@ -162,40 +161,11 @@ const styles = StyleSheet.create({
         opacity: 0.9,
     },
 
-    gradientOverlay: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: '45%',
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        opacity: 0.3,
-    },
-
-    circleWrapper: {
-        width: 90,
-        height: 90,
-        borderRadius: 45,
-        justifyContent: "center",
-        alignItems: "center",
-        alignSelf: "center",
-        padding: 6,
+    photo: {
+        marginTop: -18,
+        marginHorizontal: -14,
+        height: 110,
         marginBottom: 4,
-    },
-
-    circle: {
-        width: 78,
-        height: 78,
-        borderRadius: 39,
-        justifyContent: "center",
-        alignItems: "center",
-        alignSelf: "center",
-    },
-
-    image: {
-        width: 50,
-        height: 50,
     },
 
     ratingBadge: {
@@ -206,7 +176,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 16,
-        marginTop: 4,
+        marginTop: 8,
         gap: 3,
         borderWidth: 1,
         borderColor: '#F0F0F0',

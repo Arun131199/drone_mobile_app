@@ -1,3 +1,4 @@
+import { errorText } from "../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useRef, useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -344,13 +345,14 @@ export default function RpcBooking({ navigation, route }) {
             Analytics.logEvent("rpc_enrollment_created", { booking_for: bookingFor });
             setIsLoading(false);
 
-            navigation.navigate("RpcSlotSelection", {
+            navigation.navigate("RptoSelection", {
                 enrollmentId,
                 course,
                 userInfo: {
                     name: data.name,
                     email: data.email,
                     mobile: data.mobile,
+                    city: data.city,
                 },
             });
 
@@ -360,9 +362,7 @@ export default function RpcBooking({ navigation, route }) {
             setToast({
                 visible: true,
                 message:
-                    error?.response?.data?.message ||
-                    error?.message ||
-                    "Something went wrong. Please try again.",
+                    errorText(error, "Something went wrong. Please try again."),
 
                 type: "error",
             });

@@ -1,16 +1,12 @@
+import { errorText } from "../utils/errorText";
 import {
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-    ScrollView,
-    Animated,
-    Image,
-    Switch,
-    Alert,
-    Modal,
-    TextInput
-} from "react-native";
+    StyleSheet, Text, View, ScrollView, Animated, Image, Alert, TextInput } from "react-native";
+import { TrackedModal as Modal } from "../components/TrackedTouchable";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    TrackedSwitch as Switch,
+    trackAction,
+} from "../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
@@ -27,11 +23,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { registerForPushNotificationsAsync } from "../utils/registerForPushNotifications";
 import { updatePushToken, removePushToken } from "../service/notificationApi";
 import { uploadToCloudinary } from "../utils/cloudinaryUpload";
-import { sendOtp, verifyOtpCode, updateUserProfile } from "../service/authApi";
+import { sendOtp, verifyOtpCode, updateUserProfile, logoutUser } from "../service/authApi";
 
 export default function ProfileScreen() {
     const [notifications, setNotifications] = useState(true);
-    const { isDark, colors, toggleDarkMode } = useTheme();
+    const { colors } = useTheme();
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(30)).current;
     const scaleAnim = useRef(new Animated.Value(0.95)).current;
@@ -105,7 +101,7 @@ export default function ProfileScreen() {
 
             Alert.alert(
                 "Notifications",
-                error.message || "Could not update notifications. Please try again."
+                errorText(error, "Could not update notifications. Please try again.")
             );
         }
     };
@@ -137,11 +133,15 @@ export default function ProfileScreen() {
             "Logout",
             "Are you sure you want to logout?",
             [
-                { text: "Cancel", style: "cancel" },
+                {
+                    text: "Cancel",
+                    style: "cancel",
+                    onPress: trackAction("profile_logout_cancel"),
+                },
                 {
                     text: "Logout",
                     style: "destructive",
-                    onPress: async () => {
+                    onPress: trackAction("profile_logout_confirm", async () => {
                         try {
                             if (user?.id) {
                                 await removePushToken(user.id);
@@ -154,9 +154,10 @@ export default function ProfileScreen() {
                             return;
                         }
 
+                        logoutUser(user?.refreshToken);
                         dispatch(logout());
                         navigation.navigate("Login");
-                    }
+                    }),
                 }
             ]
         );
@@ -243,7 +244,7 @@ export default function ProfileScreen() {
                 }
             } catch (error) {
                 setOtpSending(false);
-                Alert.alert("Error", error?.response?.data?.message || "Failed to send OTP");
+                Alert.alert("Error", errorText(error, "Failed to send OTP"));
             }
             return;
         }
@@ -265,7 +266,7 @@ export default function ProfileScreen() {
                 Alert.alert("Error", res?.message || "Failed to update profile");
             }
         } catch (error) {
-            Alert.alert("Error", error?.response?.data?.message || "Failed to update profile");
+            Alert.alert("Error", errorText(error, "Failed to update profile"));
         }
     }
 
@@ -331,7 +332,7 @@ export default function ProfileScreen() {
             }
         } catch (error) {
             setOtpVerifying(false);
-            Alert.alert("Error", error?.response?.data?.message || "Verification failed");
+            Alert.alert("Error", errorText(error, "Verification failed"));
         }
     };
 
@@ -539,23 +540,6 @@ export default function ProfileScreen() {
                         />
                     </View>
 
-                    <View style={styles.settingItem}>
-                        <View style={styles.settingLeft}>
-                            <View style={[styles.settingIcon, { backgroundColor: '#FEF3C7' }]}>
-                                <Ionicons name="moon" size={20} color="#F59E0B" />
-                            </View>
-                            <View>
-                                <Text style={[styles.settingLabel, { color: colors.text }]}>Dark Mode</Text>
-                                <Text style={[styles.settingDescription, { color: colors.textSecondary }]}>Switch to dark theme</Text>
-                            </View>
-                        </View>
-                        <Switch
-                            value={isDark}
-                            onValueChange={toggleDarkMode}
-                            trackColor={{ false: '#D1D5DB', true: '#eab308' }}
-                            thumbColor={'#FFFFFF'}
-                        />
-                    </View>
                 </Animated.View>
 
                 <Animated.View

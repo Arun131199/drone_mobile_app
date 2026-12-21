@@ -1,26 +1,65 @@
 import React from "react";
-import { TouchableOpacity } from "react-native";
+import {
+  Pressable,
+  RefreshControl,
+  Switch,
+  Modal,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+} from "react-native";
 import { Analytics } from "../service/analytics";
 
-export default function TrackedTouchable({
-  trackName,
-  trackParams,
-  onPress,
-  children,
-  ...rest
-}) {
-  const handlePress = (event) => {
-    if (trackName) {
-      Analytics.logButton(trackName, trackParams);
-    }
-    if (onPress) {
-      onPress(event);
-    }
-  };
+export const trackAction = (actionName, callback, trackParams) => (...args) => {
+  Analytics.logButton(actionName, trackParams);
+  return callback?.(...args);
+};
 
-  return (
-    <TouchableOpacity {...rest} onPress={handlePress}>
-      {children}
-    </TouchableOpacity>
-  );
-}
+const createTrackedControl = (Component, callbackName, actionType) =>
+  React.forwardRef(({ trackName, trackParams, ...props }, ref) => {
+    const callback = props[callbackName];
+    const handleAction = (value) => {
+      const buttonName = trackName || props.testID || "unlabeled_action";
+      return trackAction(buttonName, callback, {
+        action_type: actionType,
+        ...(actionType === "switch_toggle" ? { value: Boolean(value) } : {}),
+        ...(trackParams || {}),
+      })(value);
+    };
+
+    return (
+      <Component
+        {...props}
+        ref={ref}
+        {...(callback ? { [callbackName]: handleAction } : {})}
+      />
+    );
+  });
+
+export const TrackedTouchableOpacity = createTrackedControl(
+  TouchableOpacity,
+  "onPress",
+  "tap"
+);
+export const TrackedPressable = createTrackedControl(Pressable, "onPress", "tap");
+export const TrackedTouchableWithoutFeedback = createTrackedControl(
+  TouchableWithoutFeedback,
+  "onPress",
+  "tap"
+);
+export const TrackedSwitch = createTrackedControl(
+  Switch,
+  "onValueChange",
+  "switch_toggle"
+);
+export const TrackedRefreshControl = createTrackedControl(
+  RefreshControl,
+  "onRefresh",
+  "refresh"
+);
+export const TrackedModal = createTrackedControl(
+  Modal,
+  "onRequestClose",
+  "modal_dismiss"
+);
+
+export default TrackedTouchableOpacity;

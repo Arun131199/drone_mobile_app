@@ -3,37 +3,88 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
 
 // const BASE_URL = "https://api.vayuratha.com/api";
-const BASE_URL = "http://192.168.88.7:8083/api";
+const BASE_URL = "http://192.168.88.6:8083/api";
 
 const api = axios.create({
   baseURL: BASE_URL,
   timeout: 15000,
 });
 
-let isRefreshing = false;
-let pendingRequests = [];
 
-const processPendingRequests = (newToken) => {
-  pendingRequests.forEach((callback) => {
-    callback(newToken);
-  });
+const NO_REFRESH_PATHS = ["/auth/login", "/auth/google", "/auth/register", "/auth/refresh", "/auth/logout", "/auth/reset-password"];
 
-  pendingRequests = [];
+const getStoredUser = async () => {
+  const storedAuth = await AsyncStorage.getItem("authState");
+  return storedAuth ? JSON.parse(storedAuth)?.user ?? null : null;
+};
+
+let refreshInProgress = null;
+
+const requestNewToken = async () => {
+  const user = await getStoredUser();
+  if (!user) return null; 
+
+  const { store } = require("../redux/store");
+  const { loginSuccess, logout, persistAuth } = require("../redux/authSlice");
+
+  try {
+    if (!user.refreshToken) throw new Error("No refresh token available");
+
+    const res = await axios.post(
+      `${BASE_URL}/auth/refresh`,
+      { refreshToken: user.refreshToken, keepSession: "true" },
+      { timeout: 15000 }
+    );
+    if (!res.data?.success || !res.data.data?.token) throw new Error("Refresh failed");
+
+    // The user logged out (or switched account) while we were waiting
+    const current = await getStoredUser();
+    if (current?.refreshToken !== user.refreshToken) return current?.token ?? null;
+
+    const newUser = { ...current, ...res.data.data };
+    // Save before anything else: the next request reads its token from storage
+    await persistAuth({ user: newUser, isLoggedIn: true });
+    store.dispatch(loginSuccess(newUser));
+    return newUser.token;
+  } catch (error) {
+    const status = error?.response?.status;
+    const sessionEnded =
+      !user.refreshToken ||
+      status === 401 ||
+      status === 403 ||
+      (status === 404 && error.response?.data?.success === false); // account deleted
+
+    // Weak network or server down: stay logged in and try again on the next request
+    if (!sessionEnded) return null;
+
+    const current = await getStoredUser();
+    if (current?.refreshToken !== user.refreshToken) return current?.token ?? null;
+
+    await persistAuth({ user: null, isLoggedIn: false });
+    store.dispatch(logout());
+    Alert.alert("Please login again", "You have been logged out. Please login to continue.", [{ text: "OK" }]);
+    return null;
+  }
+};
+
+/** A fresh token, or null when there is none. Calls made together share one request. */
+export const refreshSession = () => {
+  if (!refreshInProgress) {
+    refreshInProgress = requestNewToken().finally(() => {
+      refreshInProgress = null;
+    });
+  }
+  return refreshInProgress;
 };
 
 api.interceptors.request.use(
   async (config) => {
     try {
-      const storedAuth = await AsyncStorage.getItem("authState");
+      const token = (await getStoredUser())?.token;
 
-      if (storedAuth) {
-        const parsed = JSON.parse(storedAuth);
-        const token = parsed?.user?.token;
-
-        if (token) {
-          config.headers = config.headers || {};
-          config.headers.Authorization = `Bearer ${token}`;
-        }
+      if (token) {
+        config.headers = config.headers || {};
+        config.headers.Authorization = `Bearer ${token}`;
       }
 
       return config;
@@ -48,78 +99,30 @@ api.interceptors.response.use(
   (response) => response,
 
   async (error) => {
-    const originalRequest = error.config;
+    const request = error.config;
 
-    if (!error.response) {
+    if (
+      error.response?.status !== 401 ||
+      !request ||
+      request._retry ||
+      NO_REFRESH_PATHS.some((path) => request.url?.includes(path))
+    ) {
       return Promise.reject(error);
     }
 
-    if (
-      error.response?.status === 401 &&
-      !originalRequest._retry &&
-      !originalRequest.url?.includes("/auth/")
-    ) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          pendingRequests.push((newToken) => {
-            if (newToken) {
-              originalRequest.headers.Authorization =
-                `Bearer ${newToken}`;
+    const usedToken = String(request.headers?.Authorization || "").replace("Bearer ", "");
+    const savedToken = (await getStoredUser().catch(() => null))?.token;
 
-              resolve(api(originalRequest));
-            } else {
-              reject(error);
-            }
-          });
-        });
-      }
+    // Another request may have fetched a new token while this one was on its way
+    const token =
+      savedToken && savedToken !== usedToken
+        ? savedToken
+        : await refreshSession().catch(() => null);
 
-      originalRequest._retry = true;
-      isRefreshing = true;
+    if (!token) return Promise.reject(error);
 
-      try {
-        const storedAuth =await AsyncStorage.getItem("authState");
-        const parsed = storedAuth? JSON.parse(storedAuth): null;
-        const refreshTokenValue =parsed?.user?.refreshToken;
-
-        if (!refreshTokenValue) {
-          throw new Error("No refresh token available");
-        }
-        const refreshRes = await axios.post(`${BASE_URL}/auth/refresh`,{refreshToken: refreshTokenValue,});
-
-        if (refreshRes.data?.success) {
-          const newUserData =refreshRes.data.data;
-          const { store } =require("../redux/store");
-          const { loginSuccess } =require("../redux/authSlice");
-          store.dispatch(loginSuccess(newUserData));
-          processPendingRequests(newUserData.token);
-          originalRequest.headers.Authorization =`Bearer ${newUserData.token}`;
-          return api(originalRequest);
-
-        } else {
-          throw new Error("Refresh failed");
-        }
-      } catch (refreshError) {
-        processPendingRequests(null);
-        const refreshStatus =refreshError?.response?.status;
-
-        const refreshRejected =refreshError?.message ==="No refresh token available" ||
-         refreshError?.message ==="Refresh failed" ||refreshStatus === 401 ||refreshStatus === 403;
-
-        if (!refreshRejected) {
-          return Promise.reject(error);
-        }
-        const { store } =require("../redux/store");
-        const { logout } =require("../redux/authSlice");
-        store.dispatch(logout());
-        Alert.alert("Session Expired","Your session has expired. Please login again to continue.",[{ text: "OK" }]);
-        return Promise.reject(error);
-      } finally {
-        isRefreshing = false;
-      }
-    }
-
-    return Promise.reject(error);
+    request._retry = true;
+    return api(request); // the request interceptor adds the saved token
   }
 );
 

@@ -1,13 +1,6 @@
 import React, { useState, useEffect } from "react";
-import {
-    ScrollView,
-    View,
-    Text,
-    TouchableOpacity,
-    StyleSheet,
-    StatusBar,
-    Alert,
-} from "react-native";
+import { ScrollView, View, Text, StyleSheet, StatusBar, Alert } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import i18n from "../../localization/i18n";
 import { useTranslation } from "react-i18next";

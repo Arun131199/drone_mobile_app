@@ -1,5 +1,6 @@
 import React from "react";
-import { TouchableOpacity, Text, StyleSheet } from "react-native";
+import { Text, StyleSheet } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../TrackedTouchable";
 import { isToday, isSameDate, isDisabled } from "./calendarUtils";
 import { useTheme } from "../../contexts/ThemeContext";
 

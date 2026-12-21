@@ -1,10 +1,11 @@
+import { errorText } from "../utils/errorText";
 import { Alert } from "react-native";
 import {
   addCartItemApi,
   removeCartItemApi,
   updateCartQuantityApi,
 } from "../service/cartApi";
-import { fetchCart } from "./cartSlice";
+import { fetchCart, setLocalQuantity } from "./cartSlice";
 
 // Item type names the backend expects. Change them here if your backend uses different names.
 export const TYPE_TO_API = {
@@ -21,7 +22,7 @@ const getUserId = (getState) => getState().auth.user?.id ?? null;
 
 const showError = (error, fallback) => {
   console.error(error);
-  Alert.alert("Cart", error?.response?.data?.message || error?.message || fallback);
+  Alert.alert("Cart", errorText(error, fallback));
 };
 
 export const addToCart = (item) => async (dispatch, getState) => {
@@ -72,6 +73,71 @@ export const updateCartQuantity = ({ id, type, quantity }) => async (dispatch, g
     return { ok: false };
     
   }
+};
+
+// Quantities still being saved, by product id: { target, saved }
+const pendingQuantities = new Map();
+
+/**
+ * Sets how many of a product are in the cart (0 removes it). The screen changes at once and the
+ * saves go one after another, so quick taps on + and - always end on the last number shown.
+ */
+export const setProductQuantity = (product, quantity) => async (dispatch, getState) => {
+  const userId = getUserId(getState);
+  if (!userId) return;
+
+  const type = toApiItemType("product");
+  const { id } = product;
+  const current = getState().cart.items.find(
+    (i) => i.type === type && Number(i.id) === Number(id)
+  );
+  const target = Math.max(0, quantity);
+
+  dispatch(setLocalQuantity({
+    item: { id, type, name: product.name, price: product.price, images: product.images || [], image: product.images?.[0] },
+    quantity: target,
+  }));
+
+  const running = pendingQuantities.get(id);
+  if (running) {
+    running.target = target;
+    return;
+  }
+
+  const job = { target, saved: current?.quantity ?? 0 };
+  pendingQuantities.set(id, job);
+  try {
+    while (job.saved !== job.target) {
+      const next = job.target;
+      if (next === 0) await removeCartItemApi(userId, id, type);
+      else if (job.saved === 0) await addCartItemApi(userId, id, type, next);
+      else await updateCartQuantityApi(userId, id, type, next);
+      job.saved = next;
+    }
+  } catch (error) {
+    showError(error, "Unable to update your cart.");
+  } finally {
+    pendingQuantities.delete(id);
+    // Load the real cart once nothing is left to save, so it can't replace a newer number
+    if (pendingQuantities.size === 0 && getUserId(getState) === userId) {
+      await dispatch(fetchCart(userId));
+    }
+  }
+};
+
+/**
+ * Buy Now: makes sure the product is in the cart with at least this many. A product already in
+ * the cart keeps its number when that is enough, so pressing Buy Now twice doesn't double it.
+ */
+export const ensureInCart = (product, quantity = 1) => async (dispatch, getState) => {
+  if (!getUserId(getState) || product?.id == null) return;
+  const type = toApiItemType("product");
+  const current = getState().cart.items.find(
+    (i) => i.type === type && Number(i.id) === Number(product.id)
+  );
+  const want = Math.max(1, Number(quantity) || 1);
+  if ((current?.quantity ?? 0) >= want) return;
+  await dispatch(setProductQuantity(product, want));
 };
 
 export const removeFromCart = ({ id, type }) => async (dispatch, getState) => {

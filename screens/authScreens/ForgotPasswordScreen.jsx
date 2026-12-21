@@ -1,5 +1,10 @@
+import { errorText } from "../../utils/errorText";
 import { useEffect, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
+import { View, Text, TextInput, StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    trackAction,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -36,7 +41,7 @@ export default function ForgotPasswordScreen() {
             }
         } catch (error) {
             setLoading(false);
-            Alert.alert("Error", error?.response?.data?.message || "Failed to send OTP. Please check the email and try again.");
+            Alert.alert("Error", errorText(error, "Failed to send OTP. Please check the email and try again."));
         }
     };
 
@@ -58,7 +63,7 @@ export default function ForgotPasswordScreen() {
             }
         } catch (error) {
             setVerifyingOtp(false);
-            Alert.alert("Error", error?.response?.data?.message || "Invalid OTP. Please try again.");
+            Alert.alert("Error", errorText(error, "Invalid OTP. Please try again."));
         }
     };
 
@@ -82,14 +87,19 @@ export default function ForgotPasswordScreen() {
             setLoading(false);
             if (res?.success) {
                 Alert.alert("Success", "Your password has been reset successfully. Please login with your new password.", [
-                    { text: "OK", onPress: () => navigation.navigate("Login") }
+                    {
+                        text: "OK",
+                        onPress: trackAction("password_reset_success_dismiss", () =>
+                            navigation.navigate("Login")
+                        ),
+                    }
                 ]);
             } else {
                 Alert.alert("Error", res?.message || "Failed to reset password");
             }
         } catch (error) {
             setLoading(false);
-            Alert.alert("Error", error?.response?.data?.message || "Failed to reset password. Please try again.");
+            Alert.alert("Error", errorText(error, "Failed to reset password. Please try again."));
         }
     };
 
@@ -109,7 +119,7 @@ export default function ForgotPasswordScreen() {
             }
         } catch (error) {
             setLoading(false);
-            Alert.alert("Error", error?.response?.data?.message || "Failed to resend OTP. Please try again.");
+            Alert.alert("Error", errorText(error, "Failed to resend OTP. Please try again."));
         }
     };
 

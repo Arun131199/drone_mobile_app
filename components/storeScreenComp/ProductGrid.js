@@ -9,12 +9,13 @@ export default function ProductGrid({
   selectedCategory,
   searchText,
   onProductPress,
-  onAddToCart,
+  cartQuantities = {},
+  onQuantityChange,
   onBuyNow,
 }) {
   const filteredProducts = products.filter((item) => {
     const matchCategory = selectedCategory === "ALL" || item.category === selectedCategory;
-   
+
     const search = (searchText || "").toLowerCase();
     const matchSearch =
       !search ||
@@ -23,7 +24,7 @@ export default function ProductGrid({
     return matchCategory && matchSearch;
   });
 
-   const { colors } = useTheme();
+  const { colors } = useTheme();
 
   if (loading) {
     return (
@@ -43,31 +44,34 @@ export default function ProductGrid({
 
   return (
     <FlatList
-    style={{ flex: 1 }}
-    contentContainerStyle={styles.contentContainer}
-    data={filteredProducts}
-    keyExtractor={(item) => item.id.toString()}
-    numColumns={2}
-    columnWrapperStyle={styles.columnWrapper}
-    showsVerticalScrollIndicator={false}
-    renderItem={({ item, index }) => (
-    <StoreCard
-      image={item.images?.[0]}
-      name={item.name}
-      price={item.price}
-      ratings={item.rating}
-      discount={item.discount}
-      originalPrice={item.originalPrice}
-      category={item.category}
-      inStock={item.inStock !== false}
-      description={item.description}
-      index={index}
-      onAddCard={() => onAddToCart?.(item)}
-      onBuy={() => onBuyNow?.(item)}
-      onPress={() => onProductPress?.(item)}
+      style={{ flex: 1 }}
+      contentContainerStyle={styles.contentContainer}
+      data={filteredProducts}
+      extraData={cartQuantities}
+      keyExtractor={(item) => item.id.toString()}
+      numColumns={2}
+      columnWrapperStyle={styles.columnWrapper}
+      showsVerticalScrollIndicator={false}
+      renderItem={({ item, index }) => (
+        <StoreCard
+          image={item.images?.[0]}
+          name={item.name}
+          price={item.price}
+          ratings={item.rating}
+          discount={item.discount}
+          originalPrice={item.originalPrice}
+          category={item.categoryName || item.category}
+          inStock={item.inStock !== false}
+          description={item.description}
+          index={index}
+          stock={item.stock}
+          quantity={cartQuantities[item.id] || 0}
+          onQuantityChange={(quantity) => onQuantityChange?.(item, quantity)}
+          onBuy={() => onBuyNow?.(item)}
+          onPress={() => onProductPress?.(item)}
+        />
+      )}
     />
-  )}
-/>
   );
 }
 
@@ -84,7 +88,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 24,
   },
-  
+
   emptyContainer: {
     flex: 1,
     justifyContent: "center",

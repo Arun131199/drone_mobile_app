@@ -1,3 +1,4 @@
+import { errorText, paidErrorText, readable } from "../../utils/errorText";
 import { ScrollView, Text, View, TextInput, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -5,9 +6,10 @@ import { useDispatch, useSelector } from "react-redux";
 import { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import RazorpayCheckout from "../../components/RazorpayCheckout";
+import RefundPolicyNote from "../../components/RefundPolicyNote";
 import { createRazorpayOrder, verifyRazorpayPayment } from "../../service/paymentApi";
 import { placeOrder } from "../../service/productApi";
-import api from "../../service/api";
+import { checkCoupon, COUPON_TARGET } from "../../service/couponApi";
 import { useTheme } from "../../contexts/ThemeContext";
 import { removeFromCart } from "../../redux/cartActions";
 import TrackedTouchable from "../../components/TrackedTouchable";
@@ -16,7 +18,7 @@ import { Analytics } from "../../service/analytics";
 export default function CheckoutScreen() {
     const navigation = useNavigation();
     const route = useRoute();
-    const { items = [], totalPrice = 0, addressId } = route.params || {};
+    const { items = [], totalPrice = 0, shippingPrice = 0, addressId } = route.params || {};
     const dispatch = useDispatch();
     const { colors } = useTheme();
     const currentUser = useSelector((state) => state.auth.user);
@@ -30,14 +32,17 @@ export default function CheckoutScreen() {
 
     // Coupon state
     const [couponInput, setCouponInput] = useState("");
-    const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discountPercent, expiresAt, used }
+    const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discountAmount, finalAmount, discountPercent }
     const [couponLoading, setCouponLoading] = useState(false);
     const [couponError, setCouponError] = useState("");
 
     const originalAmount = Number(totalPrice) || 0;
-    const discountPercent = Number(appliedCoupon?.discountPercent) || 0;
-    const discountAmount = Math.round((originalAmount * discountPercent) / 100);
-    const payableAmount = appliedCoupon ? Math.max(0, originalAmount - discountAmount) : originalAmount;
+    // Delivery charge is not discounted: a coupon only lowers the price of the items (the server does the same)
+    const shippingAmount = Math.max(0, Number(shippingPrice) || 0);
+    const itemsAmount = Math.max(0, originalAmount - shippingAmount);
+    // The server works out the discount (percent or flat); it checks it again when the order is placed
+    const discountAmount = Math.min(itemsAmount, Number(appliedCoupon?.discountAmount) || 0);
+    const payableAmount = itemsAmount - discountAmount + shippingAmount;
 
     const trackItems = items.map((item) => ({
         item_id: String(item.id),
@@ -60,13 +65,11 @@ export default function CheckoutScreen() {
         setCouponLoading(true);
         setCouponError("");
         try {
-            const res = await api.get("mobile/coupons/validate", {
-                params: { code },
-            });
-            const couponData = res?.data?.data;
-            if (!couponData || !couponData.discountPercent) {
-                throw new Error(res?.data?.message || "Invalid coupon");
-            }
+            const quote = await checkCoupon(code, COUPON_TARGET.PRODUCT, itemsAmount);
+            const couponData = {
+                ...quote,
+                discountPercent: itemsAmount > 0 ? Math.round((quote.discountAmount * 100) / itemsAmount) : 0,
+            };
             setAppliedCoupon(couponData);
             Analytics.logEvent("product_coupon_applied", {
                 coupon_code: couponData.code,
@@ -75,9 +78,7 @@ export default function CheckoutScreen() {
         } catch (error) {
             setAppliedCoupon(null);
             setCouponError(
-                error?.response?.data?.message ||
-                error?.message ||
-                "Invalid or expired coupon code"
+                errorText(error, "Invalid or expired coupon code")
             );
         } finally {
             setCouponLoading(false);
@@ -103,7 +104,7 @@ export default function CheckoutScreen() {
         originalAmount,
         finalAmount: payableAmount,
         totalAmount: payableAmount,
-        paymentType: paymentInfo?.paymentType || "CASH_ON_DELIVERY",
+        paymentType: paymentInfo?.paymentType || "RAZORPAY",
         paymentId: paymentInfo?.paymentId,
         paymentReference: paymentInfo?.paymentReference,
         specialInstructions: "",
@@ -131,29 +132,23 @@ export default function CheckoutScreen() {
                 });
             } else {
                 Analytics.logEvent("order_failed", {
-                    payment_type: paymentInfo?.paymentType || "CASH_ON_DELIVERY",
+                    payment_type: paymentInfo?.paymentType || "RAZORPAY",
                 });
                 Alert.alert("Order Failed", res?.message || "Could not place order. Please try again.");
             }
         } catch (error) {
             Analytics.logEvent("order_failed", {
-                payment_type: paymentInfo?.paymentType || "CASH_ON_DELIVERY",
+                payment_type: paymentInfo?.paymentType || "RAZORPAY",
             });
-            Alert.alert("Order Failed", error?.response?.data?.message || "Could not place order. Please try again.");
+            Alert.alert(
+                "Order Failed",
+                paymentInfo?.paymentId
+                    ? paidErrorText(error, paymentInfo.paymentId)
+                    : errorText(error, "Could not place order. Please try again.")
+            );
         } finally {
             setProcessing(false);
         }
-    };
-
-    const handleCodOrder = () => {
-        Alert.alert(
-            "Confirm Order",
-            `Pay ₹${payableAmount.toLocaleString("en-IN")} on delivery. Proceed?`,
-            [
-                { text: "Cancel", style: "cancel" },
-                { text: "Place Order", onPress: () => finalizeOrder({ paymentType: "CASH_ON_DELIVERY" }) },
-            ]
-        );
     };
 
     const handleRazorpayOrder = async () => {
@@ -192,24 +187,10 @@ export default function CheckoutScreen() {
                 Alert.alert("Error", res?.message || "Failed to initiate payment");
             }
         } catch (error) {
-            console.error(
-                "product payment init failed:",
-                error?.config?.baseURL,
-                error?.config?.url,
-                error?.response?.status,
-                error?.response?.data,
-                error?.message,
-                "| payableAmount:",
-                payableAmount,
-                typeof payableAmount,
-                "| userId:",
-                currentUser?.id
-            );
+            console.warn("product payment init failed:", error?.response?.status);
             Alert.alert(
                 "Error",
-                error?.response?.data?.message ||
-                error?.message ||
-                "Failed to initiate payment. Please try again."
+                errorText(error, "Failed to initiate payment. Please try again.")
             );
         } finally {
             setProcessing(false);
@@ -238,12 +219,12 @@ export default function CheckoutScreen() {
                 });
             } else {
                 Analytics.logEvent("payment_verify_failed", { payment_type: "RAZORPAY" });
-                Alert.alert("Payment Verification Failed", "Please contact support if amount was deducted.");
+                Alert.alert("Payment Verification Failed", paidErrorText(null, data?.razorpay_payment_id));
                 setProcessing(false);
             }
         } catch (error) {
             Analytics.logEvent("payment_verify_failed", { payment_type: "RAZORPAY" });
-            Alert.alert("Payment Verification Failed", "Please contact support if amount was deducted.");
+            Alert.alert("Payment Verification Failed", paidErrorText(null, data?.razorpay_payment_id));
             setProcessing(false);
         }
     };
@@ -254,7 +235,7 @@ export default function CheckoutScreen() {
             payment_type: "RAZORPAY",
             error_code: String(data?.error?.code || "unknown"),
         });
-        Alert.alert("Payment Failed", data?.error?.description || "Your payment could not be processed.");
+        Alert.alert("Payment Failed", readable(data?.error?.description, "Your payment could not be processed."));
     };
 
     const handlePaymentCancel = () => {
@@ -262,12 +243,9 @@ export default function CheckoutScreen() {
         Analytics.logEvent("payment_cancelled", { payment_type: "RAZORPAY" });
     };
 
+    // Products are paid online only (no cash on delivery)
     const handlePayNow = () => {
-        if (paymentMethod === "COD") {
-            handleCodOrder();
-        } else {
-            handleRazorpayOrder();
-        }
+        handleRazorpayOrder();
     };
 
     return (
@@ -311,7 +289,7 @@ export default function CheckoutScreen() {
                                     setCouponInput(text);
                                     if (couponError) setCouponError("");
                                 }}
-                                placeholder="Enter coupon (e.g. Vayuratha25)"
+                                placeholder="Enter coupon code"
                                 placeholderTextColor={colors.textSecondary}
                                 autoCapitalize="characters"
                                 editable={!appliedCoupon && !couponLoading}
@@ -350,7 +328,7 @@ export default function CheckoutScreen() {
                         <View style={styles.couponAppliedBadge}>
                             <Ionicons name="checkmark-circle" size={16} color="#059669" />
                             <Text style={styles.couponAppliedText}>
-                                {appliedCoupon.code} applied ({appliedCoupon.discountPercent}% OFF · -₹{discountAmount.toLocaleString("en-IN")})
+                                {appliedCoupon.code} applied (you save ₹{discountAmount.toLocaleString("en-IN")})
                             </Text>
                         </View>
                     )}
@@ -365,6 +343,13 @@ export default function CheckoutScreen() {
                         </View>
                     ))}
 
+                    <View style={[styles.itemRow, { borderBottomColor: colors.border }]}>
+                        <Text style={[styles.itemName, { color: colors.textSecondary }]}>Shipping</Text>
+                        <Text style={[styles.itemPrice, { color: shippingAmount ? colors.text : "#059669" }]}>
+                            {shippingAmount ? `₹${shippingAmount.toFixed(2)}` : "Free"}
+                        </Text>
+                    </View>
+
                     {appliedCoupon && (
                         <>
                             <View style={styles.summaryMetaRow}>
@@ -372,7 +357,7 @@ export default function CheckoutScreen() {
                                 <Text style={styles.strikeText}>₹{originalAmount.toLocaleString("en-IN")}</Text>
                             </View>
                             <View style={styles.summaryMetaRow}>
-                                <Text style={styles.discountLabel}>Discount ({appliedCoupon.discountPercent}%)</Text>
+                                <Text style={styles.discountLabel}>Discount ({appliedCoupon.code})</Text>
                                 <Text style={styles.discountValue}>-₹{discountAmount.toLocaleString("en-IN")}</Text>
                             </View>
                         </>
@@ -428,6 +413,11 @@ export default function CheckoutScreen() {
                         </Text>
                     )}
                 </TrackedTouchable>
+                <RefundPolicyNote
+                    prefix={paymentMethod === "COD" ? "By placing this order, you agree to our" : "By paying, you agree to our"}
+                    color={colors.textSecondary}
+                    style={styles.refundNote}
+                />
             </View>
 
             <RazorpayCheckout
@@ -583,6 +573,7 @@ const styles = StyleSheet.create({
     },
     paymentTitle: { fontSize: 14, fontWeight: "600", color: "#1F2937" },
     paymentSubtitle: { fontSize: 12, color: "#6B7280", marginTop: 2 },
+    refundNote: { marginTop: 10 },
     footer: {
         padding: 16,
         borderTopWidth: 1,

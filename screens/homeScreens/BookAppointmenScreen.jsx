@@ -1,23 +1,14 @@
+import { errorText } from "../../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState, useRef, useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
-    ScrollView,
-    KeyboardAvoidingView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-    Modal,
-    FlatList,
-    Alert,
-    Animated,
-    Dimensions,
-    StatusBar,
-    Platform,
-    ActivityIndicator
-} from "react-native";
+    ScrollView, KeyboardAvoidingView, StyleSheet, Text, TextInput, View, FlatList, Alert, Animated, Dimensions, StatusBar, Platform, ActivityIndicator } from "react-native";
+import { TrackedModal as Modal } from "../../components/TrackedTouchable";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    trackAction,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from 'expo-linear-gradient';
 import Calendar from "../../components/Calendar/Calendar";
@@ -161,12 +152,12 @@ export default function BookAppointmentScreen() {
                     [
                         {
                             text: "OK",
-                            onPress: () => {
+                            onPress: trackAction("appointment_confirmation_dismiss", () => {
                                 reset();
                                 setCurrentStep(0);
                                 setSelectedDate(null);
                                 setSelectedTime(null);
-                            }
+                            }),
                         }
                     ]
                 );
@@ -175,7 +166,7 @@ export default function BookAppointmentScreen() {
             }
         } catch (error) {
             setIsSubmitting(false);
-            Alert.alert("Error", error?.response?.data?.message || "Failed to book appointment. Please try again.");
+            Alert.alert("Error", errorText(error, "Failed to book appointment. Please try again."));
         }
     };
 

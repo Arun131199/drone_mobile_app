@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Text, View } from "react-native";
+import { TrackedSwitch as Switch } from "../../components/TrackedTouchable";
+import { errorText } from "../../utils/errorText";
 import api from "../../service/api"; 
-import { PilotCardView, PilotCard } from "./../discoverScreen/DiscoverPilotsScreen";
+import { PilotCardView } from "./../discoverScreen/DiscoverPilotsScreen";
 
 export default function ServicePilotsScreen({ route, navigation }) {
     const { serviceId, serviceName, coords } = route.params;
@@ -12,14 +14,14 @@ export default function ServicePilotsScreen({ route, navigation }) {
     useEffect(() => {
         navigation.setOptions({ title: serviceName });
         setLoading(true);
-        api.get(`
-            /api/v1/pilots/discover/services/${serviceId}`,
+        api.get(`/v1/pilots/discover/services/${serviceId}`,
             {
                 params: {
                     ...(coords ?? {}), radiusKm: 30, onlineOnly
                 }
             })
             .then((res) => setPilots(res.data?.data ?? []))
+            .catch((error) => Alert.alert("Could not load pilots", errorText(error)))
             .finally(() => setLoading(false));
     }, [serviceId, onlineOnly]);
 

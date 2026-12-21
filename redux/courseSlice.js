@@ -1,3 +1,4 @@
+import { errorText } from "../utils/errorText";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { enrollCourse } from "../service/courseApi";
 
@@ -19,7 +20,7 @@ export const enrollCourses = createAsyncThunk( "course/enrollCourses",
             }
              return response; 
             } catch (error) { 
-                return rejectWithValue( error?.response?.data?.message || error?.message || "Enrollment failed" );
+                return rejectWithValue( errorText(error, "Enrollment failed") );
             } 
         });
 

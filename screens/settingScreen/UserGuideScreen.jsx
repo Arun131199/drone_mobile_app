@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, Animated } from "react-native";
+import { ScrollView, StyleSheet, Text, View, Animated } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -115,7 +116,7 @@ export default function UserGuideScreen() {
                 <GuideSection title="Managing Your Account" icon="person-circle">
                     <Step number="1" text="Go to Profile to update your name, email, mobile, or photo." />
                     <Step number="2" text="Manage delivery addresses under 'Address'." />
-                    <Step number="3" text="Enable Dark Mode, App Lock, or Notifications in Settings." />
+                    <Step number="3" text="Enable App Lock or Notifications in Settings." />
                     <Step number="4" text="View all your notifications by tapping the bell icon on Home." />
                 </GuideSection>
 

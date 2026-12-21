@@ -1,3 +1,4 @@
+import { errorText, paidErrorText, readable } from "../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -21,7 +22,7 @@ import { useNavigation } from "@react-navigation/native";
 import RazorpayCheckout from "../components/RazorpayCheckout";
 import { createRazorpayOrder, verifyRazorpayPayment } from "../service/paymentApi";
 import { enrollCourse } from "../service/courseApi";
-import api from "../service/api";
+import { checkCoupon, COUPON_TARGET } from "../service/couponApi";
 import { Analytics } from "../service/analytics";
 
 export default function CourseCheckoutScreen({ route }) {
@@ -38,13 +39,13 @@ export default function CourseCheckoutScreen({ route }) {
 
     // Coupon state
     const [couponInput, setCouponInput] = useState("");
-    const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discountPercent, expiresAt, used }
+    const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discountAmount, finalAmount, discountPercent }
     const [couponLoading, setCouponLoading] = useState(false);
     const [couponError, setCouponError] = useState("");
 
     const originalPrice = Number(course?.price ?? 499);
-    const discountPercent = appliedCoupon?.discountPercent || 0;
-    const discountAmount = Math.round((originalPrice * discountPercent) / 100);
+    // The server works out the discount (percent or flat); it is checked again when paying
+    const discountAmount = Math.min(originalPrice, Number(appliedCoupon?.discountAmount || 0));
     const discountedPrice = Math.max(0, originalPrice - discountAmount);
     const displayPrice = appliedCoupon ? discountedPrice : originalPrice;
 
@@ -105,13 +106,11 @@ export default function CourseCheckoutScreen({ route }) {
         setCouponLoading(true);
         setCouponError("");
         try {
-            const res = await api.get("mobile/coupons/validate", {
-                params: { code },
-            });
-            const couponData = res?.data?.data;
-            if (!couponData || !couponData.discountPercent) {
-                throw new Error(res?.data?.message || "Invalid coupon");
-            }
+            const quote = await checkCoupon(code, COUPON_TARGET.COURSE, originalPrice);
+            const couponData = {
+                ...quote,
+                discountPercent: originalPrice > 0 ? Math.round((quote.discountAmount * 100) / originalPrice) : 0,
+            };
             setAppliedCoupon(couponData);
             Analytics.logEvent("course_coupon_applied", {
                 course_id: String(course?.id || ""),
@@ -121,9 +120,7 @@ export default function CourseCheckoutScreen({ route }) {
         } catch (error) {
             setAppliedCoupon(null);
             setCouponError(
-                error?.response?.data?.message ||
-                error?.message ||
-                "Invalid or expired coupon code"
+                errorText(error, "Invalid or expired coupon code")
             );
         } finally {
             setCouponLoading(false);
@@ -189,7 +186,7 @@ export default function CourseCheckoutScreen({ route }) {
                 Alert.alert("Enrollment Failed", res?.message || "Something went wrong while enrolling in the course.");
             }
         } catch (error) {
-            Alert.alert("Enrollment Failed", error?.response?.data?.message || "Something went wrong while enrolling in the course.");
+            Alert.alert("Enrollment Failed", errorText(error, "Something went wrong while enrolling in the course."));
         } finally {
             setIsLoading(false);
         }
@@ -271,9 +268,7 @@ export default function CourseCheckoutScreen({ route }) {
         } catch (error) {
             Alert.alert(
                 "Enrollment Failed",
-                error?.response?.data?.message ||
-                error?.message ||
-                "Unable to submit enrollment."
+                errorText(error, "Unable to submit enrollment.")
             );
         } finally {
             setIsLoading(false);
@@ -301,11 +296,11 @@ export default function CourseCheckoutScreen({ route }) {
                 });
             } else {
                 setIsLoading(false);
-                Alert.alert("Payment Verification Failed", "Please contact support if amount was deducted.");
+                Alert.alert("Payment Verification Failed", paidErrorText(null, data?.razorpay_payment_id));
             }
         } catch (error) {
             setIsLoading(false);
-            Alert.alert("Payment Verification Failed", "Please contact support if amount was deducted.");
+            Alert.alert("Payment Verification Failed", paidErrorText(null, data?.razorpay_payment_id));
         }
     };
 
@@ -319,7 +314,7 @@ export default function CourseCheckoutScreen({ route }) {
 
         Alert.alert(
             "Payment Failed",
-            data?.error?.description || "Your payment could not be processed."
+            readable(data?.error?.description, "Your payment could not be processed.")
         );
     };
 
@@ -444,7 +439,7 @@ export default function CourseCheckoutScreen({ route }) {
                             <View style={styles.couponSuccessBanner}>
                                 <Ionicons name="checkmark-circle" size={16} color="#059669" />
                                 <Text style={styles.couponSuccessText}>
-                                    {appliedCoupon.code} applied — {appliedCoupon.discountPercent}% OFF (-₹{discountAmount})
+                                    {appliedCoupon.code} applied — you save ₹{discountAmount}
                                 </Text>
                             </View>
                         )}
@@ -457,7 +452,7 @@ export default function CourseCheckoutScreen({ route }) {
                                 </View>
                                 <View style={styles.breakdownRow}>
                                     <Text style={styles.breakdownDiscountLabel}>
-                                        Discount ({appliedCoupon.discountPercent}%)
+                                        Discount ({appliedCoupon.code})
                                     </Text>
                                     <Text style={styles.breakdownDiscountValue}>-₹{discountAmount}</Text>
                                 </View>
@@ -712,9 +707,13 @@ export default function CourseCheckoutScreen({ route }) {
                                 <Text style={styles.termsLink} onPress={() => navigation.navigate("TermsAndCondition")}>
                                     Terms & Conditions
                                 </Text>
-                                {" "}and{" "}
+                                {", "}
                                 <Text style={styles.termsLink} onPress={() => navigation.navigate("PrivacyPolicy")}>
                                     Privacy Policy
+                                </Text>
+                                {" "}and{" "}
+                                <Text style={styles.termsLink} onPress={() => navigation.navigate("RefundPolicy")}>
+                                    Refund Policy
                                 </Text>
                             </Text>
                         </TouchableOpacity>

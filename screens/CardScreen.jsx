@@ -1,10 +1,10 @@
 import { useCallback, useRef } from "react";
-import { Image, ScrollView, StyleSheet, Text, View, TouchableOpacity } from "react-native";
+import { Alert, Image, ScrollView, StyleSheet, Text, View, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
-import { removeFromCart, updateCartItem, updateCartQuantity } from "../redux/cartSlice";
+import { removeCartItem, updateCartItem } from "../redux/cartSlice";
 import { useTheme } from "../contexts/ThemeContext";
 import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
@@ -53,7 +53,7 @@ export default function CardScreen() {
                 itemType: item.type || "PRODUCTS",
                 quantity: nextQuantity,
             })
-        );
+        ).unwrap().catch((message) => Alert.alert("Cart", message));
     };
 
     const handleRemove = (item) => {
@@ -70,7 +70,7 @@ export default function CardScreen() {
                 itemId: item.id,
                 itemType: item.type || "PRODUCTS",
             })
-        );
+        ).unwrap().catch((message) => Alert.alert("Cart", message));
     };
 
     const handleProductPress = (item) => {

@@ -1,8 +1,8 @@
-import { ScrollView, Text, View, StyleSheet, TouchableOpacity, Image, Dimensions } from "react-native";
+import { ScrollView, Text, View, StyleSheet, Image, Dimensions } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
-import { removeWishlistItem } from "../../redux/wishlistSlice";
 import { useTheme } from "../../contexts/ThemeContext";
 import { removeWishlist } from "../../redux/wishlistSlice";
 

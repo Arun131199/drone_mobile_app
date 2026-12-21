@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import MapView, { Circle, Marker } from "react-native-maps";
 import * as Location from "expo-location";
 import { useNavigation } from "@react-navigation/native";
@@ -7,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { PilotCardView } from "./DiscoverPilotsScreen";
 import api from "../../service/api";
 import Toast from "../../components/Toast";
+import { Analytics } from "../../service/analytics";
 
 const RADIUS_KM = 30;
 const INDIA = { latitude: 11.1271, longitude: 78.6569, latitudeDelta: 6, longitudeDelta: 6 }; // Tamil Nadu default
@@ -38,7 +40,7 @@ export default function ServicePilotsMap({ serviceId, serviceName, colors = {}, 
 
             }
             try {
-                const res = await api.get(`/api/v1/pilots/discover/services/${serviceId}`, {
+                const res = await api.get(`/v1/pilots/discover/services/${serviceId}`, {
                     params: { ...(c ?? {}), radiusKm: RADIUS_KM },
                 });
                 if (!mounted) return;
@@ -144,7 +146,10 @@ export default function ServicePilotsMap({ serviceId, serviceName, colors = {}, 
                             <Marker
                                 key={`${p.id}-${active}`}
                                 coordinate={{ latitude: p.approxLat, longitude: p.approxLng }}
-                                onPress={() => selectPilot(p, pilots.findIndex((x) => x.id === p.id))}
+                                onPress={() => {
+                                    Analytics.logButton("pilot_map_marker_tap");
+                                    selectPilot(p, pilots.findIndex((x) => x.id === p.id));
+                                }}
                                 tracksViewChanges={false}
                                 anchor={{ x: 0.5, y: 0.5 }}
                             >

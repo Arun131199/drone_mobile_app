@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import { Controller, useForm } from "react-hook-form";
 import Svg, { Path } from "react-native-svg";
@@ -165,6 +166,8 @@ export default function LoginScreen() {
 
                 if (returnTo === "ServiceBooking") {
                     navigation.replace(returnTo, { serviceDetail });
+                } else if (returnTo === "Jobs" || returnTo === "Events") {
+                    navigation.replace("MainTabs", { screen: returnTo });
                 } else if (returnTo) {
                     navigation.replace(returnTo);
                 } else {
@@ -176,7 +179,7 @@ export default function LoginScreen() {
             }
         } catch (error) {
             Analytics.logEvent("login_failed", { method: "email" });
-            Alert.alert("Error", error?.response?.data?.message || "Login failed. Please try again.");
+            Alert.alert("Error", errorText(error, "Login failed. Please try again."));
         } finally {
             setIsLoading(false);
         }
@@ -207,6 +210,8 @@ export default function LoginScreen() {
 
                 if (returnTo === "ServiceBooking") {
                     navigation.replace(returnTo, { serviceDetail });
+                } else if (returnTo === "Jobs" || returnTo === "Events") {
+                    navigation.replace("MainTabs", { screen: returnTo });
                 } else if (returnTo) {
                     navigation.replace(returnTo);
                 } else {
@@ -220,21 +225,18 @@ export default function LoginScreen() {
 
             if (error.code === statusCodes.SIGN_IN_CANCELLED) {
                 Analytics.logEvent("login_cancelled", { method: "google" });
-                Alert.alert("User cancelled Google sign-in")
+                Alert.alert("Sign-in cancelled", "You can try again whenever you are ready")
 
             } else if (error.code === statusCodes.IN_PROGRESS) {
                 Alert.alert("Please wait", "Sign-in already in progress");
             } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
                 Analytics.logEvent("login_failed", { method: "google", reason: "play_services" });
-                Alert.alert("Error", "Google Play Services not available");
+                Alert.alert("Error", "Please update Google Play Services on your phone and try again");
             } else {
                 Analytics.logEvent("login_failed", { method: "google", reason: String(error?.code || "unknown") });
                 Alert.alert(
                     "Google Login Error",
-                    `${error?.code || "UNKNOWN"}: ${error?.response?.data?.message ||
-                    error?.message ||
-                    "Unknown error"
-                    }`
+                    errorText(error, "Google sign-in did not work. Please try again")
                 );
             }
         } finally {

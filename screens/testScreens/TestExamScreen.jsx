@@ -1,15 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    BackHandler,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    ActivityIndicator, Alert, BackHandler, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    trackAction,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
@@ -97,7 +92,10 @@ export default function TestExamScreen({ navigation, route }) {
             submittingRef.current = false;
             setSubmitting(false);
             Alert.alert("Submit failed", getErrorMessage(error, "Unable to submit your answers."), [
-                { text: "Retry", onPress: () => submitRef.current() },
+                {
+                    text: "Retry",
+                    onPress: trackAction("test_submit_retry", () => submitRef.current()),
+                },
             ]);
         }
     };
@@ -123,11 +121,17 @@ export default function TestExamScreen({ navigation, route }) {
                 "Leave the test?",
                 "Your timer keeps running. You can come back and continue until time is up.",
                 [
-                    { text: "Stay", style: "cancel" },
+                    {
+                        text: "Stay",
+                        style: "cancel",
+                        onPress: trackAction("test_exit_cancel"),
+                    },
                     {
                         text: "Leave",
                         style: "destructive",
-                        onPress: () => navigation.navigate("MainTabs", { screen: "Home" }),
+                        onPress: trackAction("test_exit_confirm", () =>
+                            navigation.navigate("MainTabs", { screen: "Home" })
+                        ),
                     },
                 ]
             );
@@ -144,8 +148,15 @@ export default function TestExamScreen({ navigation, route }) {
                 ? `${unanswered} question(s) are still unanswered.`
                 : "You have answered all the questions.",
             [
-                { text: "Review", style: "cancel" },
-                { text: "Submit", onPress: () => submitRef.current() },
+                {
+                    text: "Review",
+                    style: "cancel",
+                    onPress: trackAction("test_submit_review"),
+                },
+                {
+                    text: "Submit",
+                    onPress: trackAction("test_submit_confirm", () => submitRef.current()),
+                },
             ]
         );
     };

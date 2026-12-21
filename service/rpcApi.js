@@ -43,8 +43,10 @@ export const submitRpcEnrollment = async (data) => {
   return response.data;
 };
 
-export const createRpcPaymentOrder = async (enrollmentId) => {
-  const response = await api.post(`/v1/rpce-enroll/${enrollmentId}/payment/create`);
+/** option: "FULL", "INITIAL" (when the RPTO allows it) or "BALANCE" (after an initial payment). */
+export const createRpcPaymentOrder = async (enrollmentId, option = "FULL", couponCode = null) => {
+  const params = couponCode ? { option, couponCode } : { option };
+  const response = await api.post(`/v1/rpce-enroll/${enrollmentId}/payment/create`, null, { params });
   return response.data;
 };
 
@@ -53,9 +55,21 @@ export const verifyRpcPayment = async (data) => {
   return response.data;
 };
 
-export const getRpcSlots = async () => {
-  const response = await api.get("/v1/rpce-enroll/slots");
+export const getRpcSlots = async (rptoId) => {
+  const response = await api.get("/v1/rpce-enroll/slots", { params: rptoId ? { rptoId } : {} });
   return response.data;
+};
+
+/** Training centres with their fee and next batch date. Distances are worked out on the phone. */
+export const getRptos = async () => {
+  const response = await api.get("/v1/rpce-enroll/rptos");
+  return response.data?.data ?? [];
+};
+
+/** The logged-in customer's paid RPC bookings, with any balance still to pay. */
+export const getMyRpcBookings = async () => {
+  const response = await api.get("/v1/rpce-enroll/my");
+  return response.data?.data ?? [];
 };
 
 export const selectRpcSlot = async (enrollmentId,slotId) => {

@@ -1,14 +1,6 @@
 import React, { useRef, useState } from "react";
-import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-    TouchableOpacity,
-    StatusBar,
-    Animated,
-    Dimensions,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, View, StatusBar, Animated, Dimensions } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";

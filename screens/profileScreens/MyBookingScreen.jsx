@@ -1,25 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
-    Image,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
-    StyleSheet,
-    Modal,
-    TouchableWithoutFeedback,
-    Animated,
-    Dimensions,
-    Platform,
-} from "react-native";
+    Alert, Image, ScrollView, Text, View, StyleSheet, Animated, Dimensions, Platform } from "react-native";
+import { TrackedModal as Modal } from "../../components/TrackedTouchable";
+import {
+    TrackedRefreshControl as RefreshControl,
+    TrackedTouchableOpacity as TouchableOpacity,
+    TrackedTouchableWithoutFeedback as TouchableWithoutFeedback,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
-import { useNavigation } from "@react-navigation/native";
-import CustomDropdown from "../../components/customInputs/CustomDropdown";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { getUserOrders } from "../../service/productApi";
 import { getMyServiceBookings } from "../../service/serviceEnrollmentApi";
 import { useTheme } from "../../contexts/ThemeContext";
+import CancelBookingSheet from "../../components/CancelBookingSheet";
+import RescheduleBookingSheet from "../../components/RescheduleBookingSheet";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -36,10 +32,10 @@ const CATEGORIES = [
 ];
 
 const STATUS_COLORS = {
-    Confirmed: { color: "#059669", bg: "#ECFDF5", border: "#A7F3D0", icon: "checkmark-circle" },
-    Pending: { color: "#D97706", bg: "#FFFBEB", border: "#FDE68A", icon: "time-outline" },
-    Completed: { color: "#A16207", bg: "#FEF9C3", border: "#FDE047", icon: "checkmark-done-circle" },
-    Cancelled: { color: "#DC2626", bg: "#FEF2F2", border: "#FECACA", icon: "close-circle" },
+    Confirmed: { label: "Confirmed", color: "#059669", bg: "#ECFDF5", border: "#A7F3D0", icon: "checkmark-circle" },
+    Pending: { label: "Pending", color: "#D97706", bg: "#FFFBEB", border: "#FDE68A", icon: "time-outline" },
+    Completed: { label: "Completed", color: "#A16207", bg: "#FEF9C3", border: "#FDE047", icon: "checkmark-done-circle" },
+    Cancelled: { label: "Cancelled", color: "#DC2626", bg: "#FEF2F2", border: "#FECACA", icon: "close-circle" },
 };
 
 const CATEGORY_BADGES = {
@@ -48,15 +44,31 @@ const CATEGORY_BADGES = {
     product: { bg: "#DBEAFE", color: "#1D4ED8", label: "PRODUCT", icon: "cube" },
 };
 
+// Refund status – cancel aana service card la kaatum
+const REFUND_INFO = {
+    PENDING: { text: "Refund initiated · 5–7 working days", color: "#D97706", icon: "time-outline" },
+    PROCESSED: { text: "Refund processed", color: "#16A34A", icon: "checkmark-circle" },
+    FAILED: { text: "Refund in progress – our team is on it", color: "#DC2626", icon: "alert-circle" },
+};
+
+// Indha status la irundha cancel panna mudiyadhu (backend um check pannum)
+const CLOSED_BOOKING = ["CANCELLED", "COMPLETED", "REJECTED", "DROPPED"];
+const PILOT_AT_SITE = ["ARRIVED", "IN_PROGRESS", "COMPLETED", "CANCELLED"];
+
+const formatINR = (v) => `₹${Math.round(Number(v || 0)).toLocaleString("en-IN")}`;
+
 export default function MyBookingsScreen() {
     const currentUser = useSelector((state) => state.auth.user);
     const reduxBookings = useSelector((state) => state.booking?.bookings || []);
     const [bookings, setBookings] = useState([]);
     const [loadingBookings, setLoadingBookings] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState("all");
     const navigation = useNavigation();
     const [openFilter, setOpenFilter] = useState(false);
     const [service, setService] = useState(null);
+    const [rescheduleTarget, setRescheduleTarget] = useState(null);
+    const [cancelTarget, setCancelTarget] = useState(null); // cancel sheet open aana booking
     const { isDark, colors } = useTheme();
 
     const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -80,13 +92,19 @@ export default function MyBookingsScreen() {
 
     const mapServiceStatus = (status) => {
         if (["COMPLETED"].includes(status)) return "Completed";
-        if (["REJECTED", "DROPPED"].includes(status)) return "Cancelled";
+        if (["CANCELLED", "REJECTED", "DROPPED"].includes(status)) return "Cancelled";
         if (["PENDING", "UNDER_REVIEW", "PAYMENT_PENDING"].includes(status)) return "Pending";
         return "Confirmed";
     };
 
-    const loadAllBookings = useCallback(async () => {
-        setLoadingBookings(true);
+    const canCancelService = (item) =>
+        item.type === "service" &&
+        !String(item.id).startsWith("local-") &&
+        !CLOSED_BOOKING.includes(String(item.rawStatus || "").toUpperCase()) &&
+        !PILOT_AT_SITE.includes(String(item.pilotJobStatus || "").toUpperCase());
+
+    const loadAllBookings = useCallback(async (showLoader = true) => {
+        if (showLoader) setLoadingBookings(true);
         try {
             const [orders, serviceBookings] = await Promise.all([
                 currentUser?.id ? getUserOrders(currentUser.id).catch(() => []) : Promise.resolve([]),
@@ -106,6 +124,9 @@ export default function MyBookingsScreen() {
                     rawId: o.id,
                     type: isCourseOrder ? "course" : "product",
                     status: mapOrderStatus(o.orderStatus),
+                    rawStatus: o.orderStatus,
+                    refundAmount: o.refundAmount,
+                    refundStatus: o.refundStatus,
                     serviceImage: o.items?.[0]?.productImage || null,
                     service: o.items?.map((i) => i.productName).join(", ") || "Product Order",
                     name: o.customerName,
@@ -131,6 +152,7 @@ export default function MyBookingsScreen() {
                 type: "service",
                 status: mapServiceStatus(s.status),
                 rawStatus: s.status,
+                pilotJobStatus: s.pilotJobStatus,
                 serviceImage: null,
                 service: s.serviceName,
                 serviceName: s.serviceName,
@@ -154,6 +176,11 @@ export default function MyBookingsScreen() {
                 siteLat: s.siteLat,
                 siteLng: s.siteLng,
                 pilotCurrentArea: s.pilotCurrentArea,
+                // cancel + refund
+                cancelReasonText: s.cancelReasonText,
+                cancellationFee: s.cancellationFee,
+                refundAmount: s.refundAmount,
+                refundStatus: s.refundStatus,
                 sortDate: s.createdAt,
                 rawData: s,
             }));
@@ -193,23 +220,36 @@ export default function MyBookingsScreen() {
 
             setBookings(combined);
         } catch {
-            // Keep existing state on error
+           
         } finally {
-            setLoadingBookings(false);
+            if (showLoader) setLoadingBookings(false);
         }
     }, [currentUser?.id, currentUser?.email, currentUser?.serviceOtp, reduxBookings]);
 
-    useEffect(() => {
-        loadAllBookings();
+    const onRefresh = useCallback(async () => {
+        setRefreshing(true);
+        try {
+            await loadAllBookings(false);
+        } finally {
+            setRefreshing(false);
+        }
     }, [loadAllBookings]);
 
+    useFocusEffect(
+        useCallback(() => {
+            loadAllBookings();
+        }, [loadAllBookings])
+    );
+
     useEffect(() => {
-        Animated.loop(
+        const loop = Animated.loop(
             Animated.sequence([
                 Animated.timing(headerGlow, { toValue: 1, duration: 2000, useNativeDriver: true }),
                 Animated.timing(headerGlow, { toValue: 0, duration: 2000, useNativeDriver: true }),
             ])
-        ).start();
+        );
+        loop.start();
+        return () => loop.stop();
     }, [headerGlow]);
 
     const categoryCounts = useMemo(() => ({
@@ -254,6 +294,12 @@ export default function MyBookingsScreen() {
         }
     };
 
+    const handleCancelled = (result) => {
+        setCancelTarget(null);
+        Alert.alert("Booking cancelled", result?.message || "Your booking has been cancelled.");
+        loadAllBookings();
+    };
+
     useEffect(() => {
         if (openFilter) {
             Animated.parallel([
@@ -279,8 +325,6 @@ export default function MyBookingsScreen() {
 
     const getStatusConfig = (status) => STATUS_COLORS[status] || STATUS_COLORS.Pending;
     const getCategoryBadgeStyle = (type) => CATEGORY_BADGES[type] || CATEGORY_BADGES.product;
-
-    // ── EMPTY STATE ──
     if (!loadingBookings && bookings.length === 0) {
         return (
             <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -296,28 +340,39 @@ export default function MyBookingsScreen() {
                     <View style={{ width: 40 }} />
                 </View>
 
-                <View style={styles.emptyState}>
-                    <View style={[styles.emptyIconOuter, { backgroundColor: isDark ? "rgba(234,179,8,0.08)" : "#FFFBEB" }]}>
-                        <View style={[styles.emptyIconInner, { backgroundColor: isDark ? "rgba(234,179,8,0.15)" : BRAND_GOLD_SOFT }]}>
-                            <Ionicons name="receipt-outline" size={48} color={BRAND_GOLD} />
+                <ScrollView
+                    contentContainerStyle={{ flexGrow: 1 }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={refreshing}
+                            onRefresh={onRefresh}
+                            tintColor={BRAND_GOLD}
+                            colors={[BRAND_GOLD]}
+                        />
+                    }
+                >
+                    <View style={styles.emptyState}>
+                        <View style={[styles.emptyIconOuter, { backgroundColor: isDark ? "rgba(234,179,8,0.08)" : "#FFFBEB" }]}>
+                            <View style={[styles.emptyIconInner, { backgroundColor: isDark ? "rgba(234,179,8,0.15)" : BRAND_GOLD_SOFT }]}>
+                                <Ionicons name="receipt-outline" size={48} color={BRAND_GOLD} />
+                            </View>
                         </View>
+                        <Text style={[styles.emptyTitle, { color: colors.text }]}>No Orders Yet</Text>
+                        <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+                            Your order history will appear here. Start exploring our services, products, and courses.
+                        </Text>
+                        <TouchableOpacity style={styles.emptyCta} onPress={() => navigation.navigate("Home")} activeOpacity={0.85}>
+                            <Ionicons name="compass-outline" size={18} color="#FFF" />
+                            <Text style={styles.emptyCtaText}>Explore Now</Text>
+                        </TouchableOpacity>
                     </View>
-                    <Text style={[styles.emptyTitle, { color: colors.text }]}>No Orders Yet</Text>
-                    <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-                        Your order history will appear here. Start exploring our services, products, and courses.
-                    </Text>
-                    <TouchableOpacity style={styles.emptyCta} onPress={() => navigation.navigate("Home")} activeOpacity={0.85}>
-                        <Ionicons name="compass-outline" size={18} color="#FFF" />
-                        <Text style={styles.emptyCtaText}>Explore Now</Text>
-                    </TouchableOpacity>
-                </View>
+                </ScrollView>
             </SafeAreaView>
         );
     }
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-            {/* ── HEADER ── */}
             <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
                 <TouchableOpacity
                     onPress={() => navigation.navigate("MainTabs", { screen: "Home" })}
@@ -438,6 +493,14 @@ export default function MyBookingsScreen() {
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.scrollContent}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={refreshing}
+                            onRefresh={onRefresh}
+                            tintColor={BRAND_GOLD}
+                            colors={[BRAND_GOLD]}
+                        />
+                    }
                 >
                     {loadingBookings && (
                         <View style={styles.loadingContainer}>
@@ -446,10 +509,14 @@ export default function MyBookingsScreen() {
                     )}
 
                     {filteredBookings.length > 0 ? (
-                        filteredBookings.map((item, index) => {
+                        filteredBookings.map((item) => {
                             const statusConfig = getStatusConfig(item.status);
                             const catBadge = getCategoryBadgeStyle(item.type);
                             const isServiceItem = item.type === "service";
+                            const isCancelled = isServiceItem && String(item.rawStatus || "").toUpperCase() === "CANCELLED";
+                            const showCancel = canCancelService(item);
+                            const isCancelledOrder = !isServiceItem && item.rawStatus === "CANCELLED";
+                            const refundInfo = isCancelled || isCancelledOrder ? REFUND_INFO[item.refundStatus] : null;
 
                             const CardWrapper = isServiceItem ? TouchableOpacity : View;
 
@@ -463,10 +530,13 @@ export default function MyBookingsScreen() {
                                         styles.bookingCard,
                                         { backgroundColor: colors.card, borderColor: colors.border },
                                         isServiceItem && styles.bookingCardService,
+                                        isCancelled && styles.bookingCardCancelled,
                                     ]}
                                 >
                                     {/* Service accent bar */}
-                                    {isServiceItem && <View style={styles.serviceAccentBar} />}
+                                    {isServiceItem && (
+                                        <View style={[styles.serviceAccentBar, isCancelled && { backgroundColor: "#DC2626" }]} />
+                                    )}
 
                                     {/* Image */}
                                     {item.serviceImage && (
@@ -517,8 +587,8 @@ export default function MyBookingsScreen() {
                                             </View>
                                         )}
 
-                                        {/* OTP Banner */}
-                                        {isServiceItem && item.startJobOtp && (
+                                        {/* OTP Banner – cancel aana booking ku kaatta koodadhu */}
+                                        {isServiceItem && item.startJobOtp && !isCancelled && (
                                             <View style={styles.otpBanner}>
                                                 <View style={styles.otpBannerLeft}>
                                                     <View style={styles.otpIconCircle}>
@@ -527,6 +597,26 @@ export default function MyBookingsScreen() {
                                                     <Text style={styles.otpLabel}>Start Job OTP</Text>
                                                 </View>
                                                 <Text style={styles.otpCode}>{item.startJobOtp}</Text>
+                                            </View>
+                                        )}
+
+                                        {/* Cancelled: reason + refund */}
+                                        {(isCancelled || (isCancelledOrder && refundInfo)) && (
+                                            <View style={[styles.cancelInfo, { backgroundColor: isDark ? "rgba(220,38,38,0.12)" : "#FEF2F2" }]}>
+                                                {!!item.cancelReasonText && (
+                                                    <Text style={[styles.cancelReason, { color: colors.textSecondary }]} numberOfLines={2}>
+                                                        Reason: {item.cancelReasonText}
+                                                    </Text>
+                                                )}
+                                                {refundInfo && (
+                                                    <View style={styles.refundRow}>
+                                                        <Ionicons name={refundInfo.icon} size={14} color={refundInfo.color} />
+                                                        <Text style={[styles.refundText, { color: refundInfo.color }]}>
+                                                            {Number(item.refundAmount) > 0 ? `${formatINR(item.refundAmount)} · ` : ""}
+                                                            {refundInfo.text}
+                                                        </Text>
+                                                    </View>
+                                                )}
                                             </View>
                                         )}
 
@@ -566,12 +656,42 @@ export default function MyBookingsScreen() {
                                         {/* Service CTA */}
                                         {isServiceItem && (
                                             <View style={styles.serviceCta}>
+                                                {showCancel && (
+                                                    <TouchableOpacity
+                                                        onPress={() => setRescheduleTarget(item)}
+                                                        style={[styles.cancelBtn, styles.rescheduleBtn]}
+                                                        activeOpacity={0.8}
+                                                        hitSlop={6}
+                                                    >
+                                                        <Ionicons name="calendar-outline" size={15} color={BRAND_GOLD_DARK} />
+                                                        <Text style={[styles.cancelBtnText, { color: BRAND_GOLD_DARK }]}>Reschedule</Text>
+                                                    </TouchableOpacity>
+                                                )}
+                                                {showCancel ? (
+                                                    <TouchableOpacity
+                                                        onPress={() => setCancelTarget(item)}
+                                                        style={styles.cancelBtn}
+                                                        activeOpacity={0.8}
+                                                        hitSlop={6}
+                                                    >
+                                                        <Ionicons name="close-circle-outline" size={15} color="#DC2626" />
+                                                        <Text style={styles.cancelBtnText}>Cancel</Text>
+                                                    </TouchableOpacity>
+                                                ) : (
+                                                    <View />
+                                                )}
                                                 <View style={styles.serviceCtaLeft}>
-                                                    <Ionicons name="shield-checkmark-outline" size={14} color={BRAND_GOLD_DARK} />
-                                                    <Text style={styles.serviceCtaText}>View OTP & track pilot</Text>
-                                                </View>
-                                                <View style={styles.serviceCtaArrow}>
-                                                    <Ionicons name="arrow-forward" size={14} color="#FFF" />
+                                                    <Ionicons
+                                                        name={isCancelled ? "document-text-outline" : "shield-checkmark-outline"}
+                                                        size={14}
+                                                        color={BRAND_GOLD_DARK}
+                                                    />
+                                                    <Text style={styles.serviceCtaText}>
+                                                        {isCancelled ? "View details" : "View OTP & track pilot"}
+                                                    </Text>
+                                                    <View style={styles.serviceCtaArrow}>
+                                                        <Ionicons name="arrow-forward" size={14} color="#FFF" />
+                                                    </View>
                                                 </View>
                                             </View>
                                         )}
@@ -682,6 +802,31 @@ export default function MyBookingsScreen() {
                         </Animated.View>
                     </TouchableWithoutFeedback>
                 </Modal>
+
+                {/* ── CANCEL SHEET ── */}
+                <CancelBookingSheet
+                    visible={!!cancelTarget}
+                    bookingId={cancelTarget?.rawId}
+                    onClose={() => setCancelTarget(null)}
+                    onCancelled={handleCancelled}
+                    onReschedule={() => {
+                        setRescheduleTarget(cancelTarget);
+                        setCancelTarget(null);
+                    }}
+                />
+                <RescheduleBookingSheet
+                    visible={!!rescheduleTarget}
+                    booking={rescheduleTarget}
+                    onClose={() => {
+                        setRescheduleTarget(null);
+                        loadAllBookings(false);
+                    }}
+                    onRescheduled={(result) => {
+                        setRescheduleTarget(null);
+                        Alert.alert("Date changed", result?.message || "Your booking date has been changed.");
+                        loadAllBookings(false);
+                    }}
+                />
             </View>
         </SafeAreaView>
     );
@@ -733,19 +878,11 @@ const styles = StyleSheet.create({
         borderRadius: 4,
         backgroundColor: BRAND_GOLD,
     },
-
     categoryScrollView: {
-        maxHeight: 60, 
-        flexGrow: 0,   
+        maxHeight: 60,
+        flexGrow: 0,
         marginTop: 10,
     },
-    categoryRow: {
-        paddingHorizontal: 16,
-        gap: 8,
-        alignItems: "center", 
-    },
-
-    // Category pills
     categoryRow: {
         paddingHorizontal: 16,
         paddingTop: 12,
@@ -756,7 +893,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
-        height:40,
+        height: 40,
         paddingHorizontal: 14,
         paddingVertical: 8,
         borderRadius: 999,
@@ -828,6 +965,10 @@ const styles = StyleSheet.create({
     bookingCardService: {
         shadowOpacity: 0.1,
         shadowColor: BRAND_GOLD,
+    },
+    bookingCardCancelled: {
+        shadowOpacity: 0.04,
+        shadowColor: "#000",
     },
     serviceAccentBar: {
         position: "absolute",
@@ -922,6 +1063,12 @@ const styles = StyleSheet.create({
         fontVariant: ["tabular-nums"],
     },
 
+    // Cancelled info
+    cancelInfo: { borderRadius: 12, padding: 10, marginBottom: 10, gap: 6 },
+    cancelReason: { fontSize: 12.5, lineHeight: 17 },
+    refundRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    refundText: { fontSize: 12.5, fontWeight: "700", flex: 1 },
+
     contactGrid: { flexDirection: "row", gap: 14, marginBottom: 10 },
     contactItem: { flexDirection: "row", alignItems: "center", gap: 5, flex: 1 },
     contactText: { fontSize: 12.5, fontWeight: "500", flex: 1 },
@@ -940,6 +1087,8 @@ const styles = StyleSheet.create({
 
     serviceCta: {
         flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
         alignItems: "center",
         justifyContent: "space-between",
         marginTop: 6,
@@ -957,6 +1106,19 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
     },
+    cancelBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: "#FECACA",
+        backgroundColor: "#FEF2F2",
+    },
+    rescheduleBtn: { borderColor: "#FDE68A", backgroundColor: BRAND_GOLD_SOFT },
+    cancelBtnText: { fontSize: 12, fontWeight: "700", color: "#DC2626" },
 
     // Empty state
     emptyState: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 40 },

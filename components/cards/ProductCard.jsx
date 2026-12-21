@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from "react-redux";
 import { toggleWishlist  } from "../../redux/wishlistSlice";
 import { useTheme } from "../../contexts/ThemeContext";
+import FitImage from "./FitImage";
 
 const { width } = Dimensions.get('window');
 
@@ -194,20 +195,10 @@ export default function ProductCard({
                     )}
 
                     {/* IMAGE */}
-                    <View style={[
-                        styles.imageContainer,
-                        { height: imageHeight, backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }
-                    ]}>
-                        <Image
-                            source={typeof primaryImage === "string" ? { uri: primaryImage } : primaryImage}
-                            style={styles.image}
-                            resizeMode="cover"
-                        />
-                        <LinearGradient
-                            colors={['transparent', 'rgba(0,0,0,0.25)']}
-                            style={styles.imageOverlay}
-                        />
-                    </View>
+                    <FitImage
+                        source={primaryImage}
+                        style={{ height: imageHeight, backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }}
+                    />
 
                     {/* CONTENT */}
                     <View style={styles.contentContainer}>

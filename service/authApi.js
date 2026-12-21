@@ -26,9 +26,10 @@ export const googleAuth = async (idToken) => {
   return res.data;
 };
 
-export const refreshAccessToken = async (refreshToken) => {
-  const res = await api.post("/auth/refresh", { refreshToken });
-  return res.data;
+/** Ends this phone's session on the server. The app logs out even when this fails. */
+export const logoutUser = async (refreshToken) => {
+  if (!refreshToken) return;
+  await api.post("/auth/logout", { refreshToken }, { timeout: 5000 }).catch(() => {});
 };
 
 export const sendOtps = async (identifier, otpType) => {

@@ -1,17 +1,10 @@
+import { errorText } from "../../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
 import {
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "../../components/Toast";
@@ -78,7 +71,7 @@ export default function RepairDrone() {
                 `Request #${created.id}\nModel: ${created.droneModel}\nProblem: ${created.problemType}\nService: ${created.serviceMethod}\n\nWe'll get back to you with an estimate shortly.`
             );
         } catch (e) {
-            Toast.alert("Submission Failed", e?.message || "Please try again");
+            Toast.alert("Submission Failed", errorText(e, "Please try again"));
         } finally {
             setSubmitting(false);
         }

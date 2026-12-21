@@ -19,7 +19,7 @@ export const uploadToCloudinary = async (localUri) => {
   const data = await res.json();
 
   if (!res.ok) {
-    throw new Error(data?.error?.message || "Image upload failed");
+    throw new Error("The photo could not be uploaded. Please try again");
   }
 
   return data.secure_url;

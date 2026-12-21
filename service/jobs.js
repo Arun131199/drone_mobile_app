@@ -15,6 +15,12 @@ export const getOpenJobsApi = async () => {
     return unwrapResponse(response, "Could not load job openings");
 };
 
+/** Visible categories, already in the order set on the admin dashboard. */
+export const getJobCategoriesApi = async () => {
+    const response = await api.get("/jobs/categories");
+    return unwrapResponse(response, "Could not load job categories");
+};
+
 export const applyForJobApi = async (
     jobId,
     { name, email, mobileNumber, gender, resumeFile, portfolioUrl, coverNote }

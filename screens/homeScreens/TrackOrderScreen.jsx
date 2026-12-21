@@ -1,21 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState, useEffect, useRef } from "react";
 import {
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
-    StyleSheet,
-    Animated,
-    Dimensions,
-    StatusBar,
-    Platform,
-    TextInput,
-    Modal,
-    FlatList,
-    Image,
-    Alert
-} from "react-native";
+    ScrollView, Text, View, StyleSheet, Animated, Dimensions, StatusBar, Platform, TextInput, FlatList, Image, Alert } from "react-native";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    TrackedModal as Modal,
+    trackAction,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from "@react-navigation/native";
@@ -25,7 +16,9 @@ import { getUserOrders } from "../../service/productApi";
 import { useTheme } from "../../contexts/ThemeContext";
 
 import { cancelOrder } from "../../service/productApi";
+import RefundStatusCard from "../../components/RefundStatusCard";
 import ReplacementRequestModal from "../../components/ReplacementRequestModal";
+import ShipmentCard from "../../components/ShipmentCard";
 
 const { width } = Dimensions.get('window');
 ;
@@ -119,8 +112,8 @@ export default function TrackOrdersScreen() {
             progress: statusToProgress[order.orderStatus] ?? 0,
             price: `₹${order.totalAmount}`,
             quantity: totalQty,
-            trackingNumber: order.paymentReference || order.orderId,
-            courier: "Vayuratha Logistics",
+            trackingNumber: order.trackingNumber || null,
+            courier: order.courierName || null,
             timeline,
             raw: order,
         };
@@ -391,7 +384,7 @@ export default function TrackOrdersScreen() {
                             <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Price:</Text>
                             <Text style={[styles.metaValue, { color: colors.text }]}>{order.price}</Text>
                         </View>
-                        {order.status !== 'confirmed' && (
+                        {!!order.courier && (
                             <View style={styles.metaItem}>
                                 <Ionicons name="bus" size={16} color={colors.textSecondary} />
                                 <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Courier:</Text>
@@ -401,7 +394,9 @@ export default function TrackOrdersScreen() {
                         <View style={styles.metaItem}>
                             <Ionicons name="barcode" size={16} color={colors.textSecondary} />
                             <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>Tracking:</Text>
-                            <Text style={[styles.metaValue, { color: colors.text }]}>{order.trackingNumber}</Text>
+                            <Text style={[styles.metaValue, { color: colors.text }]}>
+                                {order.trackingNumber || "Shared once your order is shipped"}
+                            </Text>
                         </View>
                     </View>
 
@@ -422,6 +417,22 @@ export default function TrackOrdersScreen() {
                     </View>
                 </LinearGradient>
             </View>
+
+            {order.raw?.orderStatus !== "CANCELLED" && <ShipmentCard order={order.raw} colors={colors} />}
+
+            {order.raw?.orderStatus === "CANCELLED" && !!order.raw.refundStatus && (
+                <View style={{ marginTop: 16, marginHorizontal: 16 }}>
+                    <RefundStatusCard
+                        noun="Order"
+                        booking={{
+                            status: "CANCELLED",
+                            refundStatus: order.raw.refundStatus,
+                            refundAmount: order.raw.refundAmount,
+                            refundId: order.raw.refundId,
+                        }}
+                    />
+                </View>
+            )}
 
             {/* Timeline */}
             <View style={[styles.timelineContainer, { backgroundColor: colors.background }]}>
@@ -558,6 +569,11 @@ export default function TrackOrdersScreen() {
                         <View style={styles.productCardFooter}>
                             <View style={styles.productCardMeta}>
                                 <Text style={[styles.productCardId, { color: colors.textSecondary }]}>{item.id}</Text>
+                                {!!item.trackingNumber && item.raw?.orderStatus !== "CANCELLED" && (
+                                    <Text style={[styles.productCardId, { color: "#B45309" }]} numberOfLines={1}>
+                                        {item.courier ? `${item.courier}: ` : "Tracking: "}{item.trackingNumber}
+                                    </Text>
+                                )}
                                 <Text style={[styles.productCardDate, { color: colors.textSecondary }]}>{item.orderDate}</Text>
                             </View>
                             <View style={styles.productCardPrice}>
@@ -585,20 +601,13 @@ export default function TrackOrdersScreen() {
         const statusMessage = alreadyCancelled
             ? "This order has already been cancelled."
             : "Your order has been cancelled successfully.";
-        const paymentType = String(
-            order.raw?.paymentType ?? order.raw?.paymentMethod ?? ""
-        ).trim().toUpperCase();
+        const refundStatus = order.raw?.refundStatus;
 
-        if (paymentType === "RAZORPAY") {
-            const amount = order.raw?.totalAmount;
-            const refundMessage = amount != null
-                ? `A refund of ₹${amount} will be credited to your original payment method within 4-5 working days.`
-                : "Your payment will be refunded to your original payment method within 4-5 working days.";
-            return `${statusMessage} ${refundMessage}`;
-        }
-
-        if (paymentType === "CASH_ON_DELIVERY" || paymentType === "COD") {
+        if (refundStatus === "NOT_APPLICABLE") {
             return `${statusMessage} No payment was collected, so no refund is due.`;
+        }
+        if (refundStatus) {
+            return `${statusMessage} The full amount you paid will be refunded to your original payment method within 5–7 working days.`;
         }
 
         return statusMessage;
@@ -609,19 +618,25 @@ export default function TrackOrdersScreen() {
             "Cancel Order",
             `Are you sure you want to cancel order ${order.id}? This action cannot be undone.`,
             [
-                { text: "No", style: "cancel" },
+                {
+                    text: "No",
+                    style: "cancel",
+                    onPress: trackAction("order_cancel_declined"),
+                },
                 {
                     text: "Yes, Cancel",
                     style: "destructive",
-                    onPress: async () => {
+                    onPress: trackAction("order_cancel_confirm", async () => {
                         setCancelling(true);
                         try {
                             const res = await cancelOrder(order.raw?.id || order.id, currentUser.id, "Cancelled by customer");
                             setCancelling(false);
 
                             if (res?.success) {
-                                Alert.alert("Order Cancelled", getCancellationMessage(order));
-                                setSelectedOrder(mapOrderToUI(res.data));
+                                const updated = mapOrderToUI(res.data);
+                                Alert.alert("Order Cancelled", getCancellationMessage(updated));
+                                setSelectedOrder(updated);
+                                setTrackingResult((prev) => (prev ? updated : prev));
                             } else if (res?.message === "This order can no longer be cancelled") {
                                 // Backend already processed an earlier attempt successfully
                                 Alert.alert("Order Cancelled", getCancellationMessage(order, true));
@@ -638,7 +653,7 @@ export default function TrackOrdersScreen() {
                                 "We couldn't confirm the cancellation due to a network issue. Please pull down to refresh and check your order status."
                             );
                         }
-                    }
+                    }),
                 }
             ]
         );

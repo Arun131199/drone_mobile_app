@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/errorText";
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -36,7 +37,7 @@ export default function OrderConfirmationScreen() {
 
             Alert.alert(
                 "Failed",
-                err?.response?.data?.message || "Could not send invoice email."
+                errorText(err, "Could not send invoice email.")
             );
         } finally {
             setEmailing(false);
@@ -55,7 +56,7 @@ export default function OrderConfirmationScreen() {
 
             Alert.alert(
                 "Failed",
-                err?.message || "Could not download invoice. Please try again."
+                errorText(err, "Could not download invoice. Please try again.")
             );
         } finally {
             setDownloading(false);

@@ -1,7 +1,7 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
-import { Animated, Easing, View, Text, StyleSheet, Platform, TouchableOpacity } from "react-native";
-import { useRef, useEffect } from "react";
+import { Animated, AppState, Easing, View, Text, StyleSheet, Platform, TouchableOpacity } from "react-native";
+import { useRef, useEffect, useCallback, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HomeScreen from "../screens/HomeScreen";
 
@@ -11,6 +11,9 @@ import { useSelector } from "react-redux";
 import { useTheme } from "../contexts/ThemeContext";
 import CourseScreen from "../screens/CourseScreen";
 import JobsScreen from "../screens/jobScreen/JobScreen";
+import EventsScreen from "../screens/EventsScreen";
+import { getEventsTabConfig } from "../service/eventsApi";
+import { Analytics } from "../service/analytics";
 
 const Tab = createBottomTabNavigator();
 
@@ -18,7 +21,6 @@ const TabBarButton = ({ children, onPress, accessibilityState, focused }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const translateYAnim = useRef(new Animated.Value(0)).current;
 
-  // Determine if tab is focused - with fallback
   const isFocused = focused || (accessibilityState && accessibilityState.selected);
 
   useEffect(() => {
@@ -58,7 +60,6 @@ const TabBarButton = ({ children, onPress, accessibilityState, focused }) => {
   );
 };
 
-// Custom Tab Bar Icon with badge
 const TabIcon = ({ focused, color, size, iconName, badgeCount }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
@@ -91,9 +92,38 @@ export default function TabNavigator() {
   const cartCount = useSelector((state) => state.cart.totalQuantity);
   const { isDark, colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const [showEventsTab, setShowEventsTab] = useState(false);
+
+  // The admin dashboard decides whether the Events tab shows. The tab also stays hidden while no
+  // event is live. On a network error the last known state is kept, so the tab does not flicker.
+  const syncEventsVisibility = useCallback(async () => {
+    try {
+      const config = await getEventsTabConfig();
+      setShowEventsTab(config.eventsTabEnabled && config.activeEventsCount > 0);
+    } catch {
+      // keep the current state
+    }
+  }, []);
+
+  useEffect(() => {
+    syncEventsVisibility();
+    const timer = setInterval(syncEventsVisibility, 60000);
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") syncEventsVisibility();
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [syncEventsVisibility]);
 
   return (
     <Tab.Navigator
+      screenListeners={({ route }) => ({
+        focus: () => {
+          Analytics.logScreen(route.name);
+        },
+      })}
       screenOptions={({ route }) => ({
         headerShown: false,
         animation: "fade",
@@ -151,6 +181,9 @@ export default function TabNavigator() {
               break;
             case "Courses":
               iconName = focused ? "book" : "book-outline";
+              break;
+            case "Events":
+              iconName = focused ? "sparkles" : "sparkles-outline";
               break;
             default:
               iconName = "home-outline";
@@ -215,6 +248,15 @@ export default function TabNavigator() {
           tabBarLabel: 'Jobs',
         }}
       />
+      {showEventsTab && (
+        <Tab.Screen
+          name="Events"
+          component={EventsScreen}
+          options={{
+            tabBarLabel: 'Events',
+          }}
+        />
+      )}
 
     </Tab.Navigator>
   );

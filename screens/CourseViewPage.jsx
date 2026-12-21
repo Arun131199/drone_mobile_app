@@ -76,7 +76,8 @@ export default function CourseViewPage({ route, navigation }) {
         }
     };
 
-    const toggleWishlist = () => {
+    // Not named toggleWishlist: that is the redux action this calls (same name made it call itself forever)
+    const handleToggleWishlist = () => {
         Analytics.logButton(
             isWishlisted ? "remove_course_from_wishlist" : "add_course_to_wishlist",
             {
@@ -100,10 +101,12 @@ export default function CourseViewPage({ route, navigation }) {
 
     // Get truncated description
     const getDescription = () => {
-        if (isExpanded || getData?.description.length <= 150) {
-            return getData?.description;
+        // A course saved without a description must not crash the page
+        const text = getData?.description || "";
+        if (isExpanded || text.length <= 150) {
+            return text;
         }
-        return getData?.description.substring(0, 150) + "...";
+        return text.substring(0, 150) + "...";
     };
 
     const handleEnrollNow = () => {
@@ -259,7 +262,7 @@ export default function CourseViewPage({ route, navigation }) {
                             <View style={styles.bannerStatDivider} />
                             <View style={styles.bannerStat}>
                                 <Ionicons name="time" size={16} color="#FFFFFF" />
-                                <Text style={styles.bannerStatText}>{getData.duration || 4} weeks</Text>
+                                <Text style={styles.bannerStatText}>{/^\d+$/.test(String(getData.duration ?? "").trim()) ? `${getData.duration} weeks` : (getData.duration || "4 weeks")}</Text>
                             </View>
                         </View>
                     </View>
@@ -270,7 +273,7 @@ export default function CourseViewPage({ route, navigation }) {
                     <View style={styles.actionButtons}>
                         <TouchableOpacity
                             style={[styles.actionButton, isWishlisted && styles.actionButtonActive]}
-                            onPress={toggleWishlist}
+                            onPress={handleToggleWishlist}
                             activeOpacity={0.7}
                         >
                             <Ionicons
@@ -310,7 +313,7 @@ export default function CourseViewPage({ route, navigation }) {
                         <Text style={styles.description}>
                             {getDescription()}
                         </Text>
-                        {data.description.length > 150 && (
+                        {(getData?.description || data?.description || "").length > 150 && (
                             <TouchableOpacity onPress={toggleReadMore} activeOpacity={0.7}>
                                 <Text style={styles.readMoreText}>
                                     {isExpanded ? "Read Less" : "Read More"}
@@ -343,14 +346,16 @@ export default function CourseViewPage({ route, navigation }) {
                     </View>
 
                     {/* Schedule */}
+
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>📅 Course Schedule</Text>
+
                         {getData.courseSchedule?.map((item, index) => (
                             <View key={item.id ?? index} style={styles.scheduleCard}>
                                 <View style={styles.scheduleHeader}>
                                     <View style={styles.dayBadge}>
                                         <Text style={styles.dayText}>
-                                            Day {item.dayNumber}
+                                            {item.day || `Day ${item.dayNumber}`}
                                         </Text>
                                     </View>
                                 </View>
@@ -382,6 +387,7 @@ export default function CourseViewPage({ route, navigation }) {
                             </View>
                         ))}
                     </View>
+
 
                     {/* Course Highlights */}
                     <View style={styles.section}>
@@ -471,7 +477,7 @@ export default function CourseViewPage({ route, navigation }) {
             >
                 <TouchableOpacity
                     style={styles.wishlistButton}
-                    onPress={toggleWishlist}
+                    onPress={handleToggleWishlist}
                     activeOpacity={0.7}
                 >
                     <Ionicons

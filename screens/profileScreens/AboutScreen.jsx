@@ -340,6 +340,10 @@ export default function AboutScreen({ navigation }) {
                             <TouchableOpacity onPress={() => navigation.navigate("TermsAndCondition")}>
                                 <Text style={styles.footerLink}>Terms of Service</Text>
                             </TouchableOpacity>
+                            <View style={[styles.footerDivider, { backgroundColor: colors.border }]} />
+                            <TouchableOpacity onPress={() => navigation.navigate("RefundPolicy")}>
+                                <Text style={styles.footerLink}>Refund Policy</Text>
+                            </TouchableOpacity>
                         </View>
                     </View>
                 </ScrollView>
@@ -650,6 +654,8 @@ const styles = StyleSheet.create({
     },
     footerLinks: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
         alignItems: 'center',
         marginTop: 8,
         gap: 12,

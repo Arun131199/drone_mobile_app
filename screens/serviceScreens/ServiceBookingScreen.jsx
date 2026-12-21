@@ -1,36 +1,37 @@
+import { errorText, paidErrorText, readable } from "../../utils/errorText";
 import { useEffect, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { TrackedModal as Modal } from "../../components/TrackedTouchable";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    trackAction,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Calendar from "../../components/Calendar/Calendar";
 import MapPickerModal from "../../components/MapPickerModal";
 import RazorpayCheckout from "../../components/RazorpayCheckout";
+import RefundPolicyNote from "../../components/RefundPolicyNote";
+import TimeSlotPicker, { slotHour } from "../../components/TimeSlotPicker";
 import { useDispatch, useSelector } from "react-redux";
 import { addBooking } from "../../redux/bookingSlice";
 import { addAddress, setAddresses } from "../../redux/addressSlice";
 import { addUserAddress, getUserAddresses } from "../../service/addressApi";
 import {
     createServiceRazorpayOrder,
+    getBookingSlots,
     submitServiceBooking,
     verifyServiceRazorpayPayment,
 } from "../../service/serviceEnrollmentApi";
 import { getServicePackages } from "../../service/serviceApi";
+import { checkCoupon, COUPON_TARGET } from "../../service/couponApi";
 import { useTheme } from "../../contexts/ThemeContext";
 
 const BRAND_GOLD = "#eab308";
 const BRAND_GOLD_SOFT = "#FEF9C3";
+// Used only when the server list cannot be loaded
+const FALLBACK_SLOTS = ["07:00 AM", "09:30 AM", "04:30 PM"];
 const BYPASS_RAZORPAY_MODAL = true;
 
 const isValidIndianMobile = (val) => /^[6-9]\d{9}$/.test(String(val || "").trim());
@@ -151,7 +152,14 @@ export default function ServiceBookingScreen({ route, navigation }) {
         tomorrow.setHours(0, 0, 0, 0);
         return tomorrow;
     });
-    const [selectedTimeSlot, setSelectedTimeSlot] = useState("07:00 AM");
+    const [selectedTimeSlot, setSelectedTimeSlot] = useState(null);
+    const [allSlots, setAllSlots] = useState(FALLBACK_SLOTS);
+
+    useEffect(() => {
+        getBookingSlots()
+            .then((list) => list.length > 0 && setAllSlots(list))
+            .catch(() => {});
+    }, []);
     const [calendarVisible, setCalendarVisible] = useState(false);
 
     // Map Picker & Address Form Modal State
@@ -184,22 +192,24 @@ export default function ServiceBookingScreen({ route, navigation }) {
         return "";
     }, [mobile, activeAddressObj?.mobile, user?.mobile]);
 
+    useEffect(() => {
+        if (!fullName.trim()) {
+            const n = user?.name || activeAddressObj?.fullName || "";
+            if (n) setFullName(n);
+        }
+        if (!isValidIndianMobile(mobile)) {
+            const m = [user?.mobile, activeAddressObj?.mobile].find(isValidIndianMobile);
+            if (m) setMobile(String(m).trim());
+        }
+        if (!email.trim() && user?.email) setEmail(user.email);
+
+    }, [user?.name, user?.mobile, user?.email, activeAddressObj?.id]);
+
+    const isValidEmail = (val) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(val || "").trim());
+
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const [siteCoords, setSiteCoords] = useState({
-        latitude: activeAddressObj?.latitude ?? activeAddressObj?.lat ?? null,
-        longitude: activeAddressObj?.longitude ?? activeAddressObj?.lng ?? null,
-    });
-
-    useEffect(() => {
-        if (activeAddressObj) {
-            const lat = activeAddressObj.latitude ?? activeAddressObj.lat ?? null;
-            const lng = activeAddressObj.longitude ?? activeAddressObj.lng ?? null;
-            if (lat != null && lng != null) {
-                setSiteCoords({ latitude: Number(lat), longitude: Number(lng) });
-            }
-        }
-    }, [activeAddressObj]);
+    const hasMapPin = activeAddressObj?.latitude != null && activeAddressObj?.longitude != null;
 
     useEffect(() => {
         let mounted = true;
@@ -242,18 +252,14 @@ export default function ServiceBookingScreen({ route, navigation }) {
 
     const handleMapConfirm = (addressData) => {
         setMapPickerVisible(false);
-        if (addressData?.latitude != null && addressData?.longitude != null) {
-            setSiteCoords({
-                latitude: Number(addressData.latitude),
-                longitude: Number(addressData.longitude),
-            });
-        }
         setAddressForm((prev) => ({
             ...prev,
             streetName: addressData?.address || "",
             pincode: addressData?.postalCode || prev.pincode || "",
             city: addressData?.city || prev.city || "",
             state: addressData?.state || prev.state || "",
+            latitude: addressData?.latitude ?? null,
+            longitude: addressData?.longitude ?? null,
         }));
         setAddressFormModalVisible(true);
     };
@@ -287,6 +293,8 @@ export default function ServiceBookingScreen({ route, navigation }) {
             country: "India",
             landmark: addressForm.landmark?.trim() || "",
             isDefault: Boolean(addressForm.isDefault),
+            latitude: addressForm.latitude ?? null,
+            longitude: addressForm.longitude ?? null,
         };
 
         setSavingAddress(true);
@@ -311,7 +319,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
             setMobile(savedItem.mobile || mobile);
             setAddressFormModalVisible(false);
         } catch (err) {
-            Alert.alert("Error", err?.response?.data?.message || "Failed to save address.");
+            Alert.alert("Error", errorText(err, "Failed to save address."));
         } finally {
             setSavingAddress(false);
         }
@@ -320,10 +328,55 @@ export default function ServiceBookingScreen({ route, navigation }) {
     const dateCards = useMemo(() => getUpcomingDays(dateWindowStart, 3), [dateWindowStart]);
     const monthLabel = selectedDate.toLocaleDateString("en-US", { month: "short" });
 
-    const timeSlots = ["07:00 AM", "09:30 AM", "04:30 PM"];
+    // Today: only the times that are still ahead
+    const now = new Date();
+    const timeSlots = selectedDate.toDateString() === now.toDateString()
+        ? allSlots.filter((s) => slotHour(s) > now.getHours() + now.getMinutes() / 60)
+        : allSlots;
 
-    // Bill Calculation (Service Fare + 18% GST)
-    const serviceFare = Number(activePackage?.price || 0);
+    // Coupon: lowers the service fare; GST is worked out on the lower fare (the server does the same)
+    const [couponInput, setCouponInput] = useState("");
+    const [serviceCoupon, setServiceCoupon] = useState(null);
+    const [couponBusy, setCouponBusy] = useState(false);
+    const [couponError, setCouponError] = useState("");
+    const baseFare = Number(activePackage?.price || 0);
+    useEffect(() => {
+        // A coupon was checked against one package's price
+        setServiceCoupon(null);
+        setCouponError("");
+    }, [activePackage?.id]);
+
+    const applyServiceCoupon = async () => {
+        const code = couponInput.trim();
+        if (!code) {
+            setCouponError("Please enter a coupon code");
+            return;
+        }
+        if (!activePackage) {
+            setCouponError("Please select a package first");
+            return;
+        }
+        setCouponBusy(true);
+        setCouponError("");
+        try {
+            setServiceCoupon(await checkCoupon(code, COUPON_TARGET.SERVICE, baseFare));
+        } catch (error) {
+            setServiceCoupon(null);
+            setCouponError(errorText(error, "Invalid or expired coupon code"));
+        } finally {
+            setCouponBusy(false);
+        }
+    };
+
+    const removeServiceCoupon = () => {
+        setServiceCoupon(null);
+        setCouponInput("");
+        setCouponError("");
+    };
+
+    // Bill Calculation (Service Fare - coupon + 18% GST)
+    const couponDiscount = serviceCoupon ? Math.min(baseFare, Number(serviceCoupon.discountAmount) || 0) : 0;
+    const serviceFare = baseFare - couponDiscount;
     const gstAmount = Math.round(serviceFare * 0.18);
     const totalPayable = serviceFare + gstAmount;
 
@@ -333,54 +386,6 @@ export default function ServiceBookingScreen({ route, navigation }) {
         a.getDate() === b.getDate();
 
     // Step 1: Create Razorpay Order & Open <RazorpayCheckout /> Modal
-    // const handleConfirmAndPay = async () => {
-    //     if (!activePackage) {
-    //         Alert.alert("Select Package", "Please select a service package.");
-    //         return;
-    //     }
-    //     if (!activeAddressText.trim()) {
-    //         Alert.alert("Select Address", "Please pick your service location on the map.", [
-    //             { text: "Pick on Map", onPress: handleChangeAddressPress },
-    //         ]);
-    //         return;
-    //     }
-    //     if (!fullName.trim() || !mobile.trim() || !email.trim()) {
-    //         Alert.alert("Profile Details Missing", "Please ensure your name, mobile, and email are set.");
-    //         return;
-    //     }
-    //     if (!selectedTimeSlot) {
-    //         Alert.alert("Select Time Slot", "Please select a preferred time slot.");
-    //         return;
-    //     }
-
-    //     setIsSubmitting(true);
-    //     try {
-    //         const orderRes = await createServiceRazorpayOrder(activePackage.id);
-    //         setIsSubmitting(false);
-
-    //         if (!orderRes?.success || !orderRes?.data?.orderId) {
-    //             Alert.alert("Payment Error", orderRes?.message || "Could not create Razorpay order.");
-    //             return;
-    //         }
-
-    //         const orderPayload = orderRes.data;
-    //         setRazorpayOrder({
-    //             ...orderPayload,
-    //             key: orderPayload.keyId,
-    //             razorpayOrderId: orderPayload.orderId,
-    //             name: "Vayuratha",
-    //             description: `${serviceDetail.service_name} (${activePackage.name})`,
-    //         });
-    //         setRazorpayVisible(true);
-    //     } catch (error) {
-    //         setIsSubmitting(false);
-    //         Alert.alert(
-    //             "Payment Error",
-    //             error?.response?.data?.message || "Failed to initiate payment. Please try again."
-    //         );
-    //     }
-    // };    
-
     const handleConfirmAndPay = async () => {
         if (!activePackage) {
             Alert.alert("Select Package", "Please select a service package.");
@@ -388,39 +393,33 @@ export default function ServiceBookingScreen({ route, navigation }) {
         }
         if (!activeAddressText.trim()) {
             Alert.alert("Select Address", "Please pick your service location on the map.", [
-                { text: "Pick on Map", onPress: handleChangeAddressPress },
+                {
+                    text: "Pick on Map",
+                    onPress: trackAction("service_booking_pick_address_on_map", handleChangeAddressPress),
+                },
             ]);
             return;
         }
-        if (!fullName.trim() || !email.trim()) {
-            Alert.alert("Profile Details Missing", "Please ensure your name and email are set.");
+        if (!fullName.trim()) {
+            Alert.alert("Name required", "Please enter your full name in Contact details.");
             return;
         }
         if (!isValidIndianMobile(resolvedMobile)) {
-            Alert.alert(
-                "Mobile Number Required",
-                "Please tap Change on Service Address to enter a valid 10-digit mobile number.",
-                [{ text: "Add Address & Mobile", onPress: handleChangeAddressPress }]
-            );
+            Alert.alert("Mobile required", "Please enter a valid 10-digit mobile number in Contact details.");
             return;
         }
-        if (!selectedTimeSlot) {
-            Alert.alert("Select Time Slot", "Please select a preferred time slot.");
+        if (!isValidEmail(email)) {
+            Alert.alert("Email required", "Please enter a valid email in Contact details. We send your booking receipt here.");
             return;
         }
-
-        if (BYPASS_RAZORPAY_MODAL) {
-            await handlePaymentSuccess({
-                razorpay_payment_id: `TEST_BYPASS_${Date.now()}`,
-                razorpay_order_id: `ORDER_BYPASS_${Date.now()}`,
-                razorpay_signature: "BYPASSED_FOR_DEV_TESTING",
-            });
+        if (!timeSlots.includes(selectedTimeSlot)) {
+            Alert.alert("Select time", "Please select the time that suits you.");
             return;
         }
 
         setIsSubmitting(true);
         try {
-            const orderRes = await createServiceRazorpayOrder(activePackage.id);
+            const orderRes = await createServiceRazorpayOrder(activePackage.id, serviceCoupon?.code || null);
             setIsSubmitting(false);
 
             if (!orderRes?.success || !orderRes?.data?.orderId) {
@@ -441,91 +440,13 @@ export default function ServiceBookingScreen({ route, navigation }) {
             setIsSubmitting(false);
             Alert.alert(
                 "Payment Error",
-                error?.response?.data?.message || "Failed to initiate payment. Please try again."
+                errorText(error, "Failed to initiate payment. Please try again.")
             );
         }
     };
 
+
     // Step 2: Verify Payment, Submit Service Enrollment & Navigate to Separate OTP Page
-    // const handlePaymentSuccess = async (paymentData) => {
-    //     setRazorpayVisible(false);
-    //     setIsSubmitting(true);
-
-    //     const formattedDate = selectedDate.toLocaleDateString("en-IN", {
-    //         day: "numeric",
-    //         month: "long",
-    //         year: "numeric",
-    //     });
-    //     const singleLineAddress = activeAddressText.replace(/\n+/g, ", ").trim();
-
-    //     try {
-    //         const verifyRes = await verifyServiceRazorpayPayment({
-    //             razorpayOrderId: paymentData.razorpay_order_id,
-    //             razorpayPaymentId: paymentData.razorpay_payment_id,
-    //             razorpaySignature: paymentData.razorpay_signature,
-    //         });
-
-    //         if (!verifyRes?.success) {
-    //             setIsSubmitting(false);
-    //             Alert.alert("Payment Verification Failed", verifyRes?.message || "Signature mismatch.");
-    //             return;
-    //         }
-
-    //         const res = await submitServiceBooking({
-    //             fullName: fullName.trim(),
-    //             serviceId: serviceDetail?.backendId || serviceDetail?.id,
-    //             serviceName: serviceDetail.service_name,
-    //             packageId: activePackage.id,
-    //             email: email.trim(),
-    //             mobileNumber: mobile.trim(),
-    //             bookingDate: formattedDate,
-    //             slotTime: selectedTimeSlot,
-    //             address: singleLineAddress,
-    //             additionalNotes: notes.trim() || "N/A",
-    //             paymentReference: paymentData.razorpay_payment_id,
-    //         });
-
-    //         setIsSubmitting(false);
-
-    //         if (res?.success) {
-    //             const created = res.data || {};
-    //             const bookingPayload = {
-    //                 id: created.id || Date.now(),
-    //                 serviceEnrollmentId: created.serviceEnrollmentId,
-    //                 name: fullName.trim(),
-    //                 mobile: mobile.trim(),
-    //                 email: email.trim(),
-    //                 address: singleLineAddress,
-    //                 service: serviceDetail.service_name,
-    //                 packageName: created.packageName || activePackage.name,
-    //                 amount: totalPayable,
-    //                 paymentStatus: "PAID",
-    //                 paymentReference: paymentData.razorpay_payment_id,
-    //                 startJobOtp: created.startJobOtp,
-    //                 serviceImage: serviceDetail.primaryImageUrl,
-    //                 date: formattedDate,
-    //                 time: selectedTimeSlot,
-    //                 status: created.status || "PENDING",
-    //             };
-
-    //             dispatch(addBooking(bookingPayload));
-
-    //             navigation.replace("BookingOtp", {
-    //                 booking: bookingPayload,
-    //             });
-    //         } else {
-    //             Alert.alert("Booking Failed", res?.message || "Payment succeeded, but booking failed.");
-    //         }
-    //     } catch (error) {
-    //         setIsSubmitting(false);
-    //         Alert.alert(
-    //             "Error",
-    //             error?.response?.data?.message || "Failed to finalize service booking."
-    //         );
-    //     }
-    // };
-
-
     const handlePaymentSuccess = async (paymentData) => {
         setRazorpayVisible(false);
         setIsSubmitting(true);
@@ -536,59 +457,35 @@ export default function ServiceBookingScreen({ route, navigation }) {
             year: "numeric",
         });
         const singleLineAddress = activeAddressText.replace(/\n+/g, ", ").trim();
-        const isBypassPayment =
-            paymentData?.razorpay_signature === "BYPASSED_FOR_DEV_TESTING" ||
-            String(paymentData?.razorpay_payment_id || "").startsWith("TEST_BYPASS_");
 
         try {
-            if (!isBypassPayment) {
-                const verifyRes = await verifyServiceRazorpayPayment({
-                    razorpayOrderId: paymentData.razorpay_order_id,
-                    razorpayPaymentId: paymentData.razorpay_payment_id,
-                    razorpaySignature: paymentData.razorpay_signature,
-                });
+            const verifyRes = await verifyServiceRazorpayPayment({
+                razorpayOrderId: paymentData.razorpay_order_id,
+                razorpayPaymentId: paymentData.razorpay_payment_id,
+                razorpaySignature: paymentData.razorpay_signature,
+            });
 
-                if (!verifyRes?.success) {
-                    setIsSubmitting(false);
-                    Alert.alert(
-                        "Payment Verification Failed",
-                        verifyRes?.message || "Signature mismatch."
-                    );
-                    return;
-                }
-            }
-
-            let res;
-            try {
-                res = await submitServiceBooking({
-                    fullName: fullName.trim(),
-                    serviceId: serviceDetail?.backendId || serviceDetail?.id,
-                    serviceName: serviceDetail.service_name,
-                    packageId: activePackage.id,
-                    email: email.trim(),
-                    mobileNumber: resolvedMobile,
-                    bookingDate: formattedDate,
-                    slotTime: selectedTimeSlot,
-                    address: singleLineAddress,
-                    additionalNotes: notes.trim() || "N/A",
-                    paymentReference: paymentData.razorpay_payment_id,
-                    siteLat: siteCoords.latitude,
-                    siteLng: siteCoords.longitude,
-                });
-                console.log("BOOKING_SUCCESS_RES:", JSON.stringify(res));
-            } catch (apiError) {
-                console.log(
-                    "BOOKING_API_ERROR:",
-                    apiError?.response?.status,
-                    JSON.stringify(apiError?.response?.data || apiError?.message)
-                );
+            if (!verifyRes?.success) {
                 setIsSubmitting(false);
-                Alert.alert(
-                    "API Error",
-                    JSON.stringify(apiError?.response?.data || apiError?.message || "Request failed")
-                );
+                Alert.alert("Payment Verification Failed", paidErrorText(null, paymentData?.razorpay_payment_id));
                 return;
             }
+
+            const res = await submitServiceBooking({
+                fullName: fullName.trim(),
+                serviceId: serviceDetail?.backendId || serviceDetail?.id,
+                serviceName: serviceDetail.service_name,
+                packageId: activePackage.id,
+                email: email.trim(),
+                mobileNumber: resolvedMobile,
+                bookingDate: formattedDate,
+                slotTime: selectedTimeSlot,
+                address: singleLineAddress,
+                siteLat: hasMapPin ? activeAddressObj.latitude : null,
+                siteLng: hasMapPin ? activeAddressObj.longitude : null,
+                additionalNotes: notes.trim() || "N/A",
+                paymentReference: paymentData.razorpay_payment_id,
+            });
 
             setIsSubmitting(false);
 
@@ -619,16 +516,13 @@ export default function ServiceBookingScreen({ route, navigation }) {
                     booking: bookingPayload,
                 });
             } else {
-                Alert.alert(
-                    "Booking Failed",
-                    res?.message || "Payment succeeded, but booking failed."
-                );
+                Alert.alert("Booking Failed", readable(res?.message, paidErrorText(null, paymentData?.razorpay_payment_id)));
             }
         } catch (error) {
             setIsSubmitting(false);
             Alert.alert(
                 "Error",
-                error?.response?.data?.message || "Failed to finalize service booking."
+                paidErrorText(error, paymentData?.razorpay_payment_id)
             );
         }
     };
@@ -637,7 +531,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
         setRazorpayVisible(false);
         Alert.alert(
             "Payment Failed",
-            data?.error?.description || "Your payment could not be processed."
+            readable(data?.error?.description, "Your payment could not be processed.")
         );
     };
 
@@ -745,6 +639,11 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                         ? activeAddressText
                                         : "Tap Change to pick your service location on map"}
                                 </Text>
+                                {activeAddressObj && !hasMapPin && (
+                                    <Text style={styles.noPinText}>
+                                        This address has no map location. Tap Change and pick it on the map, so nearby pilots can find you.
+                                    </Text>
+                                )}
                             </View>
                             <TouchableOpacity onPress={handleChangeAddressPress} hitSlop={8}>
                                 <Text style={styles.changeLink}>Change</Text>
@@ -811,40 +710,47 @@ export default function ServiceBookingScreen({ route, navigation }) {
                     {/* 3. Select Time Slot */}
                     <View style={styles.sectionBlock}>
                         <Text style={[styles.sectionHeading, { color: headingColor }]}>
-                            Select time slot
+                            Select time
                         </Text>
-                        <View style={styles.threeColRow}>
-                            {timeSlots.map((slot) => {
-                                const selected = selectedTimeSlot === slot;
-                                return (
-                                    <TouchableOpacity
-                                        key={slot}
-                                        onPress={() => setSelectedTimeSlot(slot)}
-                                        activeOpacity={0.8}
-                                        style={[
-                                            styles.slotCard,
-                                            {
-                                                backgroundColor: selected
-                                                    ? isDark
-                                                        ? "rgba(234, 179, 8, 0.14)"
-                                                        : BRAND_GOLD_SOFT
-                                                    : cardBg,
-                                                borderColor: selected ? BRAND_GOLD : borderCol,
-                                            },
-                                        ]}
-                                    >
-                                        <Text
-                                            style={[
-                                                styles.slotText,
-                                                { color: selected ? "#854D0E" : headingColor },
-                                            ]}
-                                        >
-                                            {slot}
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
+                        <TimeSlotPicker slots={timeSlots} value={selectedTimeSlot} onChange={setSelectedTimeSlot} />
+                    </View>
+
+                    
+
+                    {/* Coupon */}
+                    <View style={styles.sectionBlock}>
+                        <Text style={[styles.sectionHeading, { color: headingColor }]}>
+                            Coupon
+                        </Text>
+                        <View style={styles.couponRow}>
+                            <TextInput
+                                style={[styles.couponInput, { color: headingColor, borderColor: borderCol, backgroundColor: cardBg }]}
+                                placeholder="Enter coupon code"
+                                placeholderTextColor="#94A3B8"
+                                autoCapitalize="characters"
+                                autoCorrect={false}
+                                value={couponInput}
+                                onChangeText={(t) => { setCouponInput(t); setCouponError(""); }}
+                                editable={!serviceCoupon && !couponBusy}
+                                accessibilityLabel="Coupon code"
+                            />
+                            <TouchableOpacity
+                                style={[styles.couponButton, couponBusy && { opacity: 0.6 }]}
+                                onPress={serviceCoupon ? removeServiceCoupon : applyServiceCoupon}
+                                disabled={couponBusy}
+                                accessibilityRole="button"
+                            >
+                                {couponBusy
+                                    ? <ActivityIndicator size="small" color="#FFFFFF" />
+                                    : <Text style={styles.couponButtonText}>{serviceCoupon ? "Remove" : "Apply"}</Text>}
+                            </TouchableOpacity>
                         </View>
+                        {!!couponError && <Text style={styles.couponError}>{couponError}</Text>}
+                        {!!serviceCoupon && (
+                            <Text style={styles.couponOk}>
+                                {serviceCoupon.code} applied — you save {formatINR(couponDiscount)}
+                            </Text>
+                        )}
                     </View>
 
                     {/* 4. Bill Summary */}
@@ -866,9 +772,20 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                     Service fare
                                 </Text>
                                 <Text style={[styles.billValue, { color: headingColor }]}>
-                                    {formatINR(serviceFare)}
+                                    {formatINR(baseFare)}
                                 </Text>
                             </View>
+
+                            {couponDiscount > 0 && (
+                                <View style={[styles.billRow, { marginTop: 12 }]}>
+                                    <Text style={[styles.billLabel, { color: "#059669" }]}>
+                                        Coupon ({serviceCoupon.code})
+                                    </Text>
+                                    <Text style={[styles.billValue, { color: "#059669" }]}>
+                                        -{formatINR(couponDiscount)}
+                                    </Text>
+                                </View>
+                            )}
 
                             <View style={[styles.billRow, { marginTop: 12 }]}>
                                 <Text style={[styles.billLabel, { color: isDark ? colors.textSecondary : "#475569" }]}>
@@ -926,6 +843,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
                         <Ionicons name="lock-closed-outline" size={13} color="#64748B" />
                         <Text style={styles.secureCaptionText}>Secure checkout • Instant booking</Text>
                     </View>
+                    <RefundPolicyNote style={styles.refundNote} />
                 </View>
 
                 {/* Calendar Modal */}
@@ -1104,7 +1022,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
                 userInfo={{ name: fullName, email, mobile: resolvedMobile }}
                 onSuccess={handlePaymentSuccess}
                 onFailure={handlePaymentFailure}
-                onCancel={handlePaymentCancel}
+                onCancel={trackAction("service_booking_payment_cancel", handlePaymentCancel)}
             />
         </SafeAreaView>
     );
@@ -1156,16 +1074,14 @@ const styles = StyleSheet.create({
     },
     dateDayText: { fontSize: 13, fontWeight: "600", marginBottom: 4 },
     dateNumText: { fontSize: 18, fontWeight: "800", fontVariant: ["tabular-nums"] },
-    slotCard: {
-        flex: 1,
-        borderRadius: 12,
-        borderWidth: 1.5,
-        paddingVertical: 14,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    slotText: { fontSize: 13.5, fontWeight: "700", fontVariant: ["tabular-nums"] },
+    noPinText: { fontSize: 12.5, lineHeight: 18, color: "#A16207", marginTop: 6 },
     billRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    couponRow: { flexDirection: "row", gap: 8 },
+    couponInput: { flex: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, fontSize: 14.5, letterSpacing: 1 },
+    couponButton: { backgroundColor: "#eab308", borderRadius: 12, paddingHorizontal: 18, justifyContent: "center", alignItems: "center", minWidth: 88 },
+    couponButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
+    couponError: { color: "#DC2626", fontSize: 12.5, marginTop: 6 },
+    couponOk: { color: "#059669", fontSize: 13, fontWeight: "700", marginTop: 6 },
     billLabel: { fontSize: 14.5, fontWeight: "500" },
     billValue: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
     billDivider: { height: 1, marginVertical: 14 },
@@ -1199,6 +1115,7 @@ const styles = StyleSheet.create({
         marginTop: 8,
     },
     secureCaptionText: { fontSize: 12.5, color: "#64748B", fontWeight: "500" },
+    refundNote: { marginTop: 4 },
     modalOverlay: {
         flex: 1,
         backgroundColor: "rgba(15, 23, 42, 0.5)",

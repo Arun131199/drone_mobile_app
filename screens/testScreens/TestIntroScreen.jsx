@@ -1,21 +1,15 @@
 import { useCallback, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    ActivityIndicator, Alert, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSelector } from "react-redux";
 import { useTheme } from "../../contexts/ThemeContext";
 import RazorpayCheckout from "../../components/RazorpayCheckout";
-import TrackedTouchable from "../../components/TrackedTouchable";
+import RefundPolicyNote from "../../components/RefundPolicyNote";
+import TrackedTouchable, { trackAction } from "../../components/TrackedTouchable";
 import {
     confirmTestPayment,
     formatPrice,
@@ -143,8 +137,15 @@ export default function TestIntroScreen({ navigation }) {
                 "Verifying payment",
                 `${getErrorMessage(error, "We could not verify your payment yet.")} If money was deducted, tap Retry.`,
                 [
-                    { text: "Later", style: "cancel" },
-                    { text: "Retry", onPress: finishPayment },
+                    {
+                        text: "Later",
+                        style: "cancel",
+                        onPress: trackAction("test_payment_verification_later"),
+                    },
+                    {
+                        text: "Retry",
+                        onPress: trackAction("test_payment_verification_retry", finishPayment),
+                    },
                 ]
             );
             return;
@@ -277,6 +278,7 @@ export default function TestIntroScreen({ navigation }) {
                             <Text style={styles.primaryButtonText}>Start Test · {formatPrice(test.price)}</Text>
                         )}
                     </TrackedTouchable>
+                    <RefundPolicyNote color={colors.textSecondary} style={{ marginTop: 8 }} />
                 </View>
             </>
         );
@@ -309,7 +311,7 @@ export default function TestIntroScreen({ navigation }) {
                 }}
                 onSuccess={handlePaymentSuccess}
                 onFailure={handlePaymentFailure}
-                onCancel={handlePaymentCancel}
+                onCancel={trackAction("test_payment_cancel", handlePaymentCancel)}
             />
         </SafeAreaView>
     );

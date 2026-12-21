@@ -1,25 +1,23 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { errorText } from "../../utils/errorText";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Animated,
-    FlatList,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    ActivityIndicator, Alert, Animated, BackHandler, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { TrackedModal as Modal } from "../../components/TrackedTouchable";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    trackAction,
+} from "../../components/TrackedTouchable";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import * as DocumentPicker from "expo-document-picker";
-import { applyForJobApi, getOpenJobsApi } from "../../service/jobs";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
+import { applyForJobApi, getJobCategoriesApi, getOpenJobsApi } from "../../service/jobs";
 import Toast from "../../components/Toast";
+
+// Tile for open jobs that have no category yet, so they never disappear from the app.
+const OTHER_CATEGORY_ID = "other";
 
 const GENDER_OPTIONS = ["MALE", "FEMALE", "OTHER"];
 
@@ -172,6 +170,36 @@ const JobCard = ({ item, onViewDetails, onApply, index }) => {
     );
 };
 
+const CategoryTile = ({ item, onPress }) => (
+    <TouchableOpacity
+        onPress={() => onPress(item)}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        style={styles.categoryCard}
+    >
+        <View style={styles.categoryIcon}>
+            <Ionicons
+                name={
+                    Ionicons.glyphMap[item.icon] ? item.icon : "briefcase-outline"
+                }
+                size={26}
+                color={COLORS.primaryDark}
+            />
+        </View>
+        <Text style={styles.categoryTitle} numberOfLines={2}>
+            {item.name}
+        </Text>
+        {!!item.description && (
+            <Text style={styles.categorySub} numberOfLines={2}>
+                {item.description}
+            </Text>
+        )}
+        <Text style={styles.categoryCount}>
+            {item.count} opening{item.count === 1 ? "" : "s"}
+        </Text>
+    </TouchableOpacity>
+);
+
 const GenderChip = ({ label, active, onPress }) => (
     <TouchableOpacity
         onPress={onPress}
@@ -186,11 +214,14 @@ const GenderChip = ({ label, active, onPress }) => (
 
 /* ---------- Main screen ---------- */
 
-export default function JobsScreen() {
+export default function JobsScreen({ navigation }) {
     const insets = useSafeAreaInsets();
     const currentUser = useSelector((state) => state.auth?.user);
+    const isLoggedIn = useSelector((state) => state.auth?.isLoggedIn);
 
     const [jobs, setJobs] = useState([]);
+    const [categories, setCategories] = useState([]);
+    const [selectedCategoryId, setSelectedCategoryId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
 
@@ -212,10 +243,15 @@ export default function JobsScreen() {
     const fetchJobs = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
         try {
-            const list = await getOpenJobsApi();
+            // Without categories the screen falls back to one plain job list.
+            const [list, categoryList] = await Promise.all([
+                getOpenJobsApi(),
+                getJobCategoriesApi().catch(() => []),
+            ]);
             setJobs(Array.isArray(list) ? list : []);
+            setCategories(Array.isArray(categoryList) ? categoryList : []);
         } catch (e) {
-            Alert.alert("Error", e?.message || "Could not load job openings");
+            Alert.alert("Error", errorText(e, "Could not load job openings"));
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -223,8 +259,50 @@ export default function JobsScreen() {
     }, []);
 
     useEffect(() => {
-        fetchJobs();
-    }, [fetchJobs]);
+        if (isLoggedIn) fetchJobs();
+    }, [fetchJobs, isLoggedIn]);
+
+    const categoryTiles = useMemo(() => {
+        if (categories.length === 0) return [];
+        const tiles = categories.map((cat) => ({
+            ...cat,
+            count: jobs.filter((job) => job.categoryId === cat.id).length,
+        }));
+        const otherCount = jobs.filter((job) => job.categoryId == null).length;
+        if (otherCount > 0) {
+            tiles.push({ id: OTHER_CATEGORY_ID, name: "Other Jobs", count: otherCount });
+        }
+        return tiles;
+    }, [categories, jobs]);
+
+    // null when nothing is picked, or when the picked category was removed on refresh
+    const selectedCategory =
+        categoryTiles.find((cat) => cat.id === selectedCategoryId) || null;
+    const showCategories = categoryTiles.length > 0 && !selectedCategory;
+
+    const visibleJobs = selectedCategory
+        ? jobs.filter((job) =>
+              selectedCategory.id === OTHER_CATEGORY_ID
+                  ? job.categoryId == null
+                  : job.categoryId === selectedCategory.id
+          )
+        : jobs;
+
+    // Android back goes from a category's jobs to the category list first
+    const isInsideCategory = Boolean(selectedCategory);
+    useFocusEffect(
+        useCallback(() => {
+            if (!isInsideCategory) return undefined;
+            const subscription = BackHandler.addEventListener(
+                "hardwareBackPress",
+                () => {
+                    setSelectedCategoryId(null);
+                    return true;
+                }
+            );
+            return () => subscription.remove();
+        }, [isInsideCategory])
+    );
 
     const onRefresh = () => {
         setRefreshing(true);
@@ -338,12 +416,32 @@ export default function JobsScreen() {
         } catch (e) {
             Toast.alert(
                 "Application Failed",
-                e?.message || "Please try again"
+                errorText(e, "Please try again")
             );
         } finally {
             setSubmitting(false);
         }
     };
+
+    if (!isLoggedIn) {
+        return (
+            <View style={[styles.center, styles.loginWrap, { paddingTop: insets.top }]}>
+                <StatusBar style="dark" />
+                <Ionicons name="briefcase-outline" size={56} color={COLORS.primaryDark} />
+                <Text style={styles.loginTitle}>Login to see jobs</Text>
+                <Text style={styles.loginText}>
+                    Please login to view open positions and apply with your resume.
+                </Text>
+                <TouchableOpacity
+                    style={styles.loginButton}
+                    accessibilityRole="button"
+                    onPress={() => navigation.navigate("Login", { returnTo: "Jobs" })}
+                >
+                    <Text style={styles.loginButtonText}>Login</Text>
+                </TouchableOpacity>
+            </View>
+        );
+    }
 
     if (loading) {
         return (
@@ -366,15 +464,48 @@ export default function JobsScreen() {
                     { paddingTop: insets.top + 16 },
                 ]}
             >
-                <Text style={styles.headerTitle}>Open Positions</Text>
+                {selectedCategory && (
+                    <TouchableOpacity
+                        onPress={() => setSelectedCategoryId(null)}
+                        hitSlop={10}
+                        accessibilityRole="button"
+                        style={styles.backRow}
+                    >
+                        <Ionicons name="arrow-back" size={18} color="#fff" />
+                        <Text style={styles.backText}>All categories</Text>
+                    </TouchableOpacity>
+                )}
+                <Text style={styles.headerTitle}>
+                    {selectedCategory ? selectedCategory.name : "Open Positions"}
+                </Text>
                 <Text style={styles.headerSubtitle}>
-                    {jobs.length} role{jobs.length === 1 ? "" : "s"} waiting
-                    for you
+                    {visibleJobs.length} role{visibleJobs.length === 1 ? "" : "s"}{" "}
+                    waiting for you
                 </Text>
             </View>
 
+            {showCategories ? (
+                <FlatList
+                    key="categories"
+                    data={categoryTiles}
+                    keyExtractor={(item) => String(item.id)}
+                    numColumns={2}
+                    columnWrapperStyle={styles.categoryRow}
+                    contentContainerStyle={styles.categoryList}
+                    refreshing={refreshing}
+                    onRefresh={trackAction("job_categories_refresh", onRefresh)}
+                    showsVerticalScrollIndicator={false}
+                    renderItem={({ item }) => (
+                        <CategoryTile
+                            item={item}
+                            onPress={(cat) => setSelectedCategoryId(cat.id)}
+                        />
+                    )}
+                />
+            ) : (
             <FlatList
-                data={jobs}
+                key="jobs"
+                data={visibleJobs}
                 keyExtractor={(item) => String(item.id)}
                 contentContainerStyle={{
                     padding: 16,
@@ -382,7 +513,7 @@ export default function JobsScreen() {
                     paddingBottom: 40,
                 }}
                 refreshing={refreshing}
-                onRefresh={onRefresh}
+                onRefresh={trackAction("job_list_refresh", onRefresh)}
                 showsVerticalScrollIndicator={false}
                 ListEmptyComponent={
                     <View style={styles.emptyWrap}>
@@ -404,6 +535,7 @@ export default function JobsScreen() {
                     />
                 )}
             />
+            )}
 
             {/* Full Job Details View Modal */}
             <Modal
@@ -783,6 +915,19 @@ const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: COLORS.bg },
     center: { flex: 1, justifyContent: "center", alignItems: "center" },
     loadingText: { marginTop: 12, color: COLORS.gray, fontSize: 13 },
+    loginWrap: { paddingHorizontal: 32, backgroundColor: COLORS.bg },
+    loginTitle: { marginTop: 16, fontSize: 20, fontWeight: "800", color: COLORS.dark },
+    loginText: { marginTop: 8, fontSize: 14, lineHeight: 21, color: COLORS.gray, textAlign: "center" },
+    loginButton: {
+        marginTop: 20,
+        minHeight: 48,
+        paddingHorizontal: 48,
+        borderRadius: 12,
+        backgroundColor: COLORS.primary,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    loginButtonText: { fontSize: 16, fontWeight: "700", color: COLORS.dark },
 
     /* Header */
     headerBanner: {
@@ -797,6 +942,44 @@ const styles = StyleSheet.create({
         fontSize: 13,
         color: "rgba(255,255,255,0.85)",
         marginTop: 4,
+    },
+
+    backRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "flex-start",
+        gap: 6,
+        marginBottom: 10,
+    },
+    backText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+
+    /* Categories */
+    categoryList: { padding: 16, paddingBottom: 40 },
+    categoryRow: { justifyContent: "space-between", marginBottom: 12 },
+    categoryCard: {
+        width: "48%",
+        backgroundColor: COLORS.white,
+        borderRadius: 18,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: COLORS.lightGray,
+    },
+    categoryIcon: {
+        width: 52,
+        height: 52,
+        borderRadius: 16,
+        backgroundColor: "#fef3c7",
+        alignItems: "center",
+        justifyContent: "center",
+        marginBottom: 10,
+    },
+    categoryTitle: { fontSize: 15, fontWeight: "700", color: COLORS.dark },
+    categorySub: { fontSize: 12, color: COLORS.gray, marginTop: 4 },
+    categoryCount: {
+        fontSize: 12,
+        fontWeight: "700",
+        color: COLORS.primaryDark,
+        marginTop: 10,
     },
 
     /* Empty */

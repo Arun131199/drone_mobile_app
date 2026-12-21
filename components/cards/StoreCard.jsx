@@ -2,15 +2,18 @@ import { Ionicons } from "@expo/vector-icons";
 import {
     Image,
     Text,
-    TouchableOpacity,
     View,
     StyleSheet,
     Dimensions,
     Animated,
-    TouchableWithoutFeedback
 } from "react-native";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    TrackedTouchableWithoutFeedback as TouchableWithoutFeedback,
+} from "../TrackedTouchable";
 import { useState, useRef, useEffect } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
+import FitImage from "./FitImage";
 
 const { width } = Dimensions.get('window');
 // Calculate card width for 2 columns - Amazon style
@@ -43,7 +46,9 @@ export default function StoreCard({
     image,
     name,
     price,
-    onAddCard,
+    quantity = 0, // how many are in the cart
+    stock,
+    onQuantityChange,
     ratings,
     onBuy,
     discount,
@@ -55,7 +60,6 @@ export default function StoreCard({
     style = {},
 }) {
     const [isFavorite, setIsFavorite] = useState(initialFavorite);
-    const [imageError, setImageError] = useState(false);
     const { isDark, colors } = useTheme();
     const scaleAnim = useRef(new Animated.Value(0.95)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -88,11 +92,7 @@ export default function StoreCard({
         ? Math.round(((originalPrice - price) / originalPrice) * 100)
         : discount || 0;
 
-    const handleAddToCart = () => {
-        if (inStock) {
-            onAddCard?.();
-        }
-    };
+    const canAddMore = inStock && (stock == null || quantity < stock);
 
     const getImageSource = () => {
         if (!image) return null;
@@ -115,30 +115,17 @@ export default function StoreCard({
                     style
                 ]}
             >
-                <View style={[styles.imageContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
-                    {image && !imageError ? (
-                        <Image
-                            source={getImageSource()}
-                            style={styles.image}
-                            resizeMode="contain" // contain instead of cover for better display
-                            onError={() => setImageError(true)}
-                        />
-                    ) : (
-                        <View style={styles.imagePlaceholder}>
-                            <Ionicons name="image-outline" size={30} color={colors.textSecondary} />
-                        </View>
-                    )}
-
-                    {/* Discount Badge - Small */}
+                <FitImage
+                    source={getImageSource()}
+                    placeholderColor={colors.textSecondary}
+                    style={[styles.imageContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}
+                >
                     {discountPercent > 0 && (
                         <View style={styles.discountBadge}>
                             <Text style={styles.discountText}>{discountPercent}% OFF</Text>
                         </View>
                     )}
-
-                    {/* Favorite Button - Small */}
-
-                </View>
+                </FitImage>
 
                 {/* Content - Compact Amazon Style */}
                 <View style={styles.content}>
@@ -164,22 +151,51 @@ export default function StoreCard({
 
                     {/* Buttons - Full width, stacked style */}
                     <View style={styles.actions}>
-                        <TouchableOpacity
-                            style={[
-                                styles.cartButton,
-                                !inStock && styles.cartButtonDisabled,
-                            ]}
-                            onPress={handleAddToCart}
-                            activeOpacity={0.7}
-                            disabled={!inStock}
-                        >
-                            <Ionicons
-                                name="cart-outline"
-                                size={13}
-                                color="#FFFFFF"
-                            />
-                            <Text style={styles.cartButtonText}>Add</Text>
-                        </TouchableOpacity>
+                        {quantity > 0 ? (
+                            // Takes every touch here, so a tap on the number or a disabled + does not open the product
+                            <View style={styles.stepper} onStartShouldSetResponder={() => true}>
+                                <TouchableOpacity
+                                    style={styles.stepperButton}
+                                    onPress={() => onQuantityChange?.(quantity - 1)}
+                                    hitSlop={{ top: 6, bottom: 2 }}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={quantity === 1 ? `Remove ${name} from cart` : `One less ${name}`}
+                                >
+                                    <Ionicons name="remove" size={16} color="#FFFFFF" />
+                                </TouchableOpacity>
+                                <Text style={styles.stepperText} accessibilityLabel={`${quantity} in cart`}>
+                                    {quantity}
+                                </Text>
+                                <TouchableOpacity
+                                    style={[styles.stepperButton, !canAddMore && styles.stepperButtonDisabled]}
+                                    onPress={() => onQuantityChange?.(quantity + 1)}
+                                    disabled={!canAddMore}
+                                    hitSlop={{ top: 6, bottom: 2 }}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`One more ${name}`}
+                                    accessibilityState={{ disabled: !canAddMore }}
+                                >
+                                    <Ionicons name="add" size={16} color="#FFFFFF" />
+                                </TouchableOpacity>
+                            </View>
+                        ) : (
+                            <TouchableOpacity
+                                style={[
+                                    styles.cartButton,
+                                    !inStock && styles.cartButtonDisabled,
+                                ]}
+                                onPress={() => onQuantityChange?.(1)}
+                                activeOpacity={0.7}
+                                disabled={!inStock}
+                            >
+                                <Ionicons
+                                    name="cart-outline"
+                                    size={13}
+                                    color="#FFFFFF"
+                                />
+                                <Text style={styles.cartButtonText}>Add</Text>
+                            </TouchableOpacity>
+                        )}
 
                         <TouchableOpacity
                             style={[
@@ -219,7 +235,6 @@ const styles = StyleSheet.create({
         height: cardWidth * 0.8, // Smaller image height
         backgroundColor: '#FAFAFA',
         position: 'relative',
-        padding: 8,
     },
     image: {
         width: '100%',
@@ -318,6 +333,29 @@ const styles = StyleSheet.create({
         fontSize: 11,
         color: '#FFFFFF',
         fontWeight: '600',
+    },
+    stepper: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#eab308',
+        borderRadius: 4,
+        minHeight: 30,
+    },
+    stepperButton: {
+        flex: 1,
+        alignSelf: 'stretch',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    stepperButtonDisabled: {
+        opacity: 0.4,
+    },
+    stepperText: {
+        minWidth: 24,
+        textAlign: 'center',
+        fontSize: 13,
+        color: '#FFFFFF',
+        fontWeight: '700',
     },
     buyButton: {
         flex: 1,

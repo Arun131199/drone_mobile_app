@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, Text, TouchableOpacity, View, StyleSheet, Dimensions, Alert, Modal, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -32,6 +33,8 @@ const emptyForm = {
     state: "",
     pincode: "",
     isDefault: false,
+    latitude: null,
+    longitude: null,
 };
 
 export default function AddressScreen() {
@@ -73,11 +76,13 @@ export default function AddressScreen() {
         handleOnchange("pincode", addressData.postalCode);
         handleOnchange("city", addressData.city);
         handleOnchange("state", addressData.state);
+        // last: a pincode change clears the pin
+        setAddAddress((prev) => ({ ...prev, latitude: addressData.latitude, longitude: addressData.longitude }));
     };
 
     const handleOnchange = async (name, value) => {
         if (name === "pincode") {
-            setAddAddress((prev) => ({ ...prev, pincode: value, city: "", state: "" }));
+            setAddAddress((prev) => ({ ...prev, pincode: value, city: "", state: "", latitude: null, longitude: null }));
 
             if (/^\d{6}$/.test(value)) {
                 setPincodeLoading(true);
@@ -125,6 +130,8 @@ export default function AddressScreen() {
             state: item.state || "",
             pincode: item.postalCode || "",
             isDefault: item.isDefault || false,
+            latitude: item.latitude ?? null,
+            longitude: item.longitude ?? null,
         });
 
         setEditingId(item.id);
@@ -174,6 +181,8 @@ export default function AddressScreen() {
             country: "India",
             landmark: addNewAddress.landmark,
             isDefault: addNewAddress.isDefault,
+            latitude: addNewAddress.latitude,
+            longitude: addNewAddress.longitude,
         };
 
         setSubmitting(true);
@@ -210,7 +219,7 @@ export default function AddressScreen() {
             setOpenModal(false);
             loadAddresses();
         } catch (error) {
-            Alert.alert("Error", error?.response?.data?.message || "Something went wrong. Please try again.");
+            Alert.alert("Error", errorText(error, "Something went wrong. Please try again."));
         } finally {
             setSubmitting(false);
         }
@@ -237,7 +246,7 @@ export default function AddressScreen() {
                                 Alert.alert("Error", res?.message || "Failed to delete address");
                             }
                         } catch (error) {
-                            Alert.alert("Error", error?.response?.data?.message || "Failed to delete address");
+                            Alert.alert("Error", errorText(error, "Failed to delete address"));
                         }
                     }
                 }

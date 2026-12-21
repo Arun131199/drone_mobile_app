@@ -1,3 +1,4 @@
+import { errorText } from "../utils/errorText";
 import api from "./api";
 
 export const getErrorMessage = (
@@ -7,7 +8,7 @@ export const getErrorMessage = (
   if (!error?.response) {
     return "Please check your internet connection and try again.";
   }
-  return error.response?.data?.message || fallback;
+  return errorText(error, fallback);
 };
 
 const unwrap = (response) => response?.data?.data;

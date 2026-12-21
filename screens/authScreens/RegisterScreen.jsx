@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/errorText";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
@@ -103,7 +104,7 @@ export default function RegisterScreen() {
             }
         } catch (error) {
             Analytics.logEvent("otp_send_failed", { target });
-            Alert.alert("Error", error?.response?.data?.message || "Failed to send OTP. Please try again.");
+            Alert.alert("Error", errorText(error, "Failed to send OTP. Please try again."));
         } finally {
             setIsSendingOtp(false);
         }
@@ -158,7 +159,7 @@ export default function RegisterScreen() {
             }
         } catch (error) {
             Analytics.logEvent("otp_verify_failed", { target: otpTarget });
-            Alert.alert("Error", error?.response?.data?.message || "Invalid OTP. Please try again.");
+            Alert.alert("Error", errorText(error, "Invalid OTP. Please try again."));
         } finally {
             setIsOtpVerifying(false);
         }
@@ -178,7 +179,7 @@ export default function RegisterScreen() {
                 Alert.alert("Error", res?.message || "Failed to resend OTP");
             }
         } catch (error) {
-            Alert.alert("Error", error?.response?.data?.message || "Failed to resend OTP. Please try again.");
+            Alert.alert("Error", errorText(error, "Failed to resend OTP. Please try again."));
         } finally {
             setIsSendingOtp(false);
         }
@@ -234,7 +235,7 @@ export default function RegisterScreen() {
             }
         } catch (error) {
             Analytics.logEvent("sign_up_failed", { method: "email" });
-            Alert.alert("Error", error?.response?.data?.message || "Registration failed. Please try again.");
+            Alert.alert("Error", errorText(error, "Registration failed. Please try again."));
         } finally {
             setIsLoading(false);
         }

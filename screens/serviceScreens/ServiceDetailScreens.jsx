@@ -1,14 +1,8 @@
+import { errorText } from "../../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import {
-    ActivityIndicator,
-    Dimensions,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    ActivityIndicator, Dimensions, Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
@@ -19,7 +13,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 
 import { getServicePackages } from "../../service/serviceApi";
 import { toggleWishlist } from "../../redux/wishlistSlice";
-import ServicePilotsMap from "../discoverScreen/ServicePilotsMap";
+import ServicePilotsMap from "../../screens/discoverScreen/ServicePilotsMap";
 
 const { width } = Dimensions.get("window");
 
@@ -115,7 +109,7 @@ export default function ServiceDetailScreens({ route }) {
         } catch (error) {
             setToast({
                 visible: true,
-                message: typeof error === "string" ? error : error?.message || "Unable to update wishlist",
+                message: errorText(error, "Unable to update wishlist"),
                 type: "error",
             });
         }

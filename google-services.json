@@ -1,36 +1,45 @@
 {
   "project_info": {
-    "project_number": "917171195138",
-    "project_id": "vayu-mobile-app",
-    "storage_bucket": "vayu-mobile-app.firebasestorage.app"
+    "project_number": "18960779982",
+    "project_id": "ionn-935b6",
+    "storage_bucket": "ionn-935b6.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:917171195138:android:f54416ba8ab39adf80461b",
+        "mobilesdk_app_id": "1:18960779982:android:4bca32ab1424d660485e9f",
         "android_client_info": {
           "package_name": "com.arun1311.vayurathaecom"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAmgyXt_zaUXJ0WzDoJrC-ZEE8geSEDXi8"
+          "current_key": "AIzaSyAebgVZPoyM4OvexyfHvyAzidneRtlSnqY"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "86419047396-vedp3hfd5c8gbd7lstm36gadsguaiq5t.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:18960779982:android:0c365ada081968f8485e9f",
+        "android_client_info": {
+          "package_name": "com.vayuratha.vonOperators"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAebgVZPoyM4OvexyfHvyAzidneRtlSnqY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
         }
       }
     }

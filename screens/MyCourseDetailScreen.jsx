@@ -1,19 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import {
-    ScrollView,
-    View,
-    Text,
-    Image,
-    StyleSheet,
-    TouchableOpacity,
-    Animated,
-    Dimensions,
-    Share,
-    StatusBar,
-    ActivityIndicator,
-    Alert,
-    Linking,
-} from "react-native";
+import { ScrollView, View, Text, Image, StyleSheet, Animated, Dimensions, Share, StatusBar, ActivityIndicator, Alert, Linking } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../components/TrackedTouchable";
 import { useSelector } from "react-redux";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";

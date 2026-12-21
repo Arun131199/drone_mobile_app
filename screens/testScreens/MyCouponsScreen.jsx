@@ -1,14 +1,10 @@
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    FlatList,
-    RefreshControl,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    ActivityIndicator, FlatList, StatusBar, StyleSheet, Text, View } from "react-native";
+import {
+    TrackedRefreshControl as RefreshControl,
+    TrackedTouchableOpacity as TouchableOpacity,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { Ionicons } from "@expo/vector-icons";

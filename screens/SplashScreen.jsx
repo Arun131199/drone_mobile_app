@@ -1,390 +1,264 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-    View,
-    Image,
-    Text,
-    StyleSheet,
+    AccessibilityInfo,
     Animated,
     Easing,
-    AccessibilityInfo,
+    StyleSheet,
     useWindowDimensions,
-    Platform,
+    View,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
-import Constants from "expo-constants";
+import * as SplashScreen from "expo-splash-screen";
 
-const COLORS = {
-    background: "#FAFAFA",
-    gradientTop: "#FFFFFF",
-    gradientBottom: "#F4F4F5",
-    dark: "#0F1115",
-    gold: "#C9A24D",
-    muted: "#8A8D94",
-    subtle: "#B8BBC2",
+const CANVAS_W = 750;
+const CANVAS_H = 700; 
+
+const P = {
+    frame: { src: require("../assets/frame.png"), x: 70, y: 55, w: 611, h: 366 },
+    stroke: { src: require("../assets/one-stroke.png"), x: 382, y: 183, w: 142, h: 188 },
+    pin: { src: require("../assets/pin.png"), x: 299, y: 100, w: 151, h: 216 },
 };
 
-export default function SplashScreen({ onFinish, ready = true }) {
-    const { width, height } = useWindowDimensions();
+const PROPS = [
+    { src: require("../assets/prop-1.png"), x: 0, y: 0, w: 241, h: 99, dx: -1, dy: -1 },
+    { src: require("../assets/prop-2.png"), x: 508, y: 0, w: 242, h: 98, dx: 1, dy: -1 },
+    { src: require("../assets/prop-3.png"), x: 31, y: 200, w: 185, h: 90, dx: -1, dy: 1 },
+    { src: require("../assets/prop-4.png"), x: 534, y: 200, w: 186, h: 90, dx: 1, dy: 1 },
+];
 
-    const compact = height < 650;
-    const logoSize = Math.min(width * 0.38, compact ? 120 : 160);
+const GOLD = "#F5B800";
+const DARK = "#1A1A1A";
+const TEXT_TOP = 455; // drone keezha VONE text top (canvas units)
 
-    const [reduceMotion, setReduceMotion] = useState(null);
-    const [introFinished, setIntroFinished] = useState(false);
+export default function AnimatedSplash({ ready = true, onFinish }) {
+    const { width: W, height: H } = useWindowDimensions();
+    const S = Math.min(W * 0.78, 320);
+    const k = S / CANVAS_W;
+    const stageH = CANVAS_H * k;
+    const box = (p) => ({
+        position: "absolute",
+        left: p.x * k,
+        top: p.y * k,
+        width: p.w * k,
+        height: p.h * k,
+    });
+    const frameStart = (Math.max(W, H) * 1.4) / (P.frame.w * k);
 
-    // Staggered animation values
-    const logoReveal = useRef(new Animated.Value(0)).current;
-    const textReveal = useRef(new Animated.Value(0)).current;
-    const accentReveal = useRef(new Animated.Value(0)).current;
-    const screenOpacity = useRef(new Animated.Value(1)).current;
+    const [frameScale] = useState(() => new Animated.Value(frameStart));
+    const [frameOpacity] = useState(() => new Animated.Value(0));
+    const [props] = useState(() => PROPS.map(() => new Animated.Value(0)));
+    const [spin] = useState(() => new Animated.Value(0));
+    const [stroke] = useState(() => new Animated.Value(0));
+    const [snap] = useState(() => new Animated.Value(0));
+    const [pinDrop] = useState(() => new Animated.Value(-H * 0.6));
+    const [pinOpacity] = useState(() => new Animated.Value(0));
+    const [pulse] = useState(() => new Animated.Value(0));
+    const [textV] = useState(() => new Animated.Value(0));
+    const [textOne] = useState(() => new Animated.Value(0));
+    const [fade] = useState(() => new Animated.Value(1));
 
-    const finishRef = useRef(onFinish);
-    const completedRef = useRef(false);
+    const [introDone, setIntroDone] = useState(false);
 
     useEffect(() => {
-        finishRef.current = onFinish;
-    }, [onFinish]);
-
-    useEffect(() => {
-        let active = true;
-
-        AccessibilityInfo.isReduceMotionEnabled()
-            .then((enabled) => {
-                if (active) setReduceMotion(enabled);
-            })
-            .catch(() => {
-                if (active) setReduceMotion(true);
-            });
-
-        const subscription = AccessibilityInfo.addEventListener(
-            "reduceMotionChanged",
-            (enabled) => {
-                if (active) setReduceMotion(enabled);
+        let cancelled = false;
+        AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+            if (cancelled) return;
+            if (reduce) {
+                frameScale.setValue(1);
+                frameOpacity.setValue(1);
+                props.forEach((v) => v.setValue(1));
+                stroke.setValue(1);
+                pinDrop.setValue(0);
+                pinOpacity.setValue(1);
+                textV.setValue(1);
+                textOne.setValue(1);
+                setIntroDone(true);
+                return;
             }
-        );
+
+            Animated.timing(spin, {
+                toValue: 1,
+                duration: 1400,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+            }).start();
+
+            Animated.sequence([
+                // 1) drone V: full screen la irundhu centre ku zoom
+                Animated.parallel([
+                    Animated.timing(frameOpacity, { toValue: 1, duration: 250, useNativeDriver: true }),
+                    Animated.timing(frameScale, {
+                        toValue: 1,
+                        duration: 900,
+                        easing: Easing.out(Easing.cubic),
+                        useNativeDriver: true,
+                    }),
+                ]),
+                // 2) propellers
+                Animated.stagger(
+                    70,
+                    props.map((v) =>
+                        Animated.spring(v, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
+                    ),
+                ),
+                // 3) "1" thaniya vandhu attach
+                Animated.spring(stroke, { toValue: 1, friction: 7, tension: 55, useNativeDriver: true }),
+                Animated.sequence([
+                    Animated.timing(snap, { toValue: 1, duration: 90, useNativeDriver: true }),
+                    Animated.timing(snap, { toValue: 0, duration: 160, useNativeDriver: true }),
+                ]),
+                // 4) pin drop + pulse
+                Animated.parallel([
+                    Animated.timing(pinOpacity, { toValue: 1, duration: 150, useNativeDriver: true }),
+                    Animated.spring(pinDrop, { toValue: 0, friction: 4, tension: 60, useNativeDriver: true }),
+                ]),
+                Animated.timing(pulse, {
+                    toValue: 1,
+                    duration: 550,
+                    easing: Easing.out(Easing.quad),
+                    useNativeDriver: true,
+                }),
+                // 5) VONE: V left la irundhu, ONE right la irundhu
+                Animated.spring(textV, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
+                Animated.spring(textOne, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }),
+            ]).start(({ finished }) => finished && setIntroDone(true));
+        });
 
         return () => {
-            active = false;
-            subscription.remove();
+            cancelled = true;
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // intro mudinju app ready aanadhum fade out
     useEffect(() => {
-        if (reduceMotion === null) return;
+        if (!introDone || !ready) return;
+        const t = setTimeout(() => {
+            Animated.timing(fade, { toValue: 0, duration: 350, useNativeDriver: true }).start(() => onFinish?.());
+        }, 500);
+        return () => clearTimeout(t);
+    }, [introDone, ready, fade, onFinish]);
 
-        let active = true;
-
-        const duration = (ms) => (reduceMotion ? 0 : ms);
-
-        // Professional staggered entrance
-        const animation = Animated.sequence([
-            // 1. Logo reveals first
-            Animated.timing(logoReveal, {
-                toValue: 1,
-                duration: duration(700),
-                easing: Easing.out(Easing.cubic),
-                useNativeDriver: true,
-            }),
-            // 2. Accent line expands
-            Animated.timing(accentReveal, {
-                toValue: 1,
-                duration: duration(450),
-                easing: Easing.out(Easing.cubic),
-                useNativeDriver: true,
-            }),
-            // 3. Text fades in
-            Animated.timing(textReveal, {
-                toValue: 1,
-                duration: duration(550),
-                easing: Easing.out(Easing.quad),
-                useNativeDriver: true,
-            }),
-            // 4. Hold
-            Animated.delay(reduceMotion ? 350 : 850),
-        ]);
-
-        animation.start(({ finished }) => {
-            if (finished && active) {
-                setIntroFinished(true);
-            }
-        });
-
-        return () => {
-            active = false;
-            animation.stop();
-        };
-    }, [reduceMotion, logoReveal, accentReveal, textReveal]);
-
-    useEffect(() => {
-        if (
-            !introFinished ||
-            !ready ||
-            typeof onFinish !== "function" ||
-            completedRef.current
-        ) {
-            return;
-        }
-
-        let active = true;
-
-        const exitAnimation = Animated.timing(screenOpacity, {
-            toValue: 0,
-            duration: reduceMotion ? 0 : 320,
-            easing: Easing.inOut(Easing.quad),
-            useNativeDriver: true,
-        });
-
-        exitAnimation.start(({ finished }) => {
-            if (finished && active && !completedRef.current) {
-                completedRef.current = true;
-                finishRef.current?.();
-            }
-        });
-
-        return () => {
-            active = false;
-            exitAnimation.stop();
-        };
-    }, [introFinished, ready, onFinish, reduceMotion, screenOpacity]);
-
-    const version = Constants.expoConfig?.version;
-
-    // Logo: subtle scale + fade
-    const logoScale = logoReveal.interpolate({
-        inputRange: [0, 1],
-        outputRange: [reduceMotion ? 1 : 0.94, 1],
-    });
-
-    // Accent line: horizontal expand
-    const accentScaleX = accentReveal.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0, 1],
-    });
-
-    // Text: slight upward slide + fade
-    const textTranslateY = textReveal.interpolate({
-        inputRange: [0, 1],
-        outputRange: [reduceMotion ? 0 : 10, 0],
-    });
+    const pinCx = (P.pin.x + P.pin.w / 2) * k;
+    const pinCy = (P.pin.y + P.pin.w / 2) * k;
+    const ring = P.pin.w * k * 0.9;
+    const fontSize = 190 * k;
 
     return (
         <Animated.View
-            style={[styles.container, { opacity: screenOpacity }]}
+            style={[StyleSheet.absoluteFill, styles.root, { opacity: fade }]}
+            onLayout={() => SplashScreen.hideAsync().catch(() => { })}
+            pointerEvents={introDone && ready ? "none" : "auto"}
         >
-            <StatusBar style="dark" />
-
-            {/* Subtle vertical gradient for depth */}
-            <LinearGradient
-                colors={[COLORS.gradientTop, COLORS.gradientBottom]}
-                start={{ x: 0.5, y: 0 }}
-                end={{ x: 0.5, y: 1 }}
-                style={StyleSheet.absoluteFillObject}
-            />
-
-            <SafeAreaView style={styles.safeArea}>
-                {/* Top: minimal brand tag */}
-                <Animated.View
-                    style={[
-                        styles.topBar,
-                        { opacity: textReveal },
-                    ]}
-                >
-                    <View style={styles.topAccent} />
-                    <Text style={styles.topText}>EST. 2024</Text>
-                </Animated.View>
-
-                {/* Main centered content */}
-                <View style={styles.main}>
-                    <Animated.View
+            <View style={{ width: S, height: stageH }}>
+                {/* propellers */}
+                {PROPS.map((p, i) => (
+                    <Animated.Image
+                        key={`prop-${i}`}
+                        source={p.src}
+                        resizeMode="contain"
                         style={[
-                            styles.brandContent,
+                            box(p),
                             {
-                                opacity: logoReveal,
-                                transform: [{ scale: logoScale }],
-                            },
-                        ]}
-                    >
-                        <Image
-                            source={require("../assets/logo.png")}
-                            resizeMode="contain"
-                            accessible={false}
-                            style={{
-                                width: logoSize,
-                                height: logoSize,
-                            }}
-                        />
-                    </Animated.View>
-
-                    {/* Accent divider line */}
-                    <Animated.View
-                        style={[
-                            styles.accentLine,
-                            {
-                                transform: [{ scaleX: accentScaleX }],
-                                opacity: accentReveal,
+                                opacity: props[i],
+                                transform: [
+                                    { translateX: props[i].interpolate({ inputRange: [0, 1], outputRange: [p.dx * W * 0.6, 0] }) },
+                                    { translateY: props[i].interpolate({ inputRange: [0, 1], outputRange: [p.dy * H * 0.35, 0] }) },
+                                    { rotate: spin.interpolate({ inputRange: [0, 1], outputRange: [`${p.dx * -720}deg`, "0deg"] }) },
+                                ],
                             },
                         ]}
                     />
+                ))}
 
-                    {/* Brand name + tagline */}
-                    <Animated.View
+                {/* drone V */}
+                <Animated.Image
+                    source={P.frame.src}
+                    resizeMode="contain"
+                    style={[box(P.frame), { opacity: frameOpacity, transform: [{ scale: frameScale }] }]}
+                />
+
+                {/* "1" stroke */}
+                <Animated.Image
+                    source={P.stroke.src}
+                    resizeMode="contain"
+                    style={[
+                        box(P.stroke),
+                        {
+                            opacity: stroke,
+                            transform: [
+                                { translateX: stroke.interpolate({ inputRange: [0, 1], outputRange: [W, 0] }) },
+                                { rotate: stroke.interpolate({ inputRange: [0, 1], outputRange: ["25deg", "0deg"] }) },
+                                { scale: snap.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
+                            ],
+                        },
+                    ]}
+                />
+
+                {/* pulse ring */}
+                <Animated.View
+                    pointerEvents="none"
+                    style={[
+                        styles.pulse,
+                        {
+                            left: pinCx - ring / 2,
+                            top: pinCy - ring / 2,
+                            width: ring,
+                            height: ring,
+                            borderRadius: ring,
+                            opacity: pulse.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0, 0.8, 0] }),
+                            transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.9] }) }],
+                        },
+                    ]}
+                />
+
+                {/* pin */}
+                <Animated.Image
+                    source={P.pin.src}
+                    resizeMode="contain"
+                    style={[box(P.pin), { opacity: pinOpacity, transform: [{ translateY: pinDrop }] }]}
+                />
+
+                {/* VONE – stage View KULLA irukkanum */}
+                <View style={[styles.wordRow, { top: TEXT_TOP * k }]}>
+                    <Animated.Text
                         style={[
-                            styles.textBlock,
+                            styles.word,
+                            { fontSize, lineHeight: fontSize * 1.15, color: GOLD },
                             {
-                                opacity: textReveal,
-                                transform: [{ translateY: textTranslateY }],
+                                opacity: textV,
+                                transform: [{ translateX: textV.interpolate({ inputRange: [0, 1], outputRange: [-W * 0.6, 0] }) }],
                             },
                         ]}
                     >
-                        <Text
-                            accessibilityRole="header"
-                            style={[
-                                styles.brandName,
-                                {
-                                    fontSize: width < 360 ? 20 : 24,
-                                },
-                            ]}
-                        >
-                            VAYURATHA
-                        </Text>
-
-                       
-                    </Animated.View>
+                        V
+                    </Animated.Text>
+                    <Animated.Text
+                        style={[
+                            styles.word,
+                            { fontSize, lineHeight: fontSize * 1.15, color: DARK },
+                            {
+                                opacity: textOne,
+                                transform: [{ translateX: textOne.interpolate({ inputRange: [0, 1], outputRange: [W * 0.6, 0] }) }],
+                            },
+                        ]}
+                    >
+                        ONE
+                    </Animated.Text>
                 </View>
-
-                {/* Bottom: professional footer */}
-                <Animated.View
-                    style={[
-                        styles.footer,
-                        { opacity: textReveal },
-                    ]}
-                >
-                    <View style={styles.footerRule} />
-
-                    <View style={styles.footerBottom}>
-                        <Text style={styles.footerCopyright}>
-                            © {new Date().getFullYear()} VAYURATHA
-                        </Text>
-
-                        {version ? (
-                            <Text style={styles.version}>
-                                v{version}
-                            </Text>
-                        ) : null}
-                    </View>
-                </Animated.View>
-            </SafeAreaView>
+            </View>
         </Animated.View>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: COLORS.background,
-    },
-    safeArea: {
-        flex: 1,
-        paddingHorizontal: 32,
-    },
-
-    /* ---------- Top Bar ---------- */
-    topBar: {
-        flexDirection: "row",
+    root: {
+        backgroundColor: "#FFFFFF",
         alignItems: "center",
         justifyContent: "center",
-        paddingTop: 16,
-        gap: 8,
+        zIndex: 1000,
+        elevation: 1000,
     },
-    topAccent: {
-        width: 4,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: COLORS.gold,
-    },
-    topText: {
-        fontSize: 9,
-        fontWeight: "600",
-        letterSpacing: 3,
-        color: COLORS.subtle,
-    },
-
-    /* ---------- Main ---------- */
-    main: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    brandContent: {
-        alignItems: "center",
-        justifyContent: "center",
-    },
-
-    accentLine: {
-        width: 56,
-        height: 1.5,
-        marginTop: 32,
-        marginBottom: 28,
-        borderRadius: 1,
-        backgroundColor: COLORS.gold,
-    },
-
-    textBlock: {
-        alignItems: "center",
-        maxWidth: 340,
-    },
-    
-    brandName: {
-        color: COLORS.dark,
-        fontWeight: "700",
-        letterSpacing: 6,
-        textAlign: "center",
-        ...Platform.select({
-            ios: {
-                fontFamily: "System",
-            },
-            android: {
-                fontFamily: "sans-serif-medium",
-            },
-        }),
-    },
-
-    tagline: {
-        marginTop: 14,
-        color: COLORS.muted,
-        fontSize: 10,
-        fontWeight: "500",
-        letterSpacing: 2.5,
-        textAlign: "center",
-    },
-
-    footer: {
-        paddingBottom: 24,
-        width: "100%",
-        maxWidth: 480,
-        alignSelf: "center",
-    },
-    footerRule: {
-        height: 1,
-        backgroundColor: "rgba(15,17,21,0.06)",
-        marginBottom: 14,
-    },
-    footerBottom: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-    },
-    footerCopyright: {
-        color: COLORS.muted,
-        fontSize: 9,
-        fontWeight: "500",
-        letterSpacing: 1.5,
-    },
-    version: {
-        color: COLORS.muted,
-        fontSize: 10,
-        letterSpacing: 0.6,
-    },
+    pulse: { position: "absolute", borderWidth: 3, borderColor: GOLD },
+    wordRow: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center" },
+    word: { fontWeight: "900", letterSpacing: 2, includeFontPadding: false },
 });

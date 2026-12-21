@@ -1,15 +1,10 @@
 import React, { useState, useEffect } from "react";
+import { View, Text, ScrollView, StyleSheet, Alert, Dimensions, Image } from "react-native";
 import {
-    View,
-    Text,
-    ScrollView,
-    TouchableOpacity,
-    StyleSheet,
-    Switch,
-    Alert,
-    Dimensions,
-    Image,
-} from "react-native";
+    TrackedTouchableOpacity as TouchableOpacity,
+    TrackedSwitch as Switch,
+    trackAction,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
@@ -19,17 +14,17 @@ import { deleteAccount, logout } from "../../redux/authSlice";
 import { checkBiometricSupport, authenticateWithBiometrics } from "../../utils/biometricAuth";
 import { useTheme } from "../../contexts/ThemeContext";
 import { removePushToken } from "../../service/notificationApi";
+import { logoutUser } from "../../service/authApi";
 
 export default function SettingsScreen({ navigation }) {
     const [notifications, setNotifications] = React.useState(true);
-    const [_darkMode, setDarkMode] = React.useState(false);
     const [biometrics, setBiometrics] = React.useState(true);
     const [_appLockEnabled, setAppLockEnabled] = useState(false);
     const [biometricSupported, setBiometricSupported] = useState(true);
     const user = useSelector(state => state.auth.user)
     const isLoggedIn = useSelector(state => state.auth.isLoggedIn)
     const dispatch = useDispatch();
-    const { isDark, colors, toggleDarkMode } = useTheme();
+    const { colors } = useTheme();
 
 
     const appSettings = [
@@ -62,6 +57,13 @@ export default function SettingsScreen({ navigation }) {
             gradient: ['#FF6B6B', '#ee5a24']
         },
         {
+            title: "Refund Policy",
+            icon: "receipt-outline",
+            screen: "RefundPolicy",
+            color: "#EAB308",
+            gradient: ['#EAB308', '#CA8A04']
+        },
+        {
             title: "Rate App",
             icon: "star-outline",
             screen: "RateMyApp",
@@ -75,11 +77,15 @@ export default function SettingsScreen({ navigation }) {
             'Logout',
             'Are you sure you want to logout?',
             [
-                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Cancel',
+                    style: 'cancel',
+                    onPress: trackAction("settings_logout_cancel"),
+                },
                 {
                     text: 'Logout',
                     style: 'destructive',
-                    onPress: async () => {
+                    onPress: trackAction("settings_logout_confirm", async () => {
                         let pushTokenRemovalFailed = false;
                         if (user?.id) {
                             try {
@@ -90,6 +96,7 @@ export default function SettingsScreen({ navigation }) {
                             }
                         }
 
+                        logoutUser(user?.refreshToken);
                         dispatch(logout());
                         navigation.reset({
                             index: 0,
@@ -102,7 +109,7 @@ export default function SettingsScreen({ navigation }) {
                                 "You have been logged out, but notifications could not be disconnected. Please check your connection."
                             );
                         }
-                    }
+                    }),
                 }
             ]
         );
@@ -112,9 +119,6 @@ export default function SettingsScreen({ navigation }) {
         switch (setting) {
             case 'notifications':
                 setNotifications(value);
-                break;
-            case 'darkMode':
-                setDarkMode(value);
                 break;
             case 'biometrics': {
                 const supported = await checkBiometricSupport();
@@ -150,19 +154,20 @@ export default function SettingsScreen({ navigation }) {
             [
                 {
                     text: "Cancle",
-                    style: "cancel"
+                    style: "cancel",
+                    onPress: trackAction("account_delete_cancel"),
                 },
                 {
                     text: "Delete",
                     style: "destructive",
-                    onPress: async () => {
+                    onPress: trackAction("account_delete_confirm", async () => {
                         await AsyncStorage.removeItem("authState")
                         dispatch(deleteAccount());
                         navigation.reset({
                             index: 0,
                             routes: [{ name: "Home" }]
                         })
-                    }
+                    }),
                 }
             ]
         )
@@ -276,27 +281,6 @@ export default function SettingsScreen({ navigation }) {
                                 value={notifications}
                                 onValueChange={(value) => handleSwitchChange('notifications', value)}
                                 trackColor={{ false: '#d1d5db', true: '#eab308' }}
-                                thumbColor={'#fff'}
-                                ios_backgroundColor="#d1d5db"
-                            />
-                        </View>
-
-                        <View style={[styles.switchDivider, { backgroundColor: colors.border }]} />
-
-                        <View style={styles.switchItem}>
-                            <View style={styles.switchLeft}>
-                                <View style={[styles.switchIcon, { backgroundColor: '#FF6B6B15' }]}>
-                                    <Ionicons name="moon" size={20} color="#FF6B6B" />
-                                </View>
-                                <View>
-                                    <Text style={[styles.switchTitle, { color: colors.text }]}>Dark Mode</Text>
-                                    <Text style={[styles.switchSubtitle, { color: colors.textSecondary }]}>Switch to dark theme</Text>
-                                </View>
-                            </View>
-                            <Switch
-                                value={isDark}
-                                onValueChange={toggleDarkMode}
-                                trackColor={{ false: '#d1d5db', true: '#FF6B6B' }}
                                 thumbColor={'#fff'}
                                 ios_backgroundColor="#d1d5db"
                             />

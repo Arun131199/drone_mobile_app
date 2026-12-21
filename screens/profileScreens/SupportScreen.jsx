@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/errorText";
 import React, { useEffect, useState } from "react";
 import {
     View,
@@ -168,7 +169,7 @@ export default function SupportScreen() {
             await markAllAsRead();
             setUnreadCount(0);
         } catch (error) {
-            Alert.alert("Error", error?.message || "Failed to load notifications");
+            Alert.alert("Error", errorText(error, "Failed to load notifications"));
         } finally {
             setNotificationsLoading(false);
         }

@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Image, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Image, ScrollView, Text, View } from "react-native";
+import {
+    TrackedRefreshControl as RefreshControl,
+    TrackedTouchableOpacity as TouchableOpacity,
+} from "../../components/TrackedTouchable";
 import * as Location from "expo-location";
+import { errorText } from "../../utils/errorText";
 import api from "../../service/api";
 
 export default function DiscoverPilotsScreen({ navigation }) {
@@ -20,8 +25,10 @@ export default function DiscoverPilotsScreen({ navigation }) {
                     setCoords(c);
                 }
             }
-            const res = await api.get("/api/v1/pilots/discover", { params: { ...(c ?? {}), radiusKm: 30 } });
+            const res = await api.get("/v1/pilots/discover", { params: { ...(c ?? {}), radiusKm: 30 } });
             setSections(res.data?.data ?? []);
+        } catch (error) {
+            Alert.alert("Could not load pilots", errorText(error));
         } finally {
             setLoading(false);
         }

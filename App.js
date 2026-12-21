@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 import TabNavigator from "./navigation/TabNavbar";
+import ErrorBoundary from "./components/ErrorBoundary";
 import SplashScreen from "./screens/SplashScreen";
 import ServiceDetailScreens from "./screens/serviceScreens/ServiceDetailScreens";
 import ServiceBookingScreen from "./screens/serviceScreens/ServiceBookingScreen";
@@ -30,6 +31,7 @@ import UserGuideScreen from "./screens/settingScreen/UserGuideScreen";
 import "./localization/i18n";
 import PrivacyPolicyScreen from "./screens/settingScreen/PrivacyPolicyScreen";
 import TermsAndConditionScreen from "./screens/settingScreen/TermsAndConditionScreen";
+import RefundPolicyScreen from "./screens/settingScreen/RefundPolicyScreen";
 import RateMyApp from "./screens/settingScreen/RateMyApp";
 import CourseScreen from "./screens/CourseScreen";
 import CourseViewPage from "./screens/CourseViewPage";
@@ -57,6 +59,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import OrderConfirmationScreen from "./screens/storeScreens/OrderConfirmationScreen";
 import RpcSlotSelectionScreen from "./screens/RpcSlotSelectionScreen";
+import RptoSelectionScreen from "./screens/RptoSelectionScreen";
 import ReferFriendScreen from "./screens/profileScreens/ReferFriendScreen";
 
 import TestIntroScreen from "./screens/testScreens/TestIntroScreen";
@@ -73,6 +76,8 @@ import LiveTrackingScreen from "./screens/serviceScreens/LiveTrackingScreen";
 import ServicePilotsScreen from "./screens/discoverScreen/ServicePilotsScreen";
 import PilotProfileScreen from "./screens/discoverScreen/PilotProfileScreen";
 import RatePilotScreen from "./screens/serviceScreens/RatePilotScreen";
+import HomeScreen from "./screens/HomeScreen";
+import MenuScreen from "./screens/MenuScreen";
 
 
 const Stack = createNativeStackNavigator();
@@ -314,6 +319,9 @@ function AppContent() {
         }
       } catch (error) {
         console.error("AUTH RESTORATION ERROR:", error);
+      } finally {
+        // From here on every login, profile change and logout is saved on the phone
+        authHydratedRef.current = true;
       }
     };
 
@@ -391,6 +399,7 @@ function AppContent() {
   // Analytics: link events to the internal user id (no email/phone/name)
   useEffect(() => {
     try {
+      Analytics.setEnabled(true);
       const p =
         isLoggedIn && currentUser?.id
           ? Analytics.setUser(String(currentUser.id))
@@ -528,7 +537,7 @@ function AppContent() {
               openBookingFromPush(pendingPushRef.current);
             }
           }}
-          
+
           onStateChange={() => {
             const previous = routeNameRef.current;
             const current = navigationRef.current?.getCurrentRoute()?.name;
@@ -560,6 +569,7 @@ function AppContent() {
             <Stack.Screen name="LanguageScreen" component={LanguageScreen} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
             <Stack.Screen name="TermsAndCondition" component={TermsAndConditionScreen} />
+            <Stack.Screen name="RefundPolicy" component={RefundPolicyScreen} />
             <Stack.Screen name="RateMyApp" component={RateMyApp} />
             <Stack.Screen name="Courses" component={CourseScreen} />
             <Stack.Screen name="CourseView" component={CourseViewPage} />
@@ -570,6 +580,7 @@ function AppContent() {
             <Stack.Screen name="MyCourseDetail" component={MyCourseDetailScreen} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
             <Stack.Screen name="UserGuide" component={UserGuideScreen} />
+            <Stack.Screen name="RptoSelection" component={RptoSelectionScreen} />
             <Stack.Screen
               name="RpcSlotSelection"
               component={RpcSlotSelectionScreen}
@@ -590,6 +601,8 @@ function AppContent() {
             <Stack.Screen name="ServicePilots" component={ServicePilotsScreen} />
             <Stack.Screen name="PilotProfile" component={PilotProfileScreen} />
             <Stack.Screen name="RatePilot" component={RatePilotScreen} />
+            <Stack.Screen name="Home" component={HomeScreen} />
+            <Stack.Screen name="Store" component={MenuScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       )}
@@ -619,7 +632,9 @@ export default function App() {
   return (
     <Provider store={store}>
       <ThemeProvider>
-        <AppContent />
+        <ErrorBoundary>
+          <AppContent />
+        </ErrorBoundary>
       </ThemeProvider>
     </Provider>
   );

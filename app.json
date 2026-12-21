@@ -4,7 +4,7 @@
     "slug": "vayuratha-mobile-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/logo.png",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -17,8 +17,10 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logo.png",
-        "backgroundColor": "#ffffff"
+         "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.arun1311.vayurathaecom",
       "googleServicesFile": "./google-services.json",
@@ -33,7 +35,7 @@
           "apiKey": "AIzaSyDqSPnQj5aQY2_Belf1cHZisOLV8Ih3HAY"
         }
       },
-      "versionCode": 16
+      "versionCode": 18
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -51,7 +53,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/logo.png",
+          "image": "./assets/android-icon-foreground.png",
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }

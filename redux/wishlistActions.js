@@ -1,3 +1,4 @@
+import { errorText } from "../utils/errorText";
 import { Alert } from "react-native";
 import { toggleWishListApi } from "../service/wishlistApi";
 import { getItemId, toApiItemType } from "./cartActions";
@@ -23,7 +24,7 @@ export const toggleWishlistItem = createAsyncThunk(
         } catch (error) {
             console.error("Wishlist toggle failed:", error);
             return rejectWithValue(
-                error.response?.data?.message || error.message
+                errorText(error)
             );
         }
     }

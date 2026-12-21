@@ -1,9 +1,9 @@
 
+import { errorText } from "../utils/errorText";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
 import {
   getCartApi,
-  addCartItemApi,
   updateCartQuantityApi,
   removeCartItemApi,
   clearCartApi,
@@ -48,37 +48,8 @@ export const fetchCart = createAsyncThunk(
       return normalizeCart(response);
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || error.message
+        errorText(error)
       );
-    }
-  }
-);
-
-// Add product/course
-export const addCartItem = createAsyncThunk(
-  "cart/addCartItem",
-  async (
-    {
-      userId,
-      itemId,
-      itemType = "PRODUCTS",
-      quantity = 1,
-    },
-    { dispatch, rejectWithValue }
-  ) => {
-    try {
-      await addCartItemApi(
-        userId,
-        itemId,
-        itemType,
-        quantity
-      );
-
-      const result = await dispatch(fetchCart(userId)).unwrap();
-
-      return result;
-    } catch (error) {
-      return rejectWithValue(error.message || "Unable to add item");
     }
   }
 );
@@ -100,7 +71,7 @@ export const updateCartItem = createAsyncThunk(
 
       return await dispatch(fetchCart(userId)).unwrap();
     } catch (error) {
-      return rejectWithValue(error.message || "Unable to update quantity");
+      return rejectWithValue(errorText(error, "Unable to update quantity"));
     }
   }
 );
@@ -117,7 +88,7 @@ export const removeCartItem = createAsyncThunk(
 
       return await dispatch(fetchCart(userId)).unwrap();
     } catch (error) {
-      return rejectWithValue(error.message || "Unable to remove item");
+      return rejectWithValue(errorText(error, "Unable to remove item"));
     }
   }
 );
@@ -134,7 +105,7 @@ export const clearUserCart = createAsyncThunk(
         totalAmount: 0,
       });
     } catch (error) {
-      return rejectWithValue(error.message || "Unable to clear cart");
+      return rejectWithValue(errorText(error, "Unable to clear cart"));
     }
   }
 );
@@ -159,6 +130,27 @@ const cartSlice = createSlice({
       state.totalQuantity = normalized.totalQuantity;
       state.totalAmount = normalized.totalAmount;
       state.totalItems = normalized.totalItems;
+    },
+
+    // Shows a new quantity at once, before the server has answered. 0 removes the item.
+    setLocalQuantity: (state, action) => {
+      const { item, quantity } = action.payload;
+      const same = (i) => i.type === item.type && Number(i.id) === Number(item.id);
+      const existing = state.items.find(same);
+
+      if (quantity <= 0) {
+        state.items = state.items.filter((i) => !same(i));
+      } else if (existing) {
+        existing.quantity = quantity;
+        existing.subtotal = existing.price * quantity;
+      } else {
+        const price = Number(item.price || 0);
+        state.items.unshift({ ...item, price, quantity, subtotal: price * quantity });
+      }
+
+      state.totalQuantity = state.items.reduce((sum, i) => sum + i.quantity, 0);
+      state.totalAmount = state.items.reduce((sum, i) => sum + i.subtotal, 0);
+      state.totalItems = state.items.length;
     },
 
     resetCart: (state) => {
@@ -188,22 +180,6 @@ const cartSlice = createSlice({
         state.error = action.payload;
       })
 
-      .addCase(addCartItem.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(addCartItem.fulfilled, (state, action) => {
-        state.loading = false;
-        state.items = action.payload.items;
-        state.totalQuantity = action.payload.totalQuantity;
-        state.totalAmount = action.payload.totalAmount;
-        state.totalItems = action.payload.totalItems;
-      })
-      .addCase(addCartItem.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload;
-      })
-
       .addCase(updateCartItem.fulfilled, (state, action) => {
         state.items = action.payload.items;
         state.totalQuantity = action.payload.totalQuantity;
@@ -227,6 +203,6 @@ const cartSlice = createSlice({
   },
 });
 
-export const { setCart, resetCart } = cartSlice.actions;
+export const { setCart, setLocalQuantity, resetCart } = cartSlice.actions;
 
 export default cartSlice.reducer;

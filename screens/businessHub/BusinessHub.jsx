@@ -1,20 +1,10 @@
+import { errorText } from "../../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useState, useRef } from "react";
 import {
-    Alert,
-    Animated,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-    ActivityIndicator,
-} from "react-native";
+    Alert, Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, ActivityIndicator } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity, TrackedPressable as Pressable } from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "../../components/Toast";
 import { createBusinessEnquiryApi } from "../../service/businessHubApi";
@@ -99,7 +89,7 @@ export default function BusinessHub() {
         } catch (err) {
             setToast({
                 visible: true,
-                message: err?.message || "Failed to send enquiry. Please try again.",
+                message: errorText(err, "Failed to send enquiry. Please try again."),
                 type: "error",
             });
         } finally {

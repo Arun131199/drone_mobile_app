@@ -5,6 +5,11 @@ export const submitServiceBooking = async (data) => {
   return res.data;
 };
 
+export const getBookingSlots = async () => {
+  const res = await api.get("/v1/service-enrollments/slots");
+  return res.data?.data ?? [];
+};
+
 export const getMyServiceBookings = async (email) => {
   const res = await api.post("/v1/service-enrollments/search", {
     search: email,
@@ -14,8 +19,9 @@ export const getMyServiceBookings = async (email) => {
   return res.data?.data?.content ?? [];
 };
 
-export const createServiceRazorpayOrder = async (packageId) => {
-  const res = await api.post("/v1/service-enrollments/payment/create-order", { packageId });
+export const createServiceRazorpayOrder = async (packageId, couponCode = null) => {
+  const res = await api.post("/v1/service-enrollments/payment/create-order",
+    couponCode ? { packageId, couponCode } : { packageId });
   return res.data;
 };
 
@@ -32,17 +38,52 @@ export const verifyServiceRazorpayPayment = async ({
   return res.data;
 };
 
+export const getServiceEnrollmentById = async (id) => {
+  const res = await api.get(`/v1/service-enrollments/${id}`);
+  return res.data?.data ?? null;
+};
+
 export const getBookingTracking = async (id) => {
-    const res = await api.get(`/v1/service-enrollments/${id}/tracking`);
-    return res.data?.data ?? null;
+  const res = await api.get(`/v1/service-enrollments/${id}/tracking`);
+  return res.data?.data ?? null;
 };
 
 export const getBookingReview = async (id) => {
-    const res = await api.get(`/v1/service-enrollments/${id}/review`);
-    return res.data?.data ?? null;
+  const res = await api.get(`/v1/service-enrollments/${id}/review`);
+  return res.data?.data ?? null;
 };
 
 export const submitBookingReview = async (id, body) => {
-    const res = await api.post(`/v1/service-enrollments/${id}/review`, body);
-    return res.data?.data ?? null;
+  const res = await api.post(`/v1/service-enrollments/${id}/review`, body);
+  return res.data?.data ?? null;
+};
+
+export const getCancelPreview = async (id) => {
+  const res = await api.get(`/v1/service-enrollments/${id}/cancel-preview`);
+  return res.data?.data ?? null;
+};
+
+export const getRescheduleOptions = async (id) => {
+  const res = await api.get(`/v1/service-enrollments/${id}/reschedule`);
+  return res.data?.data ?? null;
+};
+
+export const rescheduleBooking = async (id, body) => {
+  const res = await api.post(`/v1/service-enrollments/${id}/reschedule`, body);
+  return res.data?.data ?? null;
+};
+
+export const createRescheduleOrder = async (id, body) => {
+  const res = await api.post(`/v1/service-enrollments/${id}/reschedule/payment-order`, body);
+  return res.data?.data ?? null;
+};
+
+export const confirmReschedulePayment = async (id, razorpayOrderId) => {
+  const res = await api.post(`/v1/service-enrollments/${id}/reschedule/confirm`, { razorpayOrderId });
+  return res.data?.data ?? null;
+};
+
+export const cancelBooking = async (id, body) => {
+  const res = await api.post(`/v1/service-enrollments/${id}/cancel`, body);
+  return res.data?.data ?? null;
 };

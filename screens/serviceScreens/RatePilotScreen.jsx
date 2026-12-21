@@ -1,17 +1,11 @@
+import { errorText } from "../../utils/errorText";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+    TrackedTouchableOpacity as TouchableOpacity,
+    trackAction,
+} from "../../components/TrackedTouchable";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { getBookingReview, submitBookingReview } from "../../service/serviceEnrollmentApi";
@@ -44,7 +38,7 @@ export default function RatePilotScreen({ route, navigation }) {
         getBookingReview(bookingId)
             .then(setForm)
             .catch((e) => {
-                Alert.alert("Could not load", e?.response?.data?.message || e?.message || "Please try again");
+                Alert.alert("Could not load", errorText(e, "Please try again"));
                 navigation.goBack();
             });
     }, [bookingId, navigation]);
@@ -65,10 +59,13 @@ export default function RatePilotScreen({ route, navigation }) {
         try {
             await submitBookingReview(bookingId, { rating, tags, comment });
             Alert.alert("Thank you!", "Your review helps other customers pick the right pilot.", [
-                { text: "OK", onPress: done },
+                {
+                    text: "OK",
+                    onPress: trackAction("pilot_review_success_dismiss", done),
+                },
             ]);
         } catch (e) {
-            Alert.alert("Could not submit", e?.response?.data?.message || e?.message || "Please try again");
+            Alert.alert("Could not submit", errorText(e, "Please try again"));
         } finally {
             setBusy(false);
         }

@@ -1,6 +1,8 @@
+import { errorText } from "../../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Image, Linking, StyleSheet, Text, View } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import MapView, { Marker } from "react-native-maps";
 
 import api from "../../service/api"; 
@@ -28,10 +30,10 @@ export default function LiveTrackingCard({ bookingId }) {
 
     const load = useCallback(async () => {
         try {
-            const res = await api.get(`/api/v1/service-enrollments/${bookingId}/tracking`);
+            const res = await api.get(`/v1/service-enrollments/${bookingId}/tracking`);
             setData(res.data?.data ?? null);
         } catch (e) {
-            console.warn("tracking", e?.response?.data?.message || e?.message);
+            console.warn("tracking", errorText(e));
         } finally {
             setLoading(false);
         }

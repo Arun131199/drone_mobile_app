@@ -35,7 +35,10 @@ const safe = async (fn) => {
 export const Analytics = {
   setEnabled: (enabled) =>safe((a) => setAnalyticsCollectionEnabled(a, enabled)),
   getCurrentScreen: () => currentScreen,
-  logScreen: (screenName) => {currentScreen = screenName;
+  logScreen: (screenName) => {
+    if (!screenName) return;
+    if (currentScreen === screenName) return;
+    currentScreen = screenName;
     return safe((a) =>
       logScreenView(a, {
         screen_name: screenName,

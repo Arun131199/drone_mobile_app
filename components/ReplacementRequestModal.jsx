@@ -1,5 +1,7 @@
+import { errorText } from "../utils/errorText";
 import { useState } from "react";
-import { Modal, View, Text, TextInput, TouchableOpacity, Image, ScrollView, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import { Modal, View, Text, TextInput, Image, ScrollView, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "./TrackedTouchable";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "../contexts/ThemeContext";
@@ -56,7 +58,7 @@ export default function ReplacementRequestModal({ visible, onClose, order, userI
             }
         } catch (error) {
             setSubmitting(false);
-            Alert.alert("Error", error?.response?.data?.message || "Failed to submit replacement request");
+            Alert.alert("Error", errorText(error, "Failed to submit replacement request"));
         }
     };
 

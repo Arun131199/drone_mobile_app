@@ -1,15 +1,8 @@
+import { errorText } from "../../utils/errorText";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    Linking,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+    ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import MapView, { Marker } from "react-native-maps";
@@ -85,7 +78,7 @@ export default function BookingOtpScreen({ route, navigation }) {
             const latest = await getServiceEnrollmentById(targetId);
             if (latest) setBooking((prev) => ({ ...(prev || {}), ...latest }));
         } catch (e) {
-            console.warn("booking refresh failed", e?.response?.data?.message || e?.message);
+            console.warn("booking refresh failed", errorText(e));
         }
 
         try {
@@ -99,7 +92,7 @@ export default function BookingOtpScreen({ route, navigation }) {
             console.warn(
                 "tracking failed",
                 e?.response?.status,
-                e?.response?.data?.message || e?.message
+                errorText(e)
             );
         }
     }, [targetId]);
