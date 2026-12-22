@@ -142,7 +142,7 @@ export default function TabNavigator() {
 
             height:
               Platform.OS === "android"
-                ? 60 + insets.bottom
+                ? 64 + insets.bottom
                 : 90,
 
             paddingBottom:
@@ -276,15 +276,18 @@ const styles = StyleSheet.create({
     },
   },
 
+  // a fixed line height keeps the label from being cut off at the bottom
   tabBarLabelStyle: {
     fontSize: 11,
+    lineHeight: 14,
     fontWeight: "600",
     letterSpacing: 0.2,
     marginTop: 2,
   },
 
+  // the custom tab button below adds its own padding, so none here
   tabBarItemStyle: {
-    paddingVertical: 5,
+    paddingVertical: 0,
   },
 
   tabButtonWrapper: {
@@ -297,7 +300,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 5,
+    paddingVertical: 3,
   },
 
   badgeContainer: {

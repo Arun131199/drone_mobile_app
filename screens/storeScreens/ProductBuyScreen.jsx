@@ -278,9 +278,8 @@ export default function ProductBuyScreen({ route }) {
     const productPrice = product?.price || 0;
     const subtotal = items.reduce((sum, item) => sum + (item.price * (item.quantity || 1)), 0);
     const finalPrice = products ? subtotal : productQuantity * productPrice;
-    // Product prices already include 18% GST (the product page says so and the invoice splits it out),
-    // so GST is only shown here, never added on top.
-    const taxPrice = (finalPrice * 18 / 118).toFixed(2);
+    // Product prices already include GST (the product page says so and the invoice splits it out),
+    // so nothing is added for tax here.
     const shippingPrice = finalPrice > 500 ? 0 : 40;
     const totalPrice = (finalPrice + shippingPrice - couponDiscount).toFixed(2);
     const [openModel, setOpenModel] = useState(false)
@@ -907,10 +906,6 @@ export default function ProductBuyScreen({ route }) {
                         </Text>
                     </View>
 
-                    <View style={styles.summaryRow}>
-                        <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>GST 18% (included)</Text>
-                        <Text style={[styles.summaryValue, { color: colors.text }]}>₹{taxPrice}</Text>
-                    </View>
 
                     {isCouponApplied && (
                         <View style={[styles.summaryRow, styles.discountRow]}>

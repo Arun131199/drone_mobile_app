@@ -55,7 +55,7 @@
         {
           "image": "./assets/android-icon-foreground.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#FFFBEF"
         }
       ],
       "expo-status-bar",

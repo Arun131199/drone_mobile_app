@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
 
 const BASE_URL = "https://api.vayuratha.com/api";
-// const BASE_URL = "http://192.168.88.6:8083/api";
+// const BASE_URL = "http://192.168.88.8:8083/api";
 
 const api = axios.create({
   baseURL: BASE_URL,

@@ -3,11 +3,11 @@ import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, FlatList, 
 import { SafeAreaView, useSafeAreaInsets, } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { addToCart, ensureInCart } from "../../redux/cartActions";
+import { addToCart, ensureInCart, setProductQuantity } from "../../redux/cartActions";
 import { toggleWishlist } from "../../redux/wishlistSlice";
-import { getProductReviews, addProductReview, getReviewEligibility, getProductById } from "../../service/productApi";
+import { getProductReviews, addProductReview, getReviewEligibility, getProductById, getAllProducts } from "../../service/productApi";
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "../../contexts/ThemeContext";
 import TrackedTouchable from "../../components/TrackedTouchable";
@@ -15,10 +15,161 @@ import ProductVideo from "../../components/ProductVideo";
 import ReviewMediaStrip, { PickedMediaRow } from "../../components/ReviewMediaStrip";
 import { Analytics } from "../../service/analytics";
 const { width, height } = Dimensions.get("window");
+// The picture sits in a card with 16px margins on each side
+const IMAGE_W = width - 32;
 
+
+/** A product from the list API, in the shape this screen and the cart use. */
+const toUiProduct = (p) => {
+    const hasDiscount = p.discountPrice != null && Number(p.discountPrice) < Number(p.price);
+    return {
+        id: p.id,
+        productId: p.productId,
+        name: p.productName,
+        productName: p.productName,
+        price: hasDiscount ? p.discountPrice : p.price,
+        originalPrice: hasDiscount ? p.price : undefined,
+        discount: hasDiscount ? Math.round(((p.price - p.discountPrice) / p.price) * 100) : 0,
+        rating: p.averageRating || 0,
+        images: p.mainImage ? [p.mainImage, ...(p.images || [])] : (p.images || []),
+        videoUrl: p.videoUrl || null,
+        category: p.category,
+        brand: p.brand,
+        inStock: p.inStock,
+        stock: p.stock,
+        description: p.description,
+        specifications: p.specifications || {},
+        highlights: p.highlights,
+        raw: p,
+    };
+};
+
+const RELATED_LIMIT = 10;
+
+/** Same category first, then the rest; never the product itself, and in-stock items before sold-out ones. */
+const pickRelated = (all, current) => {
+    const others = (all || []).filter((p) => p && p.id !== current.id && p.active !== false);
+    const score = (p) => (p.category && p.category === current.category ? 0 : 2) + (p.inStock === false ? 1 : 0);
+    return others.sort((a, b) => score(a) - score(b)).slice(0, RELATED_LIMIT).map(toUiProduct);
+};
+
+const rupees = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+// Soft tile colours, used in turn so a long list does not look like one block
+const HIGHLIGHT_TONES = [
+    { bg: "#FEF3C7", fg: "#B45309" },
+    { bg: "#DCFCE7", fg: "#15803D" },
+    { bg: "#DBEAFE", fg: "#1D4ED8" },
+    { bg: "#F3E8FF", fg: "#7E22CE" },
+    { bg: "#FFE4E6", fg: "#BE123C" },
+];
+
+// An icon that fits what the highlight talks about; a tick when nothing matches
+const HIGHLIGHT_ICONS = [
+    [/camera|video|4k|1080|megapixel|\bmp\b|lens|gimbal|photo/i, "camera-outline"],
+    [/battery|mah|flight time|minutes?|hours?|charg/i, "battery-charging-outline"],
+    [/gps|return to home|rth|navigation|position|glonass/i, "navigate-outline"],
+    [/range|km|distance|transmission|signal|wifi|wi-fi|bluetooth/i, "radio-outline"],
+    [/weight|kg|\bg\b|grams?|light ?weight|foldable|compact/i, "barbell-outline"],
+    [/warranty|guarantee|certified|dgca|approved|safe/i, "shield-checkmark-outline"],
+    [/speed|km\/h|m\/s|fast|motor|thrust/i, "speedometer-outline"],
+    [/water|rain|ip\d{2}|weather|wind/i, "water-outline"],
+    [/obstacle|sensor|avoid|vision|lidar/i, "scan-outline"],
+    [/spray|tank|litre|liter|agri|crop|farm/i, "leaf-outline"],
+    [/app|remote|controller|screen|display/i, "phone-portrait-outline"],
+];
+const iconForHighlight = (text) => HIGHLIGHT_ICONS.find(([re]) => re.test(text))?.[1] ?? "checkmark-circle-outline";
+
+const HIGHLIGHTS_COLLAPSED = 4;
+
+function HighlightsCard({ highlights, colors, productIdText }) {
+    const [expanded, setExpanded] = useState(false);
+    const canExpand = highlights.length > HIGHLIGHTS_COLLAPSED;
+    const visible = expanded || !canExpand ? highlights : highlights.slice(0, HIGHLIGHTS_COLLAPSED);
+
+    return (
+        <View style={[styles.hlCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.hlHeader}>
+                <View style={styles.hlBadge}>
+                    <Ionicons name="sparkles" size={16} color="#CA8A04" />
+                </View>
+                <Text style={[styles.hlTitle, { color: colors.text }]}>Highlights</Text>
+                <View style={styles.hlCountPill}>
+                    <Text style={styles.hlCountText}>
+                        {highlights.length} key feature{highlights.length === 1 ? "" : "s"}
+                    </Text>
+                </View>
+            </View>
+
+            {visible.map((h, i) => {
+                const tone = HIGHLIGHT_TONES[i % HIGHLIGHT_TONES.length];
+                return (
+                    <View
+                        key={`${i}-${h}`}
+                        style={[styles.hlRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+                    >
+                        <View style={[styles.hlIconTile, { backgroundColor: tone.bg }]}>
+                            <Ionicons name={iconForHighlight(h)} size={18} color={tone.fg} />
+                        </View>
+                        <Text style={[styles.hlText, { color: colors.text }]}>{h}</Text>
+                    </View>
+                );
+            })}
+
+            {canExpand && (
+                <TrackedTouchable
+                    trackName="highlights_toggle_tap"
+                    trackParams={{ product_id: productIdText, action: expanded ? "collapse" : "expand" }}
+                    onPress={() => setExpanded((v) => !v)}
+                    style={[styles.hlMoreButton, { borderTopColor: colors.border }]}
+                    activeOpacity={0.7}
+                >
+                    <Text style={styles.hlMoreText}>
+                        {expanded ? "Show less" : `See all ${highlights.length} highlights`}
+                    </Text>
+                    <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={16} color="#CA8A04" />
+                </TrackedTouchable>
+            )}
+        </View>
+    );
+}
+
+/**
+ * The product passed to the screen, filled in from the server copy: stock always comes from the server,
+ * and price, pictures and details are taken from it only when the passed product lacks them.
+ */
+const mergeFresh = (passed = {}, fresh) => {
+    if (!fresh) return passed;
+    const hasDiscount = fresh.discountPrice != null && Number(fresh.discountPrice) < Number(fresh.price);
+    const freshImages = fresh.mainImage ? [fresh.mainImage, ...(fresh.images || [])] : (fresh.images || []);
+    const filled = (value, fallback) =>
+        value === undefined || value === null || (Array.isArray(value) && value.length === 0) ? fallback : value;
+    return {
+        ...passed,
+        name: filled(passed.name ?? passed.productName, fresh.productName),
+        description: filled(passed.description, fresh.description),
+        price: filled(passed.originalPrice != null ? passed.price : undefined, hasDiscount ? fresh.discountPrice : fresh.price),
+        originalPrice: filled(passed.originalPrice, hasDiscount ? fresh.price : undefined),
+        discount: filled(passed.discount || undefined,
+            hasDiscount ? Math.round(((fresh.price - fresh.discountPrice) / fresh.price) * 100) : 0),
+        images: filled(passed.images, freshImages),
+        videoUrl: filled(passed.videoUrl, fresh.videoUrl || null),
+        category: filled(passed.category, fresh.category),
+        brand: filled(passed.brand, fresh.brand),
+        specifications: fresh.specifications || passed.specifications || {},
+        highlights: fresh.highlights ?? passed.highlights,
+        // stock changes all the time: always the server's value
+        stock: fresh.stock,
+        inStock: fresh.inStock ?? (fresh.stock > 0),
+    };
+};
 
 export default function ProductDetailsScreen({ route }) {
-    const { product } = route.params;
+    const passedProduct = route.params.product;
+    // The latest copy from the server. The screen can be opened from places that pass only part of the
+    // product (the cart has no stock or specifications), so it is always loaded once and filled in.
+    const [freshProduct, setFreshProduct] = useState(null);
+    const product = useMemo(() => mergeFresh(passedProduct, freshProduct), [passedProduct, freshProduct]);
     const { isDark, colors } = useTheme();
     const insets = useSafeAreaInsets();
     const [activeImage, setActiveImage] = useState(0);
@@ -46,21 +197,54 @@ export default function ProductDetailsScreen({ route }) {
 
     const productIdText = String(product.id);
 
-    // Highlights come from the product list; when the screen was opened from somewhere that
-    // does not carry them (e.g. the cart), they are loaded once. Nothing is shown when there are none.
-    const cleanHighlights = (list) =>
-        Array.isArray(list) ? list.map((h) => String(h ?? "").trim()).filter(Boolean) : [];
-    const knownHighlights = product.highlights ?? product.raw?.highlights;
-    const [highlights, setHighlights] = useState(() => cleanHighlights(knownHighlights));
-
     useEffect(() => {
-        if (knownHighlights !== undefined || product.id == null) return;
+        if (passedProduct?.id == null) return;
         let active = true;
-        getProductById(product.id)
-            .then((full) => { if (active) setHighlights(cleanHighlights(full?.highlights)); })
+        getProductById(passedProduct.id)
+            .then((full) => { if (active && full) setFreshProduct(full); })
             .catch(() => {});
         return () => { active = false; };
-    }, [product.id]);
+    }, [passedProduct?.id]);
+
+    // "You may also like": loaded once per product
+    const [related, setRelated] = useState([]);
+    useEffect(() => {
+        if (passedProduct?.id == null) return;
+        let active = true;
+        getAllProducts(currentUser?.id)
+            .then((all) => { if (active) setRelated(pickRelated(all, { id: passedProduct.id, category: product.category })); })
+            .catch(() => {});
+        return () => { active = false; };
+    }, [passedProduct?.id, product.category]);
+
+    const openRelated = (item) => {
+        Analytics.logButton("related_product_tap", { from_id: productIdText, item_id: String(item.id) });
+        navigation.push("StoreDetail", { product: item });
+    };
+
+    // How many of each suggested product are in the cart, so its button shows "− 2 +" once added
+    const cartItems = useSelector((state) => state.cart?.items || []);
+    const cartQty = (id) => cartItems.find((c) => c.type === "PRODUCTS" && Number(c.id) === Number(id))?.quantity ?? 0;
+
+    const setRelatedQty = (item, qty) => {
+        if (!isLoggedIn) {
+            navigation.navigate("Login");
+            return;
+        }
+        if (cartQty(item.id) === 0 && qty > 0) {
+            Analytics.logButton("related_add_to_cart_tap", { from_id: productIdText, item_id: String(item.id) });
+        }
+        dispatch(setProductQuantity(
+            { id: item.id, name: item.name, price: Number(item.price), images: item.images || [] },
+            Math.min(10, Math.max(0, qty)),
+        ));
+    };
+
+    // Shown only when the product has highlights
+    const highlights = useMemo(() => {
+        const list = product.highlights ?? product.raw?.highlights;
+        return Array.isArray(list) ? list.map((h) => String(h ?? "").trim()).filter(Boolean) : [];
+    }, [product]);
 
     const getTrackItem = (qty) => ({
         item_id: productIdText,
@@ -222,6 +406,13 @@ export default function ProductDetailsScreen({ route }) {
             resizeMode="contain"
         />
     );
+
+    const displayName = product.name ?? product.productName ?? "";
+    const outOfStock = product.inStock === false;
+    const fewLeft = product.inStock && Number(product.stock) > 0 && Number(product.stock) <= 5;
+    const saving = product.originalPrice && product.originalPrice > product.price
+        ? Number(product.originalPrice) - Number(product.price) : 0;
+    const specEntries = Object.entries(product.specifications || {}).filter(([k, v]) => k && v != null && String(v).trim());
 
     const handleAddToCart = () => {
         dispatch(addToCart({
@@ -402,8 +593,8 @@ export default function ProductDetailsScreen({ route }) {
                 )}
                 scrollEventThrottle={16}
             >
-                {/* Image Carousel */}
-                <View style={[styles.imageCarousel, { backgroundColor: colors.card }]}>
+                {/* Pictures */}
+                <View style={[styles.imageCard, { backgroundColor: colors.card }]}>
                     <FlatList
                         data={product.images}
                         horizontal
@@ -411,155 +602,197 @@ export default function ProductDetailsScreen({ route }) {
                         showsHorizontalScrollIndicator={false}
                         keyExtractor={(item, index) => index.toString()}
                         onMomentumScrollEnd={(event) => {
-                            const index = Math.round(
-                                event.nativeEvent.contentOffset.x / width
-                            );
-                            setActiveImage(index);
+                            setActiveImage(Math.round(event.nativeEvent.contentOffset.x / IMAGE_W));
                         }}
                         renderItem={renderImageItem}
                     />
 
-                    {product.images.length > 1 && (
-                        <View style={styles.dotContainer}>
-                            {product.images.map((_, index) => (
-                                <View
-                                    key={index}
-                                    style={[
-                                        styles.dot,
-                                        activeImage === index && styles.activeDot,
-                                    ]}
-                                />
-                            ))}
+                    {discount > 0 && (
+                        <View style={styles.discountRibbon}>
+                            <Ionicons name="pricetag" size={12} color="#FFFFFF" />
+                            <Text style={styles.discountRibbonText}>{discount}% OFF</Text>
                         </View>
                     )}
 
-                    {discount > 0 && (
-                        <View style={styles.discountBadge}>
-                            <Text style={styles.discountText}>{discount}% OFF</Text>
-                        </View>
+                    {product.images?.length > 1 && (
+                        <>
+                            <View style={styles.imageCounter}>
+                                <Text style={styles.imageCounterText}>{activeImage + 1}/{product.images.length}</Text>
+                            </View>
+                            <View style={styles.dotContainer}>
+                                {product.images.map((_, index) => (
+                                    <View key={index} style={[styles.dot, activeImage === index && styles.activeDot]} />
+                                ))}
+                            </View>
+                        </>
                     )}
                 </View>
-                {/* Product Info */}
-                <Animated.View style={[styles.productInfo, { backgroundColor: colors.background }, { opacity: fadeAnim }]}>
-                    <Text style={[styles.productName, { color: colors.text }]}>{product.productName}</Text>
 
-                    {product.rating > 0 && (
-                        <TouchableOpacity style={styles.ratingSection}>
-                            <View style={styles.ratingContainer}>
-                                {renderRatingStars(product.rating)}
+                <Animated.View style={[styles.productInfo, { opacity: fadeAnim }]}>
+                    {/* Name, price, stock, quantity */}
+                    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        {(product.brand || product.category) && (
+                            <View style={styles.metaRow}>
+                                {!!product.brand && <Text style={styles.brandText}>{product.brand}</Text>}
+                                {!!product.brand && !!product.category && <View style={styles.metaDot} />}
+                                {!!product.category && (
+                                    <View style={styles.categoryChip}>
+                                        <Text style={styles.categoryChipText}>{String(product.category).replace(/_/g, " ")}</Text>
+                                    </View>
+                                )}
                             </View>
-                            <Text style={[styles.ratingCount, { color: colors.textSecondary }]}>
-                                {productReviews.length} ratings
-                            </Text>
-                        </TouchableOpacity>
-                    )}
+                        )}
 
-                    <View style={styles.priceSection}>
+                        <Text style={[styles.productName, { color: colors.text }]}>{displayName}</Text>
+
+                        {product.rating > 0 && (
+                            <View style={styles.ratingRow}>
+                                <View style={styles.ratingPill}>
+                                    <Text style={styles.ratingPillText}>{Number(product.rating).toFixed(1)}</Text>
+                                    <Ionicons name="star" size={11} color="#FFFFFF" />
+                                </View>
+                                <Text style={[styles.ratingCount, { color: colors.textSecondary }]}>
+                                    {productReviews.length} {productReviews.length === 1 ? "review" : "reviews"}
+                                </Text>
+                            </View>
+                        )}
+
                         <View style={styles.priceRow}>
-                            <Text style={[styles.price, { color: colors.text }]}>{formatPrice(product.price)}</Text>
-                            {product.originalPrice && product.originalPrice > product.price && (
+                            <Text style={[styles.price, { color: colors.text }]}>{rupees(product.price)}</Text>
+                            {saving > 0 && (
                                 <>
-                                    <Text style={[styles.originalPrice, { color: colors.textSecondary }]}>
-                                        {formatPrice(product.originalPrice)}
-                                    </Text>
-                                    <Text style={styles.discountPercentage}>
-                                        {discount}% off
-                                    </Text>
+                                    <Text style={[styles.originalPrice, { color: colors.textSecondary }]}>{rupees(product.originalPrice)}</Text>
+                                    <View style={styles.offPill}>
+                                        <Text style={styles.offPillText}>{discount}% OFF</Text>
+                                    </View>
                                 </>
                             )}
                         </View>
-                    </View>
+                        {saving > 0 && <Text style={styles.savingText}>You save {rupees(saving)}</Text>}
+                        <Text style={[styles.taxInfo, { color: colors.textSecondary }]}>Inclusive of all taxes</Text>
 
-                    <Text style={[styles.taxInfo, { color: colors.textSecondary }]}>Inclusive of all taxes</Text>
-
-                    <View style={styles.stockStatus}>
-                        <View style={styles.stockDot} />
-                        <Text style={[styles.stockText, { color: colors.textSecondary }]}>
-                            {product.inStock ? 'In Stock' : 'Out of Stock'}
-                        </Text>
-                    </View>
-
-                    <View style={styles.descriptionSection}>
-                        <Text style={[styles.sectionTitle, { color: colors.text }]}>Description</Text>
-                        <Text
-                            style={[styles.description, { color: colors.textSecondary }]}
-                            numberOfLines={isDescriptionExpanded ? undefined : 3}
-                        >
-                            {product.description}
-                        </Text>
-                        {product.description && product.description.length > 150 && (
-                            <TrackedTouchable
-                                trackName="description_read_more_tap"
-                                trackParams={{ product_id: productIdText, action: isDescriptionExpanded ? "collapse" : "expand" }}
-                                onPress={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                                style={styles.readMoreButton}
-                            >
-                                <Text style={styles.readMoreText}>
-                                    {isDescriptionExpanded ? 'Read Less' : 'Read More'}
+                        <View style={styles.stockRow}>
+                            <View style={[
+                                styles.stockPill,
+                                outOfStock ? styles.stockPillOut : product.inStock === undefined ? styles.stockPillWait : styles.stockPillIn,
+                            ]}>
+                                <View style={[
+                                    styles.stockDot,
+                                    outOfStock && { backgroundColor: '#EF4444' },
+                                    product.inStock === undefined && { backgroundColor: '#9CA3AF' },
+                                ]} />
+                                <Text style={[
+                                    styles.stockText,
+                                    outOfStock ? { color: '#B91C1C' } : product.inStock === undefined ? { color: '#6B7280' } : { color: '#15803D' },
+                                ]}>
+                                    {product.inStock === undefined ? 'Checking stock…' : product.inStock ? 'In Stock' : 'Out of Stock'}
                                 </Text>
-                            </TrackedTouchable>
+                            </View>
+                            {fewLeft && (
+                                <Text style={styles.fewLeftText}>Only {product.stock} left, order soon</Text>
+                            )}
+                        </View>
+
+                        {!outOfStock && (
+                            <View style={[styles.quantityRow, { borderTopColor: colors.border }]}>
+                                <Text style={[styles.quantityLabel, { color: colors.text }]}>Quantity</Text>
+                                <View style={[styles.quantitySelector, { borderColor: colors.border }]}>
+                                    <TrackedTouchable
+                                        trackName="quantity_decrease_tap"
+                                        trackParams={{ product_id: productIdText, quantity }}
+                                        style={[styles.quantityButton, quantity <= 1 && styles.quantityButtonDisabled]}
+                                        onPress={decrementQuantity}
+                                        disabled={quantity <= 1}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Ionicons name="remove" size={18} color={quantity <= 1 ? colors.textSecondary : colors.text} />
+                                    </TrackedTouchable>
+                                    <Text style={[styles.quantityText, { color: colors.text }]}>{quantity}</Text>
+                                    <TrackedTouchable
+                                        trackName="quantity_increase_tap"
+                                        trackParams={{ product_id: productIdText, quantity }}
+                                        style={[styles.quantityButton, quantity >= 10 && styles.quantityButtonDisabled]}
+                                        onPress={incrementQuantity}
+                                        disabled={quantity >= 10}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Ionicons name="add" size={18} color={quantity >= 10 ? colors.textSecondary : colors.text} />
+                                    </TrackedTouchable>
+                                </View>
+                            </View>
                         )}
                     </View>
 
-                    {highlights.length > 0 && (
-                        <View style={styles.descriptionSection}>
-                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Highlights</Text>
-                            {highlights.map((h, i) => (
-                                <View key={`${i}-${h}`} style={styles.highlightRow}>
-                                    <Ionicons name="checkmark-circle" size={18} color="#10B981" style={styles.highlightIcon} />
-                                    <Text style={[styles.highlightText, { color: colors.textSecondary }]}>{h}</Text>
+                    {/* Why buy here */}
+                    <View style={[styles.card, styles.trustCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        {[
+                            { icon: "bicycle-outline", title: "Delivery", text: "Free above ₹500", bg: "#FEF3C7", fg: "#B45309" },
+                            { icon: "shield-checkmark-outline", title: "Genuine", text: "Original product", bg: "#DCFCE7", fg: "#15803D" },
+                            { icon: "swap-horizontal-outline", title: "Replacement", text: "Easy requests", bg: "#DBEAFE", fg: "#1D4ED8" },
+                            { icon: "lock-closed-outline", title: "Secure", text: "Safe online payment", bg: "#F3E8FF", fg: "#7E22CE" },
+                        ].map((t) => (
+                            <View key={t.title} style={styles.trustItem}>
+                                <View style={[styles.trustIcon, { backgroundColor: t.bg }]}>
+                                    <Ionicons name={t.icon} size={18} color={t.fg} />
                                 </View>
-                            ))}
-                        </View>
-                    )}
-
-                    {!!product.videoUrl && (
-                        <View style={styles.descriptionSection}>
-                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Product Video</Text>
-                            <ProductVideo url={product.videoUrl} />
-                        </View>
-                    )}
-
-                    <View style={styles.quantitySection}>
-                        <Text style={[styles.sectionTitle, { color: colors.text }]}>Quantity</Text>
-                        <View style={[styles.quantitySelector, { borderColor: colors.border }]}>
-                            <TrackedTouchable
-                                trackName="quantity_decrease_tap"
-                                trackParams={{ product_id: productIdText, quantity }}
-                                style={[styles.quantityButton, { backgroundColor: colors.card }, quantity <= 1 && styles.quantityButtonDisabled]}
-                                onPress={decrementQuantity}
-                                disabled={quantity <= 1}
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="remove" size={20} color={quantity <= 1 ? colors.textSecondary : colors.text} />
-                            </TrackedTouchable>
-                            <Text style={[styles.quantityText, { color: colors.text }]}>{quantity}</Text>
-                            <TrackedTouchable
-                                trackName="quantity_increase_tap"
-                                trackParams={{ product_id: productIdText, quantity }}
-                                style={[styles.quantityButton, { backgroundColor: colors.card }, quantity >= 10 && styles.quantityButtonDisabled]}
-                                onPress={incrementQuantity}
-                                disabled={quantity >= 10}
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="add" size={20} color={quantity >= 10 ? colors.textSecondary : colors.text} />
-                            </TrackedTouchable>
-                        </View>
+                                <Text style={[styles.trustTitle, { color: colors.text }]}>{t.title}</Text>
+                                <Text style={[styles.trustText, { color: colors.textSecondary }]} numberOfLines={2}>{t.text}</Text>
+                            </View>
+                        ))}
                     </View>
 
-                    {product.specifications && Object.keys(product.specifications).length > 0 && (
-                        <View style={styles.specificationsSection}>
-                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Specifications</Text>
-                            <View style={styles.specGrid}>
-                                {Object.entries(product.specifications).map(([key, value]) => (
-                                    <View key={key} style={[styles.specCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    {highlights.length > 0 && (
+                        <HighlightsCard
+                            highlights={highlights}
+                            colors={colors}
+                            productIdText={productIdText}
+                        />
+                    )}
+
+                    {!!product.description && (
+                        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                            <Text style={[styles.cardTitle, { color: colors.text }]}>About this product</Text>
+                            <Text
+                                style={[styles.description, { color: colors.textSecondary }]}
+                                numberOfLines={isDescriptionExpanded ? undefined : 4}
+                            >
+                                {product.description}
+                            </Text>
+                            {product.description.length > 150 && (
+                                <TrackedTouchable
+                                    trackName="description_read_more_tap"
+                                    trackParams={{ product_id: productIdText, action: isDescriptionExpanded ? "collapse" : "expand" }}
+                                    onPress={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                                    style={styles.readMoreButton}
+                                >
+                                    <Text style={styles.readMoreText}>{isDescriptionExpanded ? 'Read less' : 'Read more'}</Text>
+                                    <Ionicons name={isDescriptionExpanded ? "chevron-up" : "chevron-down"} size={14} color="#CA8A04" />
+                                </TrackedTouchable>
+                            )}
+                        </View>
+                    )}
+
+                    {specEntries.length > 0 && (
+                        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                            <Text style={[styles.cardTitle, { color: colors.text }]}>Specifications</Text>
+                            <View style={[styles.specTable, { borderColor: colors.border }]}>
+                                {specEntries.map(([key, value], i) => (
+                                    <View key={key} style={[styles.specRow, i % 2 === 0 && styles.specRowShade, i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
                                         <Text style={[styles.specKey, { color: colors.textSecondary }]}>{key}</Text>
-                                        <Text style={[styles.specValue, { color: colors.text }]}>{value}</Text>
+                                        <Text style={[styles.specValue, { color: colors.text }]}>{String(value)}</Text>
                                     </View>
                                 ))}
                             </View>
                         </View>
                     )}
+
+                    {!!product.videoUrl && (
+                        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                            <Text style={[styles.cardTitle, { color: colors.text }]}>Product Video</Text>
+                            <ProductVideo url={product.videoUrl} />
+                        </View>
+                    )}
+
                     {product.features && product.features.length > 0 && (
                         <View style={styles.featuresSection}>
                             <Text style={[styles.sectionTitle, { color: colors.text }]}>Features</Text>
@@ -574,10 +807,97 @@ export default function ProductDetailsScreen({ route }) {
                         </View>
                     )}
 
+                    {/* You may also like */}
+                    {related.length > 0 && (
+                        <View style={styles.relatedSection}>
+                            <View style={styles.relatedHeader}>
+                                <Text style={[styles.cardTitle, { color: colors.text, marginBottom: 0 }]}>You may also like</Text>
+                                <TrackedTouchable
+                                    trackName="related_see_all_tap"
+                                    trackParams={{ product_id: productIdText }}
+                                    onPress={() => navigation.navigate("Store")}
+                                >
+                                    <Text style={styles.relatedSeeAll}>See all</Text>
+                                </TrackedTouchable>
+                            </View>
+                            <FlatList
+                                data={related}
+                                extraData={cartItems}
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                keyExtractor={(item) => String(item.id)}
+                                contentContainerStyle={styles.relatedList}
+                                renderItem={({ item }) => (
+                                    <TouchableOpacity
+                                        activeOpacity={0.85}
+                                        onPress={() => openRelated(item)}
+                                        style={[styles.relatedCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                                    >
+                                        <View style={styles.relatedImageBox}>
+                                            {item.images?.[0] ? (
+                                                <Image source={{ uri: item.images[0] }} style={styles.relatedImage} resizeMode="contain" />
+                                            ) : (
+                                                <Ionicons name="image-outline" size={28} color="#CBD5E1" />
+                                            )}
+                                            {item.discount > 0 && (
+                                                <View style={styles.relatedOff}>
+                                                    <Text style={styles.relatedOffText}>{item.discount}% OFF</Text>
+                                                </View>
+                                            )}
+                                        </View>
+                                        <Text style={[styles.relatedName, { color: colors.text }]} numberOfLines={2}>{item.name}</Text>
+                                        <View style={styles.relatedPriceRow}>
+                                            <Text style={[styles.relatedPrice, { color: colors.text }]}>{rupees(item.price)}</Text>
+                                            {item.originalPrice ? (
+                                                <Text style={[styles.relatedMrp, { color: colors.textSecondary }]}>{rupees(item.originalPrice)}</Text>
+                                            ) : null}
+                                        </View>
+                                        {item.inStock === false ? (
+                                            <View style={[styles.relatedAdd, styles.relatedAddDisabled]}>
+                                                <Text style={styles.relatedAddDisabledText}>Sold out</Text>
+                                            </View>
+                                        ) : cartQty(item.id) > 0 ? (
+                                            <View style={styles.relatedStepper}>
+                                                <TouchableOpacity
+                                                    activeOpacity={0.8}
+                                                    onPress={() => setRelatedQty(item, cartQty(item.id) - 1)}
+                                                    style={styles.relatedStepBtn}
+                                                    accessibilityLabel={`Remove one ${item.name}`}
+                                                >
+                                                    <Ionicons name={cartQty(item.id) === 1 ? "trash-outline" : "remove"} size={15} color="#FFFFFF" />
+                                                </TouchableOpacity>
+                                                <Text style={styles.relatedStepQty}>{cartQty(item.id)}</Text>
+                                                <TouchableOpacity
+                                                    activeOpacity={0.8}
+                                                    onPress={() => setRelatedQty(item, cartQty(item.id) + 1)}
+                                                    disabled={cartQty(item.id) >= 10}
+                                                    style={[styles.relatedStepBtn, cartQty(item.id) >= 10 && { opacity: 0.5 }]}
+                                                    accessibilityLabel={`One more ${item.name}`}
+                                                >
+                                                    <Ionicons name="add" size={15} color="#FFFFFF" />
+                                                </TouchableOpacity>
+                                            </View>
+                                        ) : (
+                                            <TouchableOpacity
+                                                activeOpacity={0.8}
+                                                onPress={() => setRelatedQty(item, 1)}
+                                                style={styles.relatedAdd}
+                                                accessibilityLabel={`Add ${item.name} to cart`}
+                                            >
+                                                <Ionicons name="add" size={16} color="#92400E" />
+                                                <Text style={styles.relatedAddText}>Add</Text>
+                                            </TouchableOpacity>
+                                        )}
+                                    </TouchableOpacity>
+                                )}
+                            />
+                        </View>
+                    )}
+
                     {/* Reviews */}
-                    <View style={styles.reviewsSection}>
+                    <View style={[styles.card, styles.reviewsSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
                         <View style={styles.reviewsHeader}>
-                            <Text style={[styles.sectionTitle, { color: colors.text }]}>Customer Reviews</Text>
+                            <Text style={[styles.cardTitle, { color: colors.text, marginBottom: 0 }]}>Customer Reviews</Text>
                         </View>
 
                         {/* Write a Review: only for customers whose order was delivered */}
@@ -678,7 +998,7 @@ export default function ProductDetailsScreen({ route }) {
                                 keyExtractor={(item) => item.id.toString()}
                                 renderItem={renderReviewItem}
                                 scrollEnabled={false}
-                                contentContainerStyle={[styles.reviewsList, { backgroundColor: colors.background }]}
+                                contentContainerStyle={styles.reviewsList}
                             />
                         ) : (
                             <View style={styles.noReviews}>
@@ -704,13 +1024,19 @@ export default function ProductDetailsScreen({ route }) {
                 ]}
             >
                 <View style={styles.bottomPrice}>
-                    <Text style={[styles.bottomPriceText, { color: colors.text }]}>{formatPrice(product.price)}</Text>
+                    <Text style={[styles.bottomPriceText, { color: colors.text }]}>{rupees(product.price * quantity)}</Text>
                     {product.originalPrice && product.originalPrice > product.price && (
                         <Text style={[styles.bottomOriginalPrice, { color: colors.textSecondary }]}>
-                            {formatPrice(product.originalPrice)}
+                            {rupees(product.originalPrice * quantity)}
                         </Text>
                     )}
                 </View>
+                {outOfStock ? (
+                    <View style={[styles.bottomButton, styles.soldOutButton]}>
+                        <Ionicons name="close-circle-outline" size={18} color="#6B7280" />
+                        <Text style={styles.soldOutText}>Out of stock</Text>
+                    </View>
+                ) : (
                 <View style={styles.bottomActions}>
                     <TrackedTouchable
                         trackName="add_to_cart_tap"
@@ -732,12 +1058,469 @@ export default function ProductDetailsScreen({ route }) {
                         <Text style={styles.bottomButtonText}>Buy Now</Text>
                     </TrackedTouchable>
                 </View>
+                )}
             </View>
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
+    scrollContent: {
+        paddingTop: 72,
+    },
+    imageCard: {
+        marginHorizontal: 16,
+        borderRadius: 24,
+        overflow: 'hidden',
+        position: 'relative',
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.06,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 2,
+    },
+    productImage: {
+        width: IMAGE_W,
+        height: 320,
+        backgroundColor: '#FFFFFF',
+    },
+    discountRibbon: {
+        position: 'absolute',
+        top: 14,
+        left: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: '#16A34A',
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 999,
+    },
+    discountRibbonText: {
+        color: '#FFFFFF',
+        fontSize: 12,
+        fontWeight: '800',
+    },
+    imageCounter: {
+        position: 'absolute',
+        top: 14,
+        right: 14,
+        backgroundColor: 'rgba(15,23,42,0.55)',
+        paddingHorizontal: 9,
+        paddingVertical: 3,
+        borderRadius: 999,
+    },
+    imageCounterText: {
+        color: '#FFFFFF',
+        fontSize: 11,
+        fontWeight: '700',
+    },
+    dotContainer: {
+        position: 'absolute',
+        bottom: 12,
+        left: 0,
+        right: 0,
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 6,
+    },
+    dot: {
+        width: 7,
+        height: 7,
+        borderRadius: 4,
+        backgroundColor: '#E5E7EB',
+    },
+    activeDot: {
+        width: 20,
+        backgroundColor: '#eab308',
+    },
+    productInfo: {
+        paddingHorizontal: 16,
+        paddingTop: 14,
+    },
+    card: {
+        borderRadius: 20,
+        borderWidth: 1,
+        padding: 16,
+        marginBottom: 14,
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.05,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 3 },
+        elevation: 1,
+    },
+    cardTitle: {
+        fontSize: 17,
+        fontWeight: '700',
+        marginBottom: 10,
+    },
+    metaRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 6,
+    },
+    brandText: {
+        fontSize: 12,
+        fontWeight: '800',
+        color: '#CA8A04',
+        textTransform: 'uppercase',
+        letterSpacing: 0.6,
+    },
+    metaDot: {
+        width: 4,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: '#D1D5DB',
+        marginHorizontal: 8,
+    },
+    categoryChip: {
+        backgroundColor: '#F1F5F9',
+        borderRadius: 999,
+        paddingHorizontal: 9,
+        paddingVertical: 3,
+    },
+    categoryChipText: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: '#475569',
+        textTransform: 'capitalize',
+    },
+    productName: {
+        fontSize: 21,
+        fontWeight: '800',
+        lineHeight: 28,
+        marginBottom: 8,
+    },
+    ratingRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginBottom: 10,
+    },
+    ratingPill: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 3,
+        backgroundColor: '#16A34A',
+        borderRadius: 6,
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+    },
+    ratingPillText: {
+        color: '#FFFFFF',
+        fontSize: 12,
+        fontWeight: '800',
+    },
+    ratingCount: {
+        fontSize: 13,
+    },
+    priceRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 8,
+    },
+    price: {
+        fontSize: 28,
+        fontWeight: '800',
+    },
+    originalPrice: {
+        fontSize: 16,
+        textDecorationLine: 'line-through',
+    },
+    offPill: {
+        backgroundColor: '#DCFCE7',
+        borderRadius: 6,
+        paddingHorizontal: 7,
+        paddingVertical: 3,
+    },
+    offPillText: {
+        color: '#15803D',
+        fontSize: 12,
+        fontWeight: '800',
+    },
+    savingText: {
+        color: '#15803D',
+        fontSize: 13,
+        fontWeight: '700',
+        marginTop: 6,
+    },
+    taxInfo: {
+        fontSize: 12,
+        marginTop: 4,
+    },
+    stockRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 10,
+        marginTop: 12,
+    },
+    stockPill: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+    },
+    stockPillIn: {
+        backgroundColor: '#ECFDF5',
+    },
+    stockPillOut: {
+        backgroundColor: '#FEF2F2',
+    },
+    stockPillWait: {
+        backgroundColor: '#F3F4F6',
+    },
+    stockDot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        backgroundColor: '#10B981',
+    },
+    stockText: {
+        fontSize: 13,
+        fontWeight: '700',
+    },
+    fewLeftText: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#C2410C',
+    },
+    quantityRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginTop: 14,
+        paddingTop: 14,
+        borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    quantityLabel: {
+        fontSize: 15,
+        fontWeight: '700',
+    },
+    quantitySelector: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderRadius: 12,
+        overflow: 'hidden',
+    },
+    quantityButton: {
+        width: 38,
+        height: 36,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#FEF9C3',
+    },
+    quantityButtonDisabled: {
+        opacity: 0.45,
+    },
+    quantityText: {
+        minWidth: 40,
+        textAlign: 'center',
+        fontSize: 16,
+        fontWeight: '700',
+    },
+    trustCard: {
+        flexDirection: 'row',
+        paddingVertical: 14,
+        paddingHorizontal: 8,
+    },
+    trustItem: {
+        flex: 1,
+        alignItems: 'center',
+        paddingHorizontal: 4,
+    },
+    trustIcon: {
+        width: 38,
+        height: 38,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 6,
+    },
+    trustTitle: {
+        fontSize: 12,
+        fontWeight: '800',
+        marginBottom: 2,
+    },
+    trustText: {
+        fontSize: 10,
+        textAlign: 'center',
+        lineHeight: 13,
+    },
+    description: {
+        fontSize: 14,
+        lineHeight: 22,
+    },
+    readMoreButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        marginTop: 8,
+    },
+    readMoreText: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#CA8A04',
+    },
+    specTable: {
+        borderWidth: 1,
+        borderRadius: 12,
+        overflow: 'hidden',
+    },
+    specRow: {
+        flexDirection: 'row',
+        paddingHorizontal: 12,
+        paddingVertical: 11,
+    },
+    specRowShade: {
+        backgroundColor: '#FAFAF7',
+    },
+    specKey: {
+        flex: 1,
+        fontSize: 13,
+        fontWeight: '500',
+    },
+    specValue: {
+        flex: 1.3,
+        fontSize: 13,
+        fontWeight: '700',
+        textAlign: 'right',
+    },
+    relatedSection: {
+        marginBottom: 14,
+    },
+    relatedHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 10,
+    },
+    relatedSeeAll: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#CA8A04',
+    },
+    relatedList: {
+        gap: 12,
+        paddingRight: 4,
+    },
+    relatedCard: {
+        width: 150,
+        borderRadius: 16,
+        borderWidth: 1,
+        padding: 10,
+    },
+    relatedImageBox: {
+        height: 110,
+        borderRadius: 12,
+        backgroundColor: '#FFFFFF',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 8,
+        overflow: 'hidden',
+    },
+    relatedImage: {
+        width: '100%',
+        height: '100%',
+    },
+    relatedOff: {
+        position: 'absolute',
+        top: 6,
+        left: 6,
+        backgroundColor: '#16A34A',
+        borderRadius: 6,
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+    },
+    relatedOffText: {
+        color: '#FFFFFF',
+        fontSize: 10,
+        fontWeight: '800',
+    },
+    relatedName: {
+        fontSize: 13,
+        fontWeight: '600',
+        lineHeight: 17,
+        minHeight: 34,
+    },
+    relatedPriceRow: {
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        gap: 6,
+        marginTop: 4,
+        marginBottom: 8,
+    },
+    relatedPrice: {
+        fontSize: 15,
+        fontWeight: '800',
+    },
+    relatedMrp: {
+        fontSize: 11,
+        textDecorationLine: 'line-through',
+    },
+    relatedAdd: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        borderWidth: 1.5,
+        borderColor: '#EAB308',
+        backgroundColor: '#FEF9C3',
+        borderRadius: 10,
+        paddingVertical: 6,
+    },
+    relatedAddText: {
+        fontSize: 13,
+        fontWeight: '800',
+        color: '#92400E',
+    },
+    relatedStepper: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: '#EAB308',
+        borderRadius: 10,
+        paddingHorizontal: 4,
+        paddingVertical: 3,
+    },
+    relatedStepBtn: {
+        width: 28,
+        height: 26,
+        borderRadius: 8,
+        backgroundColor: 'rgba(0,0,0,0.12)',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    relatedStepQty: {
+        fontSize: 14,
+        fontWeight: '800',
+        color: '#FFFFFF',
+    },
+    relatedAddDisabled: {
+        borderColor: '#E5E7EB',
+        backgroundColor: '#F3F4F6',
+    },
+    relatedAddDisabledText: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#9CA3AF',
+    },
+    soldOutButton: {
+        flex: 1,
+        backgroundColor: '#F3F4F6',
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+    },
+    soldOutText: {
+        fontSize: 15,
+        fontWeight: '700',
+        color: '#6B7280',
+    },
     container: {
         flex: 1,
         backgroundColor: '#FFFFFF',
@@ -778,36 +1561,11 @@ const styles = StyleSheet.create({
         marginHorizontal: 12,
         textAlign: 'center',
     },
-    scrollContent: {
-        paddingTop: 70,
-    },
     imageCarousel: {
         position: 'relative',
         backgroundColor: '#FAFAFA',
         borderBottomWidth: 1,
         borderBottomColor: '#F0F0F5',
-    },
-    productImage: {
-        width: width,
-        height: 350,
-        backgroundColor: '#FAFAFA',
-    },
-    dotContainer: {
-        flexDirection: 'row',
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingVertical: 12,
-        gap: 8,
-    },
-    dot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: '#D1D5DB',
-    },
-    activeDot: {
-        width: 24,
-        backgroundColor: '#eab308',
     },
     discountBadge: {
         position: 'absolute',
@@ -827,16 +1585,6 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: '#FFFFFF',
         fontWeight: '700',
-    },
-    productInfo: {
-        padding: 16,
-    },
-    productName: {
-        fontSize: 22,
-        fontWeight: '700',
-        color: '#1F2937',
-        marginBottom: 8,
-        lineHeight: 28,
     },
     ratingSection: {
         flexDirection: 'row',
@@ -859,37 +1607,13 @@ const styles = StyleSheet.create({
         marginLeft: 4,
         fontWeight: '600',
     },
-    ratingCount: {
-        fontSize: 13,
-        color: '#6B7280',
-    },
     priceSection: {
         marginBottom: 8,
-    },
-    priceRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-    },
-    price: {
-        fontSize: 24,
-        fontWeight: '700',
-        color: '#1F2937',
-    },
-    originalPrice: {
-        fontSize: 16,
-        color: '#9CA3AF',
-        textDecorationLine: 'line-through',
     },
     discountPercentage: {
         fontSize: 14,
         color: '#10B981',
         fontWeight: '600',
-    },
-    taxInfo: {
-        fontSize: 12,
-        color: '#6B7280',
-        marginBottom: 12,
     },
     stockStatus: {
         flexDirection: 'row',
@@ -897,33 +1621,83 @@ const styles = StyleSheet.create({
         gap: 8,
         marginBottom: 16,
     },
-    stockDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: '#10B981',
-    },
-    stockText: {
-        fontSize: 14,
-        color: '#10B981',
-        fontWeight: '600',
-    },
     descriptionSection: {
         marginBottom: 20,
     },
-    highlightRow: {
+    hlCard: {
+        borderRadius: 16,
+        borderWidth: 1,
+        paddingHorizontal: 14,
+        paddingTop: 14,
+        paddingBottom: 4,
+        marginBottom: 20,
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.06,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 2,
+    },
+    hlHeader: {
         flexDirection: 'row',
-        alignItems: 'flex-start',
-        marginBottom: 8,
+        alignItems: 'center',
+        marginBottom: 6,
     },
-    highlightIcon: {
-        marginRight: 8,
-        marginTop: 2,
+    hlBadge: {
+        width: 30,
+        height: 30,
+        borderRadius: 10,
+        backgroundColor: '#FEF9C3',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginRight: 10,
     },
-    highlightText: {
+    hlTitle: {
+        flex: 1,
+        fontSize: 17,
+        fontWeight: '700',
+    },
+    hlCountPill: {
+        backgroundColor: '#F1F5F9',
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+    },
+    hlCountText: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: '#475569',
+    },
+    hlRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 10,
+    },
+    hlIconTile: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginRight: 12,
+    },
+    hlText: {
         flex: 1,
         fontSize: 14,
-        lineHeight: 22,
+        lineHeight: 20,
+        fontWeight: '500',
+    },
+    hlMoreButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+        paddingVertical: 12,
+        borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    hlMoreText: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#CA8A04',
     },
     sectionTitle: {
         fontSize: 18,
@@ -931,46 +1705,8 @@ const styles = StyleSheet.create({
         color: '#1F2937',
         marginBottom: 12,
     },
-    description: {
-        fontSize: 14,
-        color: '#4B5563',
-        lineHeight: 22,
-    },
-    readMoreButton: {
-        marginTop: 8,
-    },
-    readMoreText: {
-        fontSize: 14,
-        color: '#eab308',
-        fontWeight: '600',
-    },
     quantitySection: {
         marginBottom: 20,
-    },
-    quantitySelector: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 16,
-    },
-    quantityButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: '#F3F4F6',
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#E5E7EB',
-    },
-    quantityButtonDisabled: {
-        opacity: 0.5,
-    },
-    quantityText: {
-        fontSize: 18,
-        fontWeight: '600',
-        color: '#1F2937',
-        minWidth: 32,
-        textAlign: 'center',
     },
     specificationsSection: {
         marginBottom: 20,
@@ -988,18 +1724,6 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         borderWidth: 1,
         borderColor: '#F0F0F5',
-    },
-    specKey: {
-        fontSize: 11,
-        color: '#6B7280',
-        textTransform: 'uppercase',
-        marginBottom: 4,
-        fontWeight: '500',
-    },
-    specValue: {
-        fontSize: 14,
-        color: '#1F2937',
-        fontWeight: '600',
     },
     featuresSection: {
         marginBottom: 20,
