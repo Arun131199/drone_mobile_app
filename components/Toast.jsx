@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, Text, View, StyleSheet } from "react-native";
+import { Alert, Animated, Text, View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function Toast({ visible, message, type = "success", onHide }) {
@@ -82,3 +82,5 @@ const styles = StyleSheet.create({
         flex: 1,
     },
 });
+// Many screens call Toast.alert(title, message, buttons); it shows a normal popup.
+Toast.alert = (title, message, buttons, options) => Alert.alert(title, message, buttons, options);

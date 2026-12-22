@@ -406,13 +406,14 @@ export default function JobsScreen({ navigation }) {
 
             Toast.alert(
                 "🎉 Application Sent!",
-                "Your application with PDF resume has been submitted."
+                "Our team will contact you for the online interview. Follow your steps in My Applications."
             );
             setSelectedJob(null);
             setResumeFile(null);
             setPortfolioUrl("");
             setCoverNote("");
             fetchJobs(true);
+            navigation.navigate("MyJobApplications");
         } catch (e) {
             Toast.alert(
                 "Application Failed",
@@ -482,6 +483,14 @@ export default function JobsScreen({ navigation }) {
                     {visibleJobs.length} role{visibleJobs.length === 1 ? "" : "s"}{" "}
                     waiting for you
                 </Text>
+                <TouchableOpacity
+                    onPress={() => navigation.navigate("MyJobApplications")}
+                    accessibilityRole="button"
+                    style={styles.myAppsButton}
+                >
+                    <Ionicons name="list-outline" size={16} color="#fff" />
+                    <Text style={styles.myAppsText}>My Applications</Text>
+                </TouchableOpacity>
             </View>
 
             {showCategories ? (
@@ -912,6 +921,20 @@ export default function JobsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+    myAppsButton: {
+        marginTop: 12,
+        alignSelf: "flex-start",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        backgroundColor: "rgba(255,255,255,0.18)",
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.45)",
+        borderRadius: 999,
+        paddingHorizontal: 14,
+        paddingVertical: 7,
+    },
+    myAppsText: { color: "#fff", fontWeight: "700", fontSize: 13 },
     container: { flex: 1, backgroundColor: COLORS.bg },
     center: { flex: 1, justifyContent: "center", alignItems: "center" },
     loadingText: { marginTop: 12, color: COLORS.gray, fontSize: 13 },

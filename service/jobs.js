@@ -51,3 +51,23 @@ export const applyForJobApi = async (
 
     return unwrapResponse(response, "Failed to submit application");
 };
+
+/** My applications, each with its hiring steps (online interview, test, in-person interview). */
+export const getMyJobApplicationsApi = async () => {
+    const response = await api.get("/jobs/my-applications");
+    return unwrapResponse(response, "Could not load your applications") ?? [];
+};
+
+/** Starts (or continues) the step 2 test of an application. */
+export const startJobTestApi = async (applicationId) => {
+    const response = await api.post(`/jobs/applications/${applicationId}/test/start`);
+    // server clock vs phone clock, so a wrong phone time does not change the timer
+    const serverTime = Date.parse(response.headers?.date ?? "");
+    const serverOffsetMs = Number.isNaN(serverTime) ? 0 : serverTime - Date.now();
+    return { ...unwrapResponse(response, "Could not start the test"), serverOffsetMs };
+};
+
+export const submitJobTestApi = async (applicationId, answers) => {
+    const response = await api.post(`/jobs/applications/${applicationId}/test/submit`, { answers });
+    return unwrapResponse(response, "Could not submit the test");
+};

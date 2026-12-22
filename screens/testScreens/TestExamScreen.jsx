@@ -10,6 +10,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../contexts/ThemeContext";
 import { getErrorMessage, submitTestAttempt } from "../../service/mobileTestApi";
+import { submitJobTestApi } from "../../service/jobs";
 
 const OPTION_KEYS = ["A", "B", "C", "D"];
 
@@ -20,11 +21,15 @@ const formatTime = (totalSeconds) => {
 };
 
 export default function TestExamScreen({ navigation, route }) {
-    const { attempt, test } = route.params;
+    // jobApplicationId is set when this is step 2 of a job application, not the paid app test
+    const { attempt, test, jobApplicationId } = route.params;
+    const isJobTest = jobApplicationId != null;
     const { isDark, colors } = useTheme();
 
     const questions = attempt.questions ?? [];
-    const storageKey = `mobileTestAnswers:${attempt.attemptId}`;
+    const storageKey = isJobTest
+        ? `jobTestAnswers:${jobApplicationId}`
+        : `mobileTestAnswers:${attempt.attemptId}`;
     const expiresAtMs = useMemo(() => Date.parse(attempt.expiresAt), [attempt.expiresAt]);
     const offsetMs = attempt.serverOffsetMs ?? 0;
 
@@ -84,6 +89,14 @@ export default function TestExamScreen({ navigation, route }) {
                     selected: answersRef.current[question.id],
                 }));
 
+            if (isJobTest) {
+                const done = await submitJobTestApi(jobApplicationId, payload);
+                await AsyncStorage.removeItem(storageKey);
+                navigation.replace("MyJobApplications", {
+                    message: done?.message || "Test submitted. Our team will let you know the result.",
+                });
+                return;
+            }
             const result = await submitTestAttempt(attempt.attemptId, payload);
             await AsyncStorage.removeItem(storageKey);
             navigation.replace("TestResult", { result, test });
@@ -130,7 +143,9 @@ export default function TestExamScreen({ navigation, route }) {
                         text: "Leave",
                         style: "destructive",
                         onPress: trackAction("test_exit_confirm", () =>
-                            navigation.navigate("MainTabs", { screen: "Home" })
+                            isJobTest
+                                ? navigation.navigate("MyJobApplications")
+                                : navigation.navigate("MainTabs", { screen: "Home" })
                         ),
                     },
                 ]
@@ -138,7 +153,7 @@ export default function TestExamScreen({ navigation, route }) {
             return true;
         });
         return () => subscription.remove();
-    }, [navigation]);
+    }, [navigation, isJobTest]);
 
     const confirmSubmit = () => {
         const unanswered = questions.filter((question) => !answersRef.current[question.id]).length;

@@ -67,6 +67,7 @@ import TestExamScreen from "./screens/testScreens/TestExamScreen";
 import TestResultScreen from "./screens/testScreens/TestResultScreen";
 import MyCouponsScreen from "./screens/testScreens/MyCouponsScreen";
 import JobsScreen from "./screens/jobScreen/JobScreen";
+import MyJobApplicationsScreen from "./screens/jobScreen/MyJobApplicationsScreen";
 import CardScreen from "./screens/CardScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import RepairDrone from "./screens/repairDrone/RepairDrone";
@@ -589,6 +590,7 @@ function AppContent() {
             <Stack.Screen name="ReferFriend" component={ReferFriendScreen} />
             <Stack.Screen name="TestIntro" component={TestIntroScreen} />
             <Stack.Screen name="TestExam" component={TestExamScreen} options={{ gestureEnabled: false }} />
+            <Stack.Screen name="MyJobApplications" component={MyJobApplicationsScreen} />
             <Stack.Screen name="TestResult" component={TestResultScreen} options={{ gestureEnabled: false }} />
             <Stack.Screen name="MyCoupons" component={MyCouponsScreen} />
             <Stack.Screen name="Jobs" component={JobsScreen} />
