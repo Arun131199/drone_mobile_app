@@ -1,3 +1,4 @@
+import { showLoginDialog } from "../components/AppDialog";
 import { errorText, paidErrorText, readable } from "../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState, useRef } from "react";
@@ -24,6 +25,7 @@ import { createRazorpayOrder, verifyRazorpayPayment } from "../service/paymentAp
 import { enrollCourse } from "../service/courseApi";
 import { checkCoupon, COUPON_TARGET } from "../service/couponApi";
 import { Analytics } from "../service/analytics";
+import GenderDropdown from "../components/customInputs/GenderDropdown";
 
 export default function CourseCheckoutScreen({ route }) {
     const { course } = route.params;
@@ -43,6 +45,8 @@ export default function CourseCheckoutScreen({ route }) {
     const [couponLoading, setCouponLoading] = useState(false);
     const [couponError, setCouponError] = useState("");
 
+    // A combo is booked as its first course, with the second one on the same payment
+    const bookCourseId = course?.combo ? course.combo.courses[0].id : course?.id;
     const originalPrice = Number(course?.price ?? 499);
     // The server works out the discount (percent or flat); it is checked again when paying
     const discountAmount = Math.min(originalPrice, Number(appliedCoupon?.discountAmount || 0));
@@ -202,7 +206,7 @@ export default function CourseCheckoutScreen({ route }) {
         }
 
         if (!user?.id) {
-            Alert.alert("Login Required", "Please login to continue.");
+            showLoginDialog("Log in to enroll in this course.");
             return;
         }
 
@@ -220,7 +224,7 @@ export default function CourseCheckoutScreen({ route }) {
                 fullName: formData.name,
                 email: formData.email,
                 mobile: formData.mobile,
-                courseId: course.id,
+                courseId: bookCourseId,
                 couponCode: appliedCoupon?.code || null,
                 discountPercent: appliedCoupon?.discountPercent || 0,
                 originalAmount: originalPrice,
@@ -248,7 +252,7 @@ export default function CourseCheckoutScreen({ route }) {
             navigation.navigate("RpcSlotSelection", {
                 bookingType: "COURSE",
                 enrollmentId: res.data.enrollmentId,
-                courseId: course.id,
+                courseId: bookCourseId,
                 couponCode: appliedCoupon?.code || null,
                 discountedAmount: displayPrice,
                 originalAmount: originalPrice,
@@ -539,19 +543,11 @@ export default function CourseCheckoutScreen({ route }) {
                                 name="gender"
                                 rules={{ required: "Gender is required" }}
                                 render={({ field: { value, onChange } }) => (
-                                    <View style={[
-                                        styles.inputWrapper,
-                                        errors.gender && styles.inputWrapperError
-                                    ]}>
-                                        <Ionicons name="person-outline" size={20} color="#94A3B8" />
-                                        <TextInput
-                                            style={styles.input}
-                                            value={value}
-                                            onChangeText={onChange}
-                                            placeholder="Select gender"
-                                            placeholderTextColor="#94A3B8"
-                                        />
-                                    </View>
+                                    <GenderDropdown
+                                        value={value}
+                                        onChange={onChange}
+                                        style={[styles.inputWrapper, errors.gender && styles.inputWrapperError]}
+                                    />
                                 )}
                             />
                             {errors.gender && (

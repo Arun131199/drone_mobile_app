@@ -6,6 +6,8 @@ import { TrackedPressable as Pressable } from "../TrackedTouchable";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../contexts/ThemeContext";
+import { useTabBarSpace } from "../../navigation/FloatingTabBar";
+import { CategorySkeleton } from "./StoreSkeleton";
 
 const GOLD = "#eab308";
 const GOLD_DARK = "#ca8a04";
@@ -102,14 +104,6 @@ function CategoryItem({ item, count, isActive, onPress, isDark, colors, open }) 
               )}
             </View>
           )}
-
-          {count > 0 && (
-            <View style={[styles.countPill, isActive ? styles.countPillActive : { backgroundColor: isDark ? "#374151" : "#E5E7EB" }]}>
-              <Text style={[styles.countText, { color: isActive ? GOLD_DARK : colors.textSecondary }]}>
-                {count > 99 ? "99+" : count}
-              </Text>
-            </View>
-          )}
         </Animated.View>
 
         <Reanimated.View style={[styles.labelWrap, labelStyle]}>
@@ -135,7 +129,10 @@ export default function CategorySidebar({
   totalCount = 0,
   selectedCategory,
   onSelectCategory,
+  loading = false,
+  bottomSpace = 0, // room for the cart bar
 }) {
+  const tabBarSpace = useTabBarSpace();
   const { isDark, colors } = useTheme();
   const { width: screenWidth } = useWindowDimensions();
   const openWidth = Math.min(110, Math.round(screenWidth * 0.27));
@@ -163,11 +160,6 @@ export default function CategorySidebar({
   const containerStyle = useAnimatedStyle(() => ({
     width: interpolate(open.value, [0, 1], [COLLAPSED_WIDTH, openWidth]),
   }));
-  const titleStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(open.value, [0.6, 1], [0, 1], "clamp"),
-    maxWidth: interpolate(open.value, [0, 1], [0, 60]),
-    marginRight: interpolate(open.value, [0, 1], [0, 6]),
-  }));
   const arrowStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${interpolate(open.value, [0, 1], [180, 0])}deg` }],
   }));
@@ -190,17 +182,12 @@ export default function CategorySidebar({
         accessibilityState={{ expanded: !collapsed }}
         accessibilityLabel={collapsed ? "Show category names" : "Hide category names"}
       >
-        <Reanimated.Text
-          numberOfLines={1}
-          style={[styles.headerTitle, { color: colors.textSecondary }, titleStyle]}
-        >
-          SHOP BY
-        </Reanimated.Text>
         <Reanimated.View style={[styles.headerIcon, arrowStyle]}>
           <Ionicons name="chevron-back" size={14} color={GOLD_DARK} />
         </Reanimated.View>
       </Pressable>
 
+      {loading ? <CategorySkeleton /> : (
       <FlatList
         data={data}
         keyExtractor={(item) => item.code}
@@ -216,8 +203,9 @@ export default function CategorySidebar({
           />
         )}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: 24 + tabBarSpace + bottomSpace }]}
       />
+      )}
     </Reanimated.View>
   );
 }
@@ -242,11 +230,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#FEF3C7",
     alignItems: "center",
     justifyContent: "center",
-  },
-  headerTitle: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1.2,
   },
   listContent: {
     paddingHorizontal: 6,
@@ -276,9 +259,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 4,
     borderBottomRightRadius: 4,
     backgroundColor: GOLD,
-  },
-  countPillActive: {
-    backgroundColor: "#FEF3C7",
   },
   labelWrap: {
     alignSelf: "stretch",
@@ -313,22 +293,5 @@ const styles = StyleSheet.create({
   iconImage: {
     width: 36,
     height: 36,
-  },
-  countPill: {
-    position: "absolute",
-    top: -5,
-    right: -9,
-    minWidth: 17,
-    height: 15,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1.5,
-    borderColor: "#FFFFFF",
-  },
-  countText: {
-    fontSize: 8.5,
-    fontWeight: "800",
   },
 });

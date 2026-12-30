@@ -1,3 +1,4 @@
+import { useTabBarSpace } from "../navigation/FloatingTabBar";
 import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -15,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useSelector } from "react-redux";
+import { showLoginDialog } from "../components/AppDialog";
 import { bookSpecialEvent, getMyEventBookings, getPublishedEvents } from "../service/eventsApi";
 import { useTheme } from "../contexts/ThemeContext";
 
@@ -43,6 +45,7 @@ const formatEventDate = (value) => {
 };
 
 export default function EventsScreen({ navigation }) {
+    const tabBarSpace = useTabBarSpace();
     const user = useSelector((state) => state.auth?.user);
     const isLoggedIn = useSelector((state) => state.auth?.isLoggedIn);
     const { isDark, colors } = useTheme();
@@ -84,10 +87,7 @@ export default function EventsScreen({ navigation }) {
 
     const openBookingModal = (ev) => {
         if (!isLoggedIn) {
-            Alert.alert("Login Required", "Please login to book this event.", [
-                { text: "Cancel", style: "cancel" },
-                { text: "Login", onPress: () => navigation.navigate("Login", { returnTo: "Events" }) },
-            ]);
+            showLoginDialog("Log in to book this event.", { returnTo: "Events" });
             return;
         }
         setSelectedEvent(ev);
@@ -183,7 +183,7 @@ export default function EventsScreen({ navigation }) {
     };
 
     return (
-        <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.background : "#F8FAFC" }]}>
+        <SafeAreaView edges={["top", "left", "right"]} style={[styles.container, { backgroundColor: isDark ? colors.background : "#F8FAFC" }]}>
             <View style={[styles.header, { backgroundColor: cardBg, borderBottomColor: borderCol }]}>
                 <Text style={[styles.headerTitle, { color: headingColor }]}>Special Events</Text>
                 <TouchableOpacity
@@ -205,7 +205,7 @@ export default function EventsScreen({ navigation }) {
                     data={events}
                     keyExtractor={(item) => String(item.id)}
                     renderItem={renderEventCard}
-                    contentContainerStyle={styles.listContent}
+                    contentContainerStyle={[styles.listContent, { paddingBottom: 18 + tabBarSpace }]}
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}

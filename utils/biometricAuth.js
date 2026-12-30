@@ -6,6 +6,10 @@ export const checkBiometricSupport = async () => {
   return hasHardware && isEnrolled;
 };
 
+/** True when the phone has a fingerprint, a face or at least a PIN / pattern. */
+export const phoneHasScreenLock = async () =>
+  (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE;
+
 export const authenticateWithBiometrics = async () => {
   try {
     const result = await LocalAuthentication.authenticateAsync({

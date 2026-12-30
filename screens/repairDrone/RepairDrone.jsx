@@ -14,6 +14,7 @@ const MODELS = [
     { label: "Agri Sprayer 10L", icon: "leaf-outline" },
     { label: "Mapping Quad", icon: "map-outline" },
     { label: "FPV", icon: "videocam-outline" },
+    { label: "Other", icon: "ellipsis-horizontal-circle-outline" },
 ];
 
 const PROBLEMS = [
@@ -23,6 +24,7 @@ const PROBLEMS = [
     { label: "ESC", icon: "flash-outline" },
     { label: "Flight Controller", icon: "hardware-chip-outline" },
     { label: "Crash Damage", icon: "warning-outline" },
+    { label: "Other", icon: "ellipsis-horizontal-circle-outline" },
 ];
 
 const SERVICE_METHODS = [
@@ -35,6 +37,9 @@ export default function RepairDrone() {
     const navigation = useNavigation();
     const [selectedModel, setSelectedModel] = useState("");
     const [selectedProblem, setSelectedProblem] = useState("");
+    // What the customer typed after choosing "Other"
+    const [otherModel, setOtherModel] = useState("");
+    const [otherProblem, setOtherProblem] = useState("");
     const [description, setDescription] = useState("");
     const [serviceMethod, setServiceMethod] = useState("");
     const [submitting, setSubmitting] = useState(false);
@@ -43,8 +48,20 @@ export default function RepairDrone() {
         if (navigation.canGoBack()) navigation.goBack();
     };
 
+    const droneModel = selectedModel === "Other" ? otherModel.trim() : selectedModel;
+    const problemType = selectedProblem === "Other" ? otherProblem.trim() : selectedProblem;
+    const complete = Boolean(droneModel && problemType && serviceMethod);
+
     const handleSubmit = async () => {
-        if (!selectedModel || !selectedProblem || !serviceMethod) {
+        if (submitting) return;
+        if ((selectedModel === "Other" && !droneModel) || (selectedProblem === "Other" && !problemType)) {
+            Toast.alert(
+                "Missing details",
+                !droneModel ? "Please type your drone model." : "Please type what the problem is."
+            );
+            return;
+        }
+        if (!complete) {
             Toast.alert(
                 "Missing details",
                 "Please select a drone model, problem, and service method."
@@ -55,14 +72,16 @@ export default function RepairDrone() {
         setSubmitting(true);
         try {
             const created = await createRepairRequestApi({
-                droneModel: selectedModel,
-                problemType: selectedProblem,
+                droneModel,
+                problemType,
                 description,
                 serviceMethod,
             });
 
             setSelectedModel("");
             setSelectedProblem("");
+            setOtherModel("");
+            setOtherProblem("");
             setDescription("");
             setServiceMethod("");
 
@@ -94,6 +113,17 @@ export default function RepairDrone() {
                 {item.label}
             </Text>
         </TouchableOpacity>
+    );
+
+    const renderOtherInput = (placeholder, value, onChange) => (
+        <TextInput
+            placeholder={placeholder}
+            placeholderTextColor="#9CA3AF"
+            value={value}
+            onChangeText={onChange}
+            maxLength={100}
+            style={styles.otherInput}
+        />
     );
 
     return (
@@ -138,6 +168,8 @@ export default function RepairDrone() {
                                 )
                             )}
                         </View>
+                        {selectedModel === "Other" &&
+                            renderOtherInput("Type your drone model, e.g. DJI Mini 4", otherModel, setOtherModel)}
                     </View>
 
                     {/* Problem */}
@@ -155,6 +187,8 @@ export default function RepairDrone() {
                                 )
                             )}
                         </View>
+                        {selectedProblem === "Other" &&
+                            renderOtherInput("Type the problem, e.g. Remote not connecting", otherProblem, setOtherProblem)}
                     </View>
 
                     {/* Description */}
@@ -168,6 +202,7 @@ export default function RepairDrone() {
                         </View>
                         <TextInput
                             multiline
+                            maxLength={500}
                             placeholder="e.g. Motor 3 stops mid-flight, drone drifts left..."
                             placeholderTextColor="#9CA3AF"
                             value={description}
@@ -246,12 +281,11 @@ export default function RepairDrone() {
                         onPress={handleSubmit}
                         style={[
                             styles.ctaButton,
-                            (!selectedModel || !selectedProblem || !serviceMethod) &&
-                            styles.ctaDisabled,
+                            (!complete || submitting) && styles.ctaDisabled,
                         ]}
                     >
                         <Ionicons name="construct-outline" size={20} color="#111827" />
-                        <Text style={styles.ctaText}>Request Repair Estimate</Text>
+                        <Text style={styles.ctaText}>{submitting ? "Sending..." : "Request Repair Estimate"}</Text>
                     </TouchableOpacity>
                 </View>
             </KeyboardAvoidingView>
@@ -342,6 +376,18 @@ const styles = StyleSheet.create({
     },
     chipText: { fontSize: 13, color: "#374151", fontWeight: "500" },
     chipTextSelected: { color: "#92400E", fontWeight: "700" },
+
+    otherInput: {
+        marginTop: 12,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        borderColor: "#EAB412",
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        fontSize: 14,
+        color: "#111827",
+        backgroundColor: "#FFFFFF",
+    },
 
     // Text area
     textArea: {

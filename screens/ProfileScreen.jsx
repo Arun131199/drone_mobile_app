@@ -1,6 +1,6 @@
 import { errorText } from "../utils/errorText";
 import {
-    StyleSheet, Text, View, ScrollView, Animated, Image, Alert, TextInput } from "react-native";
+    ActivityIndicator, StyleSheet, Text, View, ScrollView, Animated, Image, Alert, TextInput } from "react-native";
 import { TrackedModal as Modal } from "../components/TrackedTouchable";
 import {
     TrackedTouchableOpacity as TouchableOpacity,
@@ -19,11 +19,11 @@ import * as ImagePicker from "expo-image-picker";
 import { getUserCourseSummary } from "../service/courseApi";
 import Constants from "expo-constants";
 import { useTheme } from "../contexts/ThemeContext";
+import { showDialog } from "../components/AppDialog";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { registerForPushNotificationsAsync } from "../utils/registerForPushNotifications";
 import { updatePushToken, removePushToken } from "../service/notificationApi";
-import { uploadToCloudinary } from "../utils/cloudinaryUpload";
-import { sendOtp, verifyOtpCode, updateUserProfile, logoutUser } from "../service/authApi";
+import { sendOtp, verifyOtpCode, updateUserProfile, uploadProfilePhoto, logoutUser } from "../service/authApi";
 
 export default function ProfileScreen() {
     const [notifications, setNotifications] = useState(true);
@@ -39,7 +39,7 @@ export default function ProfileScreen() {
     const [otpTarget, setOtpTarget] = useState(null);
     const [otpSending, setOtpSending] = useState(false);
     const [otpVerifying, setOtpVerifying] = useState(false);
-    const { control, handleSubmit, formState: { errors }, reset, watch } = useForm();
+    const { control, handleSubmit, formState: { errors, isSubmitting }, reset, watch } = useForm();
     const [statsData, setStatsData] = useState({ enrolledCount: 0, completedCount: 0, certificatesCount: 0 });
     const [statsLoading, setStatsLoading] = useState(true);
 
@@ -129,17 +129,15 @@ export default function ProfileScreen() {
     }, []);
 
     const handleLogout = () => {
-        Alert.alert(
-            "Logout",
-            "Are you sure you want to logout?",
-            [
+        showDialog({
+            title: "Log out?",
+            message: "Your cart and wishlist stay saved in your account.",
+            icon: "log-out-outline",
+            tone: "danger",
+            buttons: [
+                { text: "Stay", style: "cancel", onPress: trackAction("profile_logout_cancel") },
                 {
-                    text: "Cancel",
-                    style: "cancel",
-                    onPress: trackAction("profile_logout_cancel"),
-                },
-                {
-                    text: "Logout",
+                    text: "Log out",
                     style: "destructive",
                     onPress: trackAction("profile_logout_confirm", async () => {
                         try {
@@ -147,10 +145,11 @@ export default function ProfileScreen() {
                                 await removePushToken(user.id);
                             }
                         } catch {
-                            Alert.alert(
-                                "Logout",
-                                "Could not disconnect notifications. Check your connection and try again."
-                            );
+                            showDialog({
+                                title: "Could not log out",
+                                message: "Please check your internet connection and try again.",
+                                icon: "cloud-offline-outline",
+                            });
                             return;
                         }
 
@@ -158,9 +157,9 @@ export default function ProfileScreen() {
                         dispatch(logout());
                         navigation.navigate("Login");
                     }),
-                }
-            ]
-        );
+                },
+            ],
+        });
     };
 
     const menuItems = [
@@ -169,9 +168,10 @@ export default function ProfileScreen() {
         { id: 3, icon: 'heart-outline', title: 'My Wishlist', subtitle: 'Saved items', color: '#EC4899', path: "MyWishList" },
         { id: 4, icon: 'location-outline', title: 'Address', subtitle: 'Manage addresses', color: '#10B981', path: "Address" },
         { id: 5, icon: 'document-text-outline', title: 'My Certifications', subtitle: 'View achievements', color: '#8B5CF6', path: "MyCertification" },
+        { id: 10, icon: 'folder-open-outline', title: 'My Documents', subtitle: 'RPC documents you uploaded', color: '#0EA5E9', path: "MyDocuments" },
         { id: 6, icon: 'help-circle-outline', title: 'Support', subtitle: 'Get help', color: '#eab308', path: "Support" },
         { id: 7, icon: 'information-circle-outline', title: 'About Us', subtitle: 'Learn more', color: '#6B7280', path: "About" },
-        { id: 8, icon: "cash-outline", title: "Referrer To A Friend", subtitle: "Referrer", color: "#0d14dacc", path: "ReferFriend" },
+        { id: 8, icon: "cash-outline", title: "Refer a Friend", subtitle: "Invite and get rewarded", color: "#CA8A04", path: "ReferFriend" },
         { id: 9, icon: 'ticket-outline', title: 'My Coupons', subtitle: 'Test rewards', color: '#F97316', path: "MyCoupons" },
     ];
 
@@ -209,27 +209,32 @@ export default function ProfileScreen() {
         let finalProfileImage = user?.profileImage
         if (profileImage && profileImage !== user?.profileImage) {
             try {
-                finalProfileImage = await uploadToCloudinary(profileImage);
+                finalProfileImage = await uploadProfilePhoto(profileImage);
             } catch (uploadError) {
-                Alert.alert("Warning", "Failed to upload new photo, keeping the previous one.");
-                finalProfileImage = user?.profileImage;
+                Alert.alert("Error", errorText(uploadError, "The photo could not be uploaded. Please try again"));
+                return;
             }
         }
 
         const updateUser = {
             ...user,
             ...data,
-            profileImage: profileImage ?? user.profileImage
+            profileImage: finalProfileImage
         };
 
-        const emailChanged = data.email !== user.email;
-        const mobileChanged = data.mobile !== user.mobile;
+        // left as it was, or only typed with a space / capital letter: not a new email or mobile
+        const email = (data.email ?? "").trim();
+        const mobile = (data.mobile ?? "").trim();
+        const emailChanged = email !== "" && email.toLowerCase() !== user.email?.toLowerCase();
+        const mobileChanged = mobile !== "" && mobile !== user.mobile;
+        updateUser.email = emailChanged ? email : user.email;
+        updateUser.mobile = mobileChanged ? mobile : user.mobile;
 
         if (mobileChanged || emailChanged) {
             setPendingProfile(updateUser);
 
             const target = mobileChanged ? "mobile" : "email";
-            const identifier = mobileChanged ? data.mobile : data.email;
+            const identifier = mobileChanged ? mobile : email;
             const otpType = mobileChanged ? "MOBILE" : "EMAIL";
 
             setOtpTarget(target);
@@ -280,7 +285,7 @@ export default function ProfileScreen() {
             mediaTypes: ["images"],
             allowsEditing: true,
             aspect: [1, 1],
-            quality: 1
+            quality: 0.7
         })
 
         if (!result.canceled) {
@@ -418,7 +423,8 @@ export default function ProfileScreen() {
                                                 reset({
                                                     name: user.name,
                                                     email: user.email,
-                                                    mobile: user.mobile
+                                                    // Google logins have a placeholder until a mobile is added
+                                                    mobile: user.mobile?.startsWith("GOOGLE_") ? "" : user.mobile
                                                 })
                                                 setProfileImage(user?.profileImage);
                                                 setOpenEdit(true)
@@ -488,7 +494,7 @@ export default function ProfileScreen() {
                                 index === menuItems.length - 1 && styles.menuItemLast
                             ]}
                             onPress={() => {
-                                const protectedPaths = ["MyBookings", "MyCourses", "MyWishList", "Address", "MyCoupons"];
+                                const protectedPaths = ["MyBookings", "MyCourses", "MyWishList", "Address", "MyCoupons", "MyDocuments"];
                                 if (!isLoggedIn && protectedPaths.includes(item.path)) {
                                     navigation.navigate("Login", { returnTo: item.path });
                                 } else {
@@ -699,7 +705,8 @@ export default function ProfileScreen() {
                         <View style={styles.buttonRow}>
 
                             <TouchableOpacity
-                                style={styles.cancelButton}
+                                style={[styles.cancelButton, isSubmitting && { opacity: 0.5 }]}
+                                disabled={isSubmitting}
                                 onPress={() => setOpenEdit(false)}
                             >
                                 <Text style={styles.cancelText}>
@@ -708,12 +715,20 @@ export default function ProfileScreen() {
                             </TouchableOpacity>
 
                             <TouchableOpacity
-                                style={styles.saveButton}
+                                style={[styles.saveButton, isSubmitting && { opacity: 0.8 }]}
+                                disabled={isSubmitting}
                                 onPress={handleSubmit(onUpdateProfile)}
                             >
-                                <Text style={styles.saveText}>
-                                    Save Changes
-                                </Text>
+                                {isSubmitting ? (
+                                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                                        <ActivityIndicator size="small" color="#FFFFFF" />
+                                        <Text style={styles.saveText}>Saving...</Text>
+                                    </View>
+                                ) : (
+                                    <Text style={styles.saveText}>
+                                        Save Changes
+                                    </Text>
+                                )}
                             </TouchableOpacity>
 
                         </View>

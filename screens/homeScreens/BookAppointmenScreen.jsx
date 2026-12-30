@@ -207,7 +207,7 @@ export default function BookAppointmentScreen() {
                                 <Ionicons
                                     name={step.icon}
                                     size={16}
-                                    color={index <= currentStep ? "#fff" : "#9CA3AF"}
+                                    color={index <= currentStep ? "#a16207" : "#fff"}
                                 />
                             )}
                         </View>

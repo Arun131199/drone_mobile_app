@@ -1,7 +1,7 @@
 import api, { refreshSession } from "./api";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import AsyncStorage from "@react-native-async-storage/async-storage"
+import { loadAuth } from "../utils/authStorage";
 
 export const getAllProducts = async (userId) => {
   const res = await api.get("/v1/products", { params: userId ? { userId } : {} });
@@ -107,8 +107,7 @@ export const downloadInvoice = async (orderId) => {
     { headers: token ? { Authorization: `Bearer ${token}` } : {} }
   );
 
-  const storedAuth = await AsyncStorage.getItem("authState");
-  let downloadResult = await download(storedAuth ? JSON.parse(storedAuth)?.user?.token : null);
+  let downloadResult = await download((await loadAuth())?.user?.token);
 
   if (downloadResult.status === 401) {
     const token = await refreshSession();

@@ -2,10 +2,80 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getUserOrders } from "../service/productApi";
 import { getMyCourseEnrollments } from "../service/courseApi";
 import { getMyAppointments } from "../service/appointmentApi";
+import { getPushedNotifications } from "../service/notificationApi";
 
 const NOTIFICATIONS_KEY = "notificationList";
 const SNAPSHOT_KEY = "notificationSnapshots";
+// { owner: userId, users: { [userId]: { readId, clearedId } } }: what each customer has read / cleared
+const PUSH_STATE_KEY = "pushInboxState";
 const MAX_NOTIFICATIONS = 50;
+
+const isPush = (n) => n.pushId != null;
+const newestFirst = (a, b) => new Date(b.timestamp) - new Date(a.timestamp);
+
+// the list is read, changed and saved again, so changes must run one after another
+let queue = Promise.resolve();
+const oneAtATime = (task) => {
+    const run = queue.then(task, task);
+    queue = run.catch(() => { });
+    return run;
+};
+
+const getPushState = async () => {
+    const stored = await AsyncStorage.getItem(PUSH_STATE_KEY);
+    return stored ? JSON.parse(stored) : { owner: null, users: {} };
+};
+
+// remembers the newest pushed notification as read ("readId") or cleared ("clearedId")
+const rememberNewestPush = async (field, notifications) => {
+    const newest = Math.max(0, ...notifications.filter(isPush).map((n) => n.pushId));
+    const state = await getPushState();
+    if (!newest || !state.owner) return;
+    state.users[state.owner] = { ...state.users[state.owner], [field]: newest };
+    await AsyncStorage.setItem(PUSH_STATE_KEY, JSON.stringify(state));
+};
+
+// another customer logged in on this phone: don't show them the previous customer's list
+const switchOwner = async (userId) => {
+    const state = await getPushState();
+    if (String(state.owner) === String(userId)) return;
+    if (state.owner) await AsyncStorage.multiRemove([NOTIFICATIONS_KEY, SNAPSHOT_KEY]);
+    await AsyncStorage.setItem(PUSH_STATE_KEY, JSON.stringify({ ...state, owner: userId }));
+};
+
+const loadPushes = async (userId) => {
+    let rows;
+    try {
+        rows = await getPushedNotifications();
+    } catch {
+        return; // offline or older server: keep what is already in the list
+    }
+    const { readId = 0, clearedId = 0 } = (await getPushState()).users[userId] ?? {};
+    const pushes = rows
+        .filter((row) => row.id > clearedId)
+        .map((row) => ({
+            id: `push-${row.id}`,
+            pushId: row.id,
+            type: "OFFER",
+            icon: "megaphone",
+            title: row.title,
+            message: row.body,
+            imageUrl: row.imageUrl,
+            target: row.target,
+            timestamp: row.sentAt,
+            read: row.id <= readId,
+        }));
+    const others = (await getStoredNotifications()).filter((n) => !isPush(n));
+    const list = [...pushes, ...others].sort(newestFirst).slice(0, MAX_NOTIFICATIONS);
+    await AsyncStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(list));
+};
+
+// only the notifications pushed from the admin dashboard (one light request)
+export const syncPushedNotifications = (userId) => oneAtATime(async () => {
+    if (!userId) return;
+    await switchOwner(userId);
+    await loadPushes(userId);
+});
 
 const statusLabel = (status) => (status || "").toString().replace(/_/g, " ");
 
@@ -30,8 +100,9 @@ const addNotifications = async (newEntries) => {
     await AsyncStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(combined));
 };
 
-export const syncNotifications = async (userId) => {
+export const syncNotifications = (userId) => oneAtATime(async () => {
     if (!userId) return [];
+    await switchOwner(userId);
 
     const snapshots = await getSnapshots();
     const newEntries = [];
@@ -101,9 +172,10 @@ export const syncNotifications = async (userId) => {
 
     await saveSnapshots(snapshots);
     await addNotifications(newEntries);
+    await loadPushes(userId);
 
     return newEntries;
-};
+});
 
 export const getNotifications = async () => {
     return await getStoredNotifications();
@@ -114,12 +186,14 @@ export const getUnreadCount = async () => {
     return notifications.filter((n) => !n.read).length;
 };
 
-export const markAllAsRead = async () => {
+export const markAllAsRead = () => oneAtATime(async () => {
     const notifications = await getStoredNotifications();
+    await rememberNewestPush("readId", notifications);
     const updated = notifications.map((n) => ({ ...n, read: true }));
     await AsyncStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(updated));
-};
+});
 
-export const clearNotifications = async () => {
+export const clearNotifications = () => oneAtATime(async () => {
+    await rememberNewestPush("clearedId", await getStoredNotifications());
     await AsyncStorage.removeItem(NOTIFICATIONS_KEY);
-};
+});

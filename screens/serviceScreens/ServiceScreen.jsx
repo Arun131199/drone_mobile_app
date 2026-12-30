@@ -1,3 +1,4 @@
+import { useTabBarSpace } from "../../navigation/FloatingTabBar";
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -27,6 +28,7 @@ const CARD_WIDTH = (SCREEN_WIDTH - (H_PADDING * 2) - (GRID_GAP * (NUM_COLUMNS - 
 const CARD_ACCENTS = ["#FEF3C7", "#DBEAFE", "#DCFCE7", "#FCE7F3", "#EDE9FE"];
 
 export default function ServiceScreen() {
+    const tabBarSpace = useTabBarSpace();
     const { colors } = useTheme();
     const route = useRoute(); // 👈 Route-ஐப் பெறுகிறோம்
     const [search, setSearch] = useState("");
@@ -229,7 +231,7 @@ export default function ServiceScreen() {
         <SafeAreaView edges={["top", "left", "right"]} style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
+                contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 + tabBarSpace }]}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#B45309" />}
             >
                 {/* Header */}

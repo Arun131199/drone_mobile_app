@@ -15,6 +15,13 @@ export const getOpenJobsApi = async () => {
     return unwrapResponse(response, "Could not load job openings");
 };
 
+/** Open jobs that still take applications. No login needed. */
+export const getPublicJobsApi = async () => {
+    const response = await api.get("/jobs/public");
+    const list = unwrapResponse(response, "Could not load job openings");
+    return Array.isArray(list) ? list : [];
+};
+
 /** Visible categories, already in the order set on the admin dashboard. */
 export const getJobCategoriesApi = async () => {
     const response = await api.get("/jobs/categories");
@@ -50,6 +57,22 @@ export const applyForJobApi = async (
     });
 
     return unwrapResponse(response, "Failed to submit application");
+};
+
+/** Asks the team for a job that is not in the open positions. */
+export const requestJobApi = async ({ jobWanted, name, email, mobileNumber, message, resumeFile }) => {
+    const formData = new FormData();
+    formData.append("jobWanted", jobWanted.trim());
+    formData.append("name", name.trim());
+    formData.append("email", email.trim());
+    formData.append("mobileNumber", mobileNumber.trim());
+    formData.append("message", message.trim());
+    formData.append("resume", { uri: resumeFile.uri, name: resumeFile.name, type: "application/pdf" });
+
+    const response = await api.post("/jobs/requests", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+    });
+    return unwrapResponse(response, "Could not send your request");
 };
 
 /** My applications, each with its hiring steps (online interview, test, in-person interview). */

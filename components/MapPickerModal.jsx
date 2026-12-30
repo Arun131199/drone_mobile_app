@@ -9,10 +9,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
 import { requestLocationPermission, getCurrentLocation, reverseGeocode } from "../utils/reverseGeocode";
 
-export default function MapPickerModal({ visible, onClose, onConfirm }) {
+/** pinOnly: only the point is needed, so the address is not looked up. */
+export default function MapPickerModal({ visible, onClose, onConfirm, pinOnly = false }) {
     const { colors } = useTheme();
     const mapRef = useRef(null);
     const [marker, setMarker] = useState({ latitude: 13.0827, longitude: 80.2707 }); // Chennai default
+    const [picked, setPicked] = useState(false); // false = still the default point, not the user's place
     const [loadingLocation, setLoadingLocation] = useState(false);
     const [confirming, setConfirming] = useState(false);
 
@@ -27,6 +29,7 @@ export default function MapPickerModal({ visible, onClose, onConfirm }) {
             }
             const coords = await getCurrentLocation();
             setMarker(coords);
+            setPicked(true);
             mapRef.current?.animateToRegion({
                 ...coords,
                 latitudeDelta: 0.01,
@@ -41,9 +44,19 @@ export default function MapPickerModal({ visible, onClose, onConfirm }) {
 
     const handleMapPress = (e) => {
         setMarker(e.nativeEvent.coordinate);
+        setPicked(true);
     };
 
     const handleConfirm = async () => {
+        if (!picked) {
+            Alert.alert("Pick your location", "Tap your place on the map, drag the pin, or use the current location button.");
+            return;
+        }
+        if (pinOnly) {
+            onConfirm({ latitude: marker.latitude, longitude: marker.longitude });
+            onClose();
+            return;
+        }
         setConfirming(true);
         try {
             const addressData = await reverseGeocode(marker.latitude, marker.longitude);
@@ -85,9 +98,7 @@ export default function MapPickerModal({ visible, onClose, onConfirm }) {
                     <Marker
                         coordinate={marker}
                         draggable
-                        onDragEnd={trackAction("location_marker_drag", (event) =>
-                            setMarker(event.nativeEvent.coordinate)
-                        )}
+                        onDragEnd={trackAction("location_marker_drag", handleMapPress)}
                     />
                 </MapView>
 

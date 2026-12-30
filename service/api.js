@@ -1,9 +1,10 @@
 import axios from "axios";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
+import { integrityHeaders } from "../utils/appIntegrity";
+import { loadAuth } from "../utils/authStorage";
 
 // const BASE_URL = "https://api.vayuratha.com/api";
-const BASE_URL = "http://192.168.88.8:8083/api";
+const BASE_URL = "http://192.168.88.11:8083/api";
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -13,10 +14,7 @@ const api = axios.create({
 
 const NO_REFRESH_PATHS = ["/auth/login", "/auth/google", "/auth/register", "/auth/refresh", "/auth/logout", "/auth/reset-password"];
 
-const getStoredUser = async () => {
-  const storedAuth = await AsyncStorage.getItem("authState");
-  return storedAuth ? JSON.parse(storedAuth)?.user ?? null : null;
-};
+const getStoredUser = async () => (await loadAuth())?.user ?? null;
 
 let refreshInProgress = null;
 
@@ -86,6 +84,8 @@ api.interceptors.request.use(
         config.headers = config.headers || {};
         config.headers.Authorization = `Bearer ${token}`;
       }
+
+      Object.assign(config.headers, await integrityHeaders(config.method, config.url));
 
       return config;
     } catch (error) {

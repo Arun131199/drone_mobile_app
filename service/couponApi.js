@@ -10,14 +10,16 @@ export const COUPON_TARGET = {
 
 /**
  * Checks a coupon (one added in the dashboard, or a mobile-test coupon) on this price.
+ * withCourse: an RPC booking with an add-on course, where a course coupon works too.
  * Returns { code, title, originalAmount, discountAmount, finalAmount, message }.
  * The price shown is only a preview: the server works out the real price again when you pay.
  */
-export const checkCoupon = async (code, target, amount) => {
+export const checkCoupon = async (code, target, amount, withCourse = false) => {
   const res = await api.post("/mobile/coupons/check", {
     code: String(code || "").trim(),
     target,
     amount: Number(amount) || 0,
+    withCourse,
   });
   const data = res?.data?.data;
   if (!data) throw new Error(res?.data?.message || "Invalid coupon");
@@ -27,6 +29,12 @@ export const checkCoupon = async (code, target, amount) => {
     discountAmount: Number(data.discountAmount) || 0,
     finalAmount: Number(data.finalAmount) || 0,
   };
+};
+
+/** Offers for the Home banner (guests get them too). endsInSeconds is null when there is no end date. */
+export const getHomeOffers = async () => {
+  const res = await api.get("/mobile/coupons/home");
+  return res?.data?.data ?? [];
 };
 
 /** The first-time offer for this user, or null. */

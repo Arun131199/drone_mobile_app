@@ -23,6 +23,7 @@ import AddressScreen from "./screens/profileScreens/AddressScreen";
 import CheckoutScreen from "./screens/storeScreens/CheckoutScreen";
 import PaymentMethod from "./screens/profileScreens/PaymentMethod";
 import CertificationScreen from "./screens/profileScreens/CertificationScreen";
+import MyDocumentsScreen from "./screens/profileScreens/MyDocumentsScreen";
 import SupportScreen from "./screens/profileScreens/SupportScreen";
 import AboutScreen from "./screens/profileScreens/AboutScreen";
 import SettingsScreen from "./screens/profileScreens/SettingsScreen";
@@ -41,12 +42,15 @@ import BookAppointmentScreen from "./screens/homeScreens/BookAppointmenScreen";
 import TrackOrdersScreen from "./screens/homeScreens/TrackOrderScreen";
 import { GoogleSignin } from "@react-native-google-signin/google-signin"
 import PromoBanner from "./components/banner/PromoBanner";
+import AppUpdateGate from "./components/AppUpdateGate";
+import AppLock from "./components/AppLock";
+import AppDialogHost from "./components/AppDialog";
 import { fetchCart, resetCart } from "./redux/cartSlice";
 import { fetchWishlist, resetWishlist } from "./redux/wishlistSlice";
 import useEngagementSync from "./hooks/useEngagementSync";
 import MyCourseDetailScreen from "./screens/MyCourseDetailScreen";
 import ForgotPasswordScreen from "./screens/authScreens/ForgotPasswordScreen";
-import { AppState, Platform, TouchableOpacity, View, Text, Image } from "react-native";
+import { AppState, DeviceEventEmitter, Platform, TouchableOpacity, View, Text, Image } from "react-native";
 import { checkForOrderUpdates } from "./utils/orderStatusChecker";
 import OrderStatusBanner from "./components/OrderStatusBanner";
 import { registerForPushNotificationsAsync } from "./utils/registerForPushNotifications";
@@ -54,9 +58,7 @@ import { getNotifications } from "./utils/notificationsSafe";
 import { updatePushToken } from "./service/notificationApi";
 import { Analytics } from "./service/analytics";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { authenticateWithBiometrics } from "./utils/biometricAuth";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Ionicons } from "@expo/vector-icons";
 import OrderConfirmationScreen from "./screens/storeScreens/OrderConfirmationScreen";
 import RpcSlotSelectionScreen from "./screens/RpcSlotSelectionScreen";
 import RptoSelectionScreen from "./screens/RptoSelectionScreen";
@@ -79,6 +81,8 @@ import PilotProfileScreen from "./screens/discoverScreen/PilotProfileScreen";
 import RatePilotScreen from "./screens/serviceScreens/RatePilotScreen";
 import HomeScreen from "./screens/HomeScreen";
 import MenuScreen from "./screens/MenuScreen";
+import EventsScreen from "./screens/EventsScreen";
+import { navigateToTarget } from "./utils/pushTargets";
 
 
 const Stack = createNativeStackNavigator();
@@ -90,9 +94,6 @@ GoogleSignin.configure({
 
 function AppContent() {
   const [promoBanner, setPromoBanner] = useState(null);
-  const [appLockEnabled, setAppLockEnabled] = useState(false);
-  const [isLocked, setIsLocked] = useState(false);
-  const [authenticating, setAuthenticating] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const dispatch = useDispatch();
   const [orderUpdateQueue, setOrderUpdateQueue] = useState([]);
@@ -131,14 +132,14 @@ function AppContent() {
   };
 
   const openTarget = (target) => {
+    if (!target) return;
     const navigation = navigationRef.current;
-    if (!target || !navigation?.isReady?.()) return;
-
-    if (target === "Cart") {
-      navigation.navigate("MainTabs", { screen: "Cart" });
-    } else if (["MyWishList", "MyCourses", "TrackOrders", "MyBookings", "Courses"].includes(target)) {
-      navigation.navigate(target);
+    if (!navigation?.isReady?.()) {
+      pendingPushRef.current = { target }; // splash or app lock is showing: opened in onReady
+      return;
     }
+    pendingPushRef.current = null;
+    navigateToTarget(navigation, target);
   };
 
   const runOrderCheck = async () => {
@@ -250,6 +251,7 @@ function AppContent() {
     if (!Notifications) return;
 
     const receivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
+      DeviceEventEmitter.emit("pushReceived");
       const content = notification?.request?.content;
       const imageUrl = content?.data?.imageUrl;
       if (typeof imageUrl === "string" && imageUrl.startsWith("https://")) {
@@ -280,20 +282,15 @@ function AppContent() {
         });
       }
 
-      const navigation = navigationRef.current;
-      if (!target || !navigation?.isReady?.()) return;
-
-      if (target === "Cart") {
-        navigation.navigate("MainTabs", { screen: "Cart" });
-      } else if (["MyWishList", "MyCourses", "TrackOrders", "MyBookings", "Courses"].includes(target)) {
-        navigation.navigate(target);
-      }
+      openTarget(target);
     });
 
 
     Notifications.getLastNotificationResponseAsync?.()
       .then((response) => {
-        if (response) handlePushResponse(response);
+        if (response && !handlePushResponse(response)) {
+          openTarget(response?.notification?.request?.content?.data?.target);
+        }
       })
       .catch(() => { });
 
@@ -345,42 +342,6 @@ function AppContent() {
       dispatch(resetWishlist());
     }
   }, [currentUser?.id, dispatch]);
-
-  useEffect(() => {
-    const loadLockPref = async () => {
-      const stored = await AsyncStorage.getItem("appLockEnabled");
-      const enabled = stored !== null ? JSON.parse(stored) : false;
-      setAppLockEnabled(enabled);
-      if (enabled) {
-        setIsLocked(true);
-      }
-    };
-    loadLockPref();
-  }, []);
-
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active" && appLockEnabled) {
-        setIsLocked(true);
-      }
-    });
-
-    return () => subscription.remove();
-  }, [appLockEnabled]);
-
-  useEffect(() => {
-    const tryUnlock = async () => {
-      if (isLocked && !authenticating) {
-        setAuthenticating(true);
-        const success = await authenticateWithBiometrics();
-        setAuthenticating(false);
-        if (success) {
-          setIsLocked(false);
-        }
-      }
-    };
-    tryUnlock();
-  }, [isLocked]);
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -472,55 +433,6 @@ function AppContent() {
     )
   }
 
-  if (isLocked) {
-    return (
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: "#0F172A",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <Ionicons name="lock-closed" size={64} color="#eab308" />
-          <Text
-            style={{
-              color: "#fff",
-              fontSize: 18,
-              fontWeight: "700",
-              marginTop: 20,
-            }}
-          >
-            Vayuratha is Locked
-          </Text>
-          <Text style={{ color: "#94A3B8", fontSize: 14, marginTop: 8 }}>
-            {authenticating
-              ? "Authenticating..."
-              : "Verify your identity to continue"}
-          </Text>
-          <TouchableOpacity
-            style={{
-              marginTop: 24,
-              backgroundColor: "#eab308",
-              paddingHorizontal: 24,
-              paddingVertical: 12,
-              borderRadius: 12,
-            }}
-            onPress={async () => {
-              setAuthenticating(true);
-              const success = await authenticateWithBiometrics();
-              setAuthenticating(false);
-              if (success) setIsLocked(false);
-            }}
-          >
-            <Text style={{ color: "#fff", fontWeight: "700" }}>Try Again</Text>
-          </TouchableOpacity>
-        </View>
-      </GestureHandlerRootView>
-    );
-  }
-
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {showSplash ? (
@@ -534,8 +446,9 @@ function AppContent() {
             if (current) {
               Analytics.logScreen(current);
             }
-            if (pendingPushRef.current) {
-              openBookingFromPush(pendingPushRef.current);
+            const pending = pendingPushRef.current;
+            if (pending && !openBookingFromPush(pending)) {
+              openTarget(pending.target);
             }
           }}
 
@@ -564,6 +477,7 @@ function AppContent() {
             <Stack.Screen name="OrderConfirmation" component={OrderConfirmationScreen} />
             <Stack.Screen name="PaymentMethods" component={PaymentMethod} />
             <Stack.Screen name="MyCertification" component={CertificationScreen} />
+            <Stack.Screen name="MyDocuments" component={MyDocumentsScreen} />
             <Stack.Screen name="Support" component={SupportScreen} />
             <Stack.Screen name="About" component={AboutScreen} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
@@ -605,6 +519,7 @@ function AppContent() {
             <Stack.Screen name="RatePilot" component={RatePilotScreen} />
             <Stack.Screen name="Home" component={HomeScreen} />
             <Stack.Screen name="Store" component={MenuScreen} />
+            <Stack.Screen name="Events" component={EventsScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       )}
@@ -626,6 +541,7 @@ function AppContent() {
           // navigation.navigate("TrackOrders")
         }}
       />
+      <AppDialogHost onLogin={(params) => navigationRef.current?.navigate("Login", params)} />
     </GestureHandlerRootView>
   );
 }
@@ -636,6 +552,8 @@ export default function App() {
       <ThemeProvider>
         <ErrorBoundary>
           <AppContent />
+          <AppUpdateGate />
+          <AppLock />
         </ErrorBoundary>
       </ThemeProvider>
     </Provider>

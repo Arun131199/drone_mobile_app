@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
-    Alert, Image, ScrollView, Text, View, StyleSheet, Animated, Dimensions, Platform } from "react-native";
+    ActivityIndicator, Alert, Image, ScrollView, Text, View, StyleSheet, Animated, Dimensions, Platform } from "react-native";
 import { TrackedModal as Modal } from "../../components/TrackedTouchable";
 import {
     TrackedRefreshControl as RefreshControl,
@@ -8,11 +8,15 @@ import {
     TrackedTouchableWithoutFeedback as TouchableWithoutFeedback,
 } from "../../components/TrackedTouchable";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { getUserOrders } from "../../service/productApi";
 import { getMyServiceBookings } from "../../service/serviceEnrollmentApi";
+import { getServiceById, getServicePackages } from "../../service/serviceApi";
+import { mapServiceToUI } from "../../utils/serviceMapper";
+import { errorText } from "../../utils/errorText";
+import { buyAgain } from "../../redux/cartActions";
 import { useTheme } from "../../contexts/ThemeContext";
 import CancelBookingSheet from "../../components/CancelBookingSheet";
 import RescheduleBookingSheet from "../../components/RescheduleBookingSheet";
@@ -68,6 +72,8 @@ export default function MyBookingsScreen() {
     const [openFilter, setOpenFilter] = useState(false);
     const [service, setService] = useState(null);
     const [rescheduleTarget, setRescheduleTarget] = useState(null);
+    const [againId, setAgainId] = useState(null); // order whose Buy again / Book again is loading
+    const dispatch = useDispatch();
     const [cancelTarget, setCancelTarget] = useState(null); // cancel sheet open aana booking
     const { isDark, colors } = useTheme();
 
@@ -294,6 +300,62 @@ export default function MyBookingsScreen() {
         }
     };
 
+    /** Opens the booking screen with the same service and package, at today's price. */
+    const bookServiceAgain = async ({ serviceId, packageId }) => {
+        const [found, packages] = await Promise.all([getServiceById(serviceId), getServicePackages(serviceId)]);
+        if (!found || found.active === false) {
+            Alert.alert("Not available", "This service is not offered now. Please choose another one.");
+            return;
+        }
+        const serviceDetail = mapServiceToUI(found);
+        const selectedPackage = packages.find((p) => p.id === packageId && p.active !== false);
+        if (selectedPackage) {
+            navigation.navigate("ServiceBooking", { serviceDetail, selectedPackage });
+            return;
+        }
+        navigation.navigate("ServiceDetail", { service: serviceDetail });
+        Alert.alert("Choose a package", "The package you booked last time is not offered now. Please choose another one.");
+    };
+
+    const buyProductsAgain = async (items) => {
+        const { added, missing, fewer } = await dispatch(buyAgain(items));
+        const notes = [
+            missing.length > 0 && `Not available now: ${missing.join(", ")}`,
+            fewer.length > 0 && `Added only what is in stock: ${fewer.join(", ")}`,
+        ].filter(Boolean);
+        if (added > 0) navigation.navigate("Cart");
+        if (notes.length > 0) Alert.alert(added > 0 ? "Check your cart" : "Not available", notes.join("\n"));
+    };
+
+    const handleAgain = async (item) => {
+        if (againId) return;
+        setAgainId(item.id);
+        try {
+            await (item.type === "service" ? bookServiceAgain(item.rawData) : buyProductsAgain(item.rawData.items));
+        } catch (error) {
+            Alert.alert("Please try again", errorText(error));
+        } finally {
+            setAgainId(null);
+        }
+    };
+
+    const renderAgainButton = (item, style) => (
+        <TouchableOpacity
+            onPress={() => handleAgain(item)}
+            disabled={againId != null}
+            style={[styles.cancelBtn, styles.rescheduleBtn, style]}
+            activeOpacity={0.8}
+            hitSlop={6}
+        >
+            {againId === item.id
+                ? <ActivityIndicator size="small" color={BRAND_GOLD_DARK} />
+                : <Ionicons name="repeat" size={16} color={BRAND_GOLD_DARK} />}
+            <Text style={[styles.cancelBtnText, { color: BRAND_GOLD_DARK }]}>
+                {item.type === "service" ? "Book again" : "Buy again"}
+            </Text>
+        </TouchableOpacity>
+    );
+
     const handleCancelled = (result) => {
         setCancelTarget(null);
         Alert.alert("Booking cancelled", result?.message || "Your booking has been cancelled.");
@@ -514,6 +576,9 @@ export default function MyBookingsScreen() {
                             const catBadge = getCategoryBadgeStyle(item.type);
                             const isServiceItem = item.type === "service";
                             const isCancelled = isServiceItem && String(item.rawStatus || "").toUpperCase() === "CANCELLED";
+                            const isDone = isServiceItem &&
+                                [item.rawStatus, item.pilotJobStatus].some((s) => String(s || "").toUpperCase() === "COMPLETED");
+                            const isOver = isDone || (isServiceItem && CLOSED_BOOKING.includes(String(item.rawStatus || "").toUpperCase()));
                             const showCancel = canCancelService(item);
                             const isCancelledOrder = !isServiceItem && item.rawStatus === "CANCELLED";
                             const refundInfo = isCancelled || isCancelledOrder ? REFUND_INFO[item.refundStatus] : null;
@@ -587,8 +652,18 @@ export default function MyBookingsScreen() {
                                             </View>
                                         )}
 
-                                        {/* OTP Banner – cancel aana booking ku kaatta koodadhu */}
-                                        {isServiceItem && item.startJobOtp && !isCancelled && (
+                                        {/* Completed: who did the job */}
+                                        {isDone && !!item.assignedPilotName && (
+                                            <View style={styles.packageRow}>
+                                                <Ionicons name="person-circle-outline" size={16} color={BRAND_GOLD_DARK} />
+                                                <Text style={[styles.packageText, { color: colors.text }]} numberOfLines={1}>
+                                                    Service done by {item.assignedPilotName}
+                                                </Text>
+                                            </View>
+                                        )}
+
+                                        {/* OTP Banner – mudinja / cancel aana booking ku kaatta koodadhu */}
+                                        {isServiceItem && item.startJobOtp && !isOver && (
                                             <View style={styles.otpBanner}>
                                                 <View style={styles.otpBannerLeft}>
                                                     <View style={styles.otpIconCircle}>
@@ -653,6 +728,11 @@ export default function MyBookingsScreen() {
                                             </View>
                                         </View>
 
+                                        {!isServiceItem &&
+                                            ["Completed", "Cancelled"].includes(item.status) &&
+                                            item.rawData?.items?.some((i) => i.productId != null) &&
+                                            renderAgainButton(item, styles.buyAgainBtn)}
+
                                         {/* Service CTA */}
                                         {isServiceItem && (
                                             <View style={styles.serviceCta}>
@@ -677,17 +757,19 @@ export default function MyBookingsScreen() {
                                                         <Ionicons name="close-circle-outline" size={15} color="#DC2626" />
                                                         <Text style={styles.cancelBtnText}>Cancel</Text>
                                                     </TouchableOpacity>
+                                                ) : isOver && item.rawData?.serviceId ? (
+                                                    renderAgainButton(item)
                                                 ) : (
                                                     <View />
                                                 )}
                                                 <View style={styles.serviceCtaLeft}>
                                                     <Ionicons
-                                                        name={isCancelled ? "document-text-outline" : "shield-checkmark-outline"}
+                                                        name={isOver ? "document-text-outline" : "shield-checkmark-outline"}
                                                         size={14}
                                                         color={BRAND_GOLD_DARK}
                                                     />
                                                     <Text style={styles.serviceCtaText}>
-                                                        {isCancelled ? "View details" : "View OTP & track pilot"}
+                                                        {isDone && item.assignedPilotName ? "View pilot details" : isOver ? "View details" : "View OTP & track pilot"}
                                                     </Text>
                                                     <View style={styles.serviceCtaArrow}>
                                                         <Ionicons name="arrow-forward" size={14} color="#FFF" />
@@ -1117,6 +1199,7 @@ const styles = StyleSheet.create({
         borderColor: "#FECACA",
         backgroundColor: "#FEF2F2",
     },
+    buyAgainBtn: { alignSelf: "flex-start", marginTop: 10 },
     rescheduleBtn: { borderColor: "#FDE68A", backgroundColor: BRAND_GOLD_SOFT },
     cancelBtnText: { fontSize: 12, fontWeight: "700", color: "#DC2626" },
 

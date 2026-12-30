@@ -1,6 +1,8 @@
-import { Modal, View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator } from "react-native";
+import { Modal, View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, Image } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../contexts/ThemeContext";
+import { navigateToTarget } from "../utils/pushTargets";
 
 const typeColor = {
     ORDER: "#eab308",
@@ -10,6 +12,12 @@ const typeColor = {
 
 export default function NotificationModal({ visible, onClose, notifications, loading, onClear }) {
     const { colors } = useTheme();
+    const navigation = useNavigation();
+
+    const openItem = (item) => {
+        onClose();
+        navigateToTarget(navigation, item.target);
+    };
 
     const formatTime = (timestamp) => {
         const date = new Date(timestamp);
@@ -49,7 +57,7 @@ export default function NotificationModal({ visible, onClose, notifications, loa
                             <Ionicons name="notifications-off-outline" size={56} color={colors.textSecondary} />
                             <Text style={[styles.emptyTitle, { color: colors.text }]}>No notifications yet</Text>
                             <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-                                We'll let you know when there's an update on your orders, courses, or appointments.
+                                We'll let you know when there's an offer or an update on your orders, courses, or appointments.
                             </Text>
                         </View>
                     ) : (
@@ -58,17 +66,25 @@ export default function NotificationModal({ visible, onClose, notifications, loa
                             keyExtractor={(item) => item.id}
                             contentContainerStyle={{ padding: 16 }}
                             renderItem={({ item }) => (
-                                <View style={[styles.item, { backgroundColor: colors.card, borderColor: colors.border }, !item.read && styles.itemUnread]}>
+                                <TouchableOpacity
+                                    activeOpacity={0.7}
+                                    disabled={!item.target}
+                                    onPress={() => openItem(item)}
+                                    style={[styles.item, { backgroundColor: colors.card, borderColor: colors.border }, !item.read && styles.itemUnread]}
+                                >
                                     <View style={[styles.iconWrap, { backgroundColor: (typeColor[item.type] || "#eab308") + "20" }]}>
                                         <Ionicons name={item.icon} size={20} color={typeColor[item.type] || "#eab308"} />
                                     </View>
                                     <View style={{ flex: 1 }}>
                                         <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
                                         <Text style={[styles.itemMessage, { color: colors.textSecondary }]}>{item.message}</Text>
+                                        {item.imageUrl?.startsWith("https://") && (
+                                            <Image source={{ uri: item.imageUrl }} style={styles.itemImage} resizeMode="cover" />
+                                        )}
                                         <Text style={[styles.itemTime, { color: colors.textSecondary }]}>{formatTime(item.timestamp)}</Text>
                                     </View>
                                     {!item.read && <View style={styles.unreadDot} />}
-                                </View>
+                                </TouchableOpacity>
                             )}
                         />
                     )}
@@ -106,6 +122,7 @@ const styles = StyleSheet.create({
     iconWrap: { width: 40, height: 40, borderRadius: 20, justifyContent: "center", alignItems: "center" },
     itemTitle: { fontSize: 14, fontWeight: "700" },
     itemMessage: { fontSize: 13, marginTop: 2 },
+    itemImage: { width: "100%", height: 120, borderRadius: 10, marginTop: 8 },
     itemTime: { fontSize: 11, marginTop: 6 },
     unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#eab308", marginTop: 4 },
 });

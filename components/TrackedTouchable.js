@@ -2,12 +2,12 @@ import React from "react";
 import {
   Pressable,
   RefreshControl,
-  Switch,
   Modal,
   TouchableOpacity,
   TouchableWithoutFeedback,
 } from "react-native";
 import { Analytics } from "../service/analytics";
+import ThemedSwitch from "./ThemedSwitch";
 
 export const trackAction = (actionName, callback, trackParams) => (...args) => {
   Analytics.logButton(actionName, trackParams);
@@ -47,7 +47,7 @@ export const TrackedTouchableWithoutFeedback = createTrackedControl(
   "tap"
 );
 export const TrackedSwitch = createTrackedControl(
-  Switch,
+  ThemedSwitch,
   "onValueChange",
   "switch_toggle"
 );

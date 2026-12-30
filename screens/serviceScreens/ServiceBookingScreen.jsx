@@ -16,8 +16,8 @@ import RefundPolicyNote from "../../components/RefundPolicyNote";
 import TimeSlotPicker, { slotHour } from "../../components/TimeSlotPicker";
 import { useDispatch, useSelector } from "react-redux";
 import { addBooking } from "../../redux/bookingSlice";
-import { addAddress, setAddresses } from "../../redux/addressSlice";
-import { addUserAddress, getUserAddresses } from "../../service/addressApi";
+import { addAddress, setAddresses, updateAddress } from "../../redux/addressSlice";
+import { addUserAddress, getUserAddresses, updateUserAddress } from "../../service/addressApi";
 import {
     createServiceRazorpayOrder,
     getBookingSlots,
@@ -166,6 +166,8 @@ export default function ServiceBookingScreen({ route, navigation }) {
     const [mapPickerVisible, setMapPickerVisible] = useState(false);
     const [addressFormModalVisible, setAddressFormModalVisible] = useState(false);
     const [savingAddress, setSavingAddress] = useState(false);
+    // Set while the map is open only to add a location to this saved address
+    const [pinAddress, setPinAddress] = useState(null);
     const [addressForm, setAddressForm] = useState({
         addressType: "HOME",
         fullName: user?.name || "",
@@ -234,7 +236,52 @@ export default function ServiceBookingScreen({ route, navigation }) {
         };
     }, [serviceDetail]);
 
+    const handleAddMapLocation = () => {
+        if (!activeAddressObj) {
+            handleChangeAddressPress();
+            return;
+        }
+        setPinAddress(activeAddressObj);
+        setMapPickerVisible(true);
+    };
+
+    /** Keeps the saved address as it is and only adds the point picked on the map. */
+    const saveMapLocation = async (address, { latitude, longitude }) => {
+        if (latitude == null || longitude == null) return;
+        setSavingAddress(true);
+        try {
+            if (user?.id) {
+                const isDefault = Boolean(address.isDefault ?? address.default);
+                const res = await updateUserAddress(user.id, address.id, {
+                    addressType: address.addressType || "HOME",
+                    fullName: address.fullName,
+                    mobile: address.mobile,
+                    address: address.address,
+                    city: address.city,
+                    state: address.state,
+                    postalCode: address.postalCode,
+                    country: address.country || "India",
+                    landmark: address.landmark || "",
+                    isDefault,
+                    default: isDefault,
+                    latitude,
+                    longitude,
+                });
+                if (!res?.success) {
+                    Alert.alert("Error", readable(res?.message, "Could not save the map location."));
+                    return;
+                }
+            }
+            dispatch(updateAddress({ id: address.id, latitude, longitude }));
+        } catch (err) {
+            Alert.alert("Error", errorText(err, "Could not save the map location."));
+        } finally {
+            setSavingAddress(false);
+        }
+    };
+
     const handleChangeAddressPress = () => {
+        setPinAddress(null);
         setAddressForm({
             addressType: "HOME",
             fullName: fullName || user?.name || "",
@@ -252,6 +299,11 @@ export default function ServiceBookingScreen({ route, navigation }) {
 
     const handleMapConfirm = (addressData) => {
         setMapPickerVisible(false);
+        if (pinAddress) {
+            setPinAddress(null);
+            saveMapLocation(pinAddress, addressData);
+            return;
+        }
         setAddressForm((prev) => ({
             ...prev,
             streetName: addressData?.address || "",
@@ -396,6 +448,17 @@ export default function ServiceBookingScreen({ route, navigation }) {
                 {
                     text: "Pick on Map",
                     onPress: trackAction("service_booking_pick_address_on_map", handleChangeAddressPress),
+                },
+            ]);
+            return;
+        }
+        // Without it the job cannot be matched to pilots by distance
+        if (!hasMapPin) {
+            Alert.alert("Map location needed", "Please mark this address on the map, so a nearby pilot can find you.", [
+                { text: "Cancel", style: "cancel" },
+                {
+                    text: "Pick on Map",
+                    onPress: trackAction("service_booking_add_map_location", handleAddMapLocation),
                 },
             ]);
             return;
@@ -640,9 +703,18 @@ export default function ServiceBookingScreen({ route, navigation }) {
                                         : "Tap Change to pick your service location on map"}
                                 </Text>
                                 {activeAddressObj && !hasMapPin && (
-                                    <Text style={styles.noPinText}>
-                                        This address has no map location. Tap Change and pick it on the map, so nearby pilots can find you.
-                                    </Text>
+                                    <TouchableOpacity
+                                        onPress={handleAddMapLocation}
+                                        disabled={savingAddress}
+                                        accessibilityRole="button"
+                                        hitSlop={8}
+                                    >
+                                        <Text style={styles.noPinText}>
+                                            {savingAddress
+                                                ? "Saving map location..."
+                                                : "Map location needed to book. Tap here to mark this address on the map."}
+                                        </Text>
+                                    </TouchableOpacity>
                                 )}
                             </View>
                             <TouchableOpacity onPress={handleChangeAddressPress} hitSlop={8}>
@@ -825,7 +897,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
                 >
                     <TouchableOpacity
                         activeOpacity={0.85}
-                        disabled={isSubmitting || !activePackage}
+                        disabled={isSubmitting || savingAddress || !activePackage}
                         onPress={handleConfirmAndPay}
                         style={[styles.payCtaButton, (isSubmitting || !activePackage) && { opacity: 0.7 }]}
                     >
@@ -879,6 +951,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
                     visible={mapPickerVisible}
                     onClose={() => setMapPickerVisible(false)}
                     onConfirm={handleMapConfirm}
+                    pinOnly={!!pinAddress}
                 />
 
                 {/* Full Address Confirmation Modal After Map Pick */}

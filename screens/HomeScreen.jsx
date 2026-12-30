@@ -1,3 +1,4 @@
+import { useTabBarSpace } from "../navigation/FloatingTabBar";
 import { errorText } from "../utils/errorText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -12,6 +13,7 @@ import {
     Image,
     ActivityIndicator,
     AppState,
+    DeviceEventEmitter,
     RefreshControl,
     TouchableOpacity,
 } from "react-native";
@@ -23,7 +25,9 @@ import { getAllCourses, getCourseById } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 import ProductCard from "../components/cards/ProductCard";
 import NewArrivalsBanner from "../components/banner/NewArrivalsBanner";
+import OfferBanner from "../components/banner/OfferBanner";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import useRefreshOnFocus from "../hooks/useRefreshOnFocus";
 import { useDispatch, useSelector } from "react-redux";
 import CourseCard from "../components/cards/CourseCard";
 import { useTheme } from "../contexts/ThemeContext";
@@ -37,7 +41,7 @@ import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { requestSpeechPermissions, startListening, stopListening } from "../utils/voiceSearch";
 import NotificationModal from "../components/NotificationModal";
 import WelcomeOfferPopup from "../components/WelcomeOfferPopup";
-import { syncNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../service/notificationCenter";
+import { syncNotifications, syncPushedNotifications, getNotifications, getUnreadCount, markAllAsRead, clearNotifications } from "../service/notificationCenter";
 import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
 import TestBannerCard from "../components/cards/TestBannerCard";
@@ -200,6 +204,7 @@ const SectionHeader = ({ title, subtitle, actionLabel, onAction, colors, isDark 
 );
 
 export default function HomeScreen() {
+    const tabBarSpace = useTabBarSpace();
     const [search, setSearch] = useState("");
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const slideAnim = useRef(new Animated.Value(30)).current;
@@ -341,6 +346,26 @@ export default function HomeScreen() {
         loadUnreadCount();
     }, [loadUnreadCount]);
 
+    // keeps the bell count right after a push from the admin dashboard
+    useFocusEffect(
+        useCallback(() => {
+            if (!user?.id) return;
+            const refresh = async () => {
+                await syncPushedNotifications(user.id);
+                setUnreadCount(await getUnreadCount());
+            };
+            refresh().catch(() => { });
+            const received = DeviceEventEmitter.addListener("pushReceived", () => refresh().catch(() => { }));
+            const appState = AppState.addEventListener("change", (state) => {
+                if (state === "active") refresh().catch(() => { });
+            });
+            return () => {
+                received.remove();
+                appState.remove();
+            };
+        }, [user?.id])
+    );
+
     useEffect(() => {
         Animated.parallel([
             Animated.timing(fadeAnim, {
@@ -450,7 +475,7 @@ export default function HomeScreen() {
     const handleBookNow = async () => {
         const findRemotePilotCourse = (courses) =>
             courses.find((course) =>
-                /remote\s+pilot/i.test(
+                !course?.combo && /remote\s+pilot/i.test(
                     `${course?.courseName || ""} ${course?.primaryTitle || ""}`
                 )
             );
@@ -474,28 +499,35 @@ export default function HomeScreen() {
         navigation.navigate("CourseView", { data: course });
     };
 
-    const loadProducts = useCallback(async () => {
-        setProductsLoading(true);
+    const shownProducts = useRef("");
+    // quiet: a refresh in the background, without the loading state or an error popup
+    const loadProducts = useCallback(async (quiet = false) => {
+        if (!quiet) setProductsLoading(true);
         try {
             const data = await getAllProducts();
-            setServiceData(data.map(mapProduct));
+            // The same list again must not redraw the whole page
+            const received = JSON.stringify(data);
+            if (received !== shownProducts.current) {
+                shownProducts.current = received;
+                setServiceData(data.map(mapProduct));
+            }
         } catch (error) {
-            Toast.alert(
+            if (!quiet) Toast.alert(
                 "Product Refresh Failed",
                 errorText(error, "Unable to refresh products.")
             );
+            return false;
         } finally {
             setProductsLoading(false);
         }
     }, []);
 
+    const refreshProducts = useCallback((isFirst) => loadProducts(!isFirst), [loadProducts]);
+    useRefreshOnFocus(refreshProducts, 30000);
     useFocusEffect(
         useCallback(() => {
-            loadProducts();
             const appStateSubscription = AppState.addEventListener("change", (state) => {
-                if (state === "active") {
-                    loadProducts();
-                }
+                if (state === "active") loadProducts(true);
             });
             return () => appStateSubscription.remove();
         }, [loadProducts])
@@ -504,7 +536,7 @@ export default function HomeScreen() {
     const loadCourses = useCallback(async () => {
         setCoursesLoading(true);
         try {
-            const data = await getAllCourses(user?.id);
+            const data = (await getAllCourses(user?.id)).filter((c) => !c.combo || c.combo.available);
             const sortedCourses = [...data].sort(
                 (a, b) => (a.displayOrder ?? 999999) - (b.displayOrder ?? 999999)
             );
@@ -573,6 +605,7 @@ export default function HomeScreen() {
     useEffect(() => {
         if (!showTestSlide) return undefined;
         const interval = setInterval(() => {
+            if (!navigation.isFocused()) return; // no work for a page nobody sees
             const nextIndex = activePromoIndex === 0 ? 1 : 0;
             promoCarouselRef.current?.scrollToOffset({
                 offset: nextIndex * width,
@@ -581,7 +614,7 @@ export default function HomeScreen() {
             setActivePromoIndex(nextIndex);
         }, 4000);
         return () => clearInterval(interval);
-    }, [activePromoIndex, showTestSlide]);
+    }, [activePromoIndex, showTestSlide, navigation]);
 
     return (
         <SafeAreaView
@@ -590,7 +623,7 @@ export default function HomeScreen() {
         >
             <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
+                contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 + tabBarSpace }]}
                 refreshControl={
                     <RefreshControl
                         refreshing={refreshing}
@@ -638,6 +671,22 @@ export default function HomeScreen() {
 
                         {/* Right: Actions */}
                         <View style={styles.headerActions}>
+                            <TrackedTouchable
+                                trackName="home_wishlist_button_click"
+                                trackParams={{ count: wishlistItems.length }}
+                                style={styles.iconBtn}
+                                onPress={() => navigation.navigate(user ? "MyWishList" : "Login")}
+                                accessibilityLabel="Wishlist"
+                            >
+                                {user && wishlistItems.length > 0 && (
+                                    <View style={[styles.badge, { borderColor: "#eab308" }]}>
+                                        <Text style={styles.badgeText}>
+                                            {wishlistItems.length > 99 ? "99+" : wishlistItems.length}
+                                        </Text>
+                                    </View>
+                                )}
+                                <Ionicons name="heart-outline" size={22} color="#1F2937" />
+                            </TrackedTouchable>
                             <TrackedTouchable
                                 trackName="home_cart_button_click"
                                 trackParams={{ count: cartCount }}
@@ -858,6 +907,9 @@ export default function HomeScreen() {
                         </View>
                     )}
                 </Animated.View>
+
+                {/* ---------- OFFERS (coupons marked "Show on Home") ---------- */}
+                <OfferBanner userId={user?.id} refreshing={refreshing} />
 
                 <Animated.View style={[styles.categoryGrid, { opacity: fadeAnim }]}>
                     {categoryListing.map((item) => (

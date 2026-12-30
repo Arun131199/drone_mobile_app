@@ -21,10 +21,14 @@ import { toggleWishlist } from "../redux/wishlistSlice";
 import { getCourseById } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 import { Analytics } from "../service/analytics";
+import CompanyAddress from "../components/CompanyAddress";
+import { RpcTiming } from "../components/RpcTimingAndOffice";
 
 const { width, height } = Dimensions.get("window");
 
 const WEBSITE_URL = "https://play.google.com/store/apps/details?id=com.arun1311.vayurathaecom&pcampaignid=web_share"
+
+const isRpcCourse = (name) => /remote\s+pilot/i.test(name || "");
 
 export default function CourseViewPage({ route, navigation }) {
     const userId = useSelector((state) => state.auth.user?.id);
@@ -112,7 +116,18 @@ export default function CourseViewPage({ route, navigation }) {
     const handleEnrollNow = () => {
         const selectedCourse = getData || data;
         const courseName = selectedCourse?.courseName || selectedCourse?.name || "";
-        const isRemotePilotCourse = /remote\s+pilot/i.test(courseName);
+        const combo = selectedCourse?.combo;
+        const owned = combo?.courses?.find((c) => c.owned);
+        if (owned) {
+            Alert.alert("Already bought", `You already have ${owned.courseName}. You can book the other course on its own.`);
+            return;
+        }
+        if (combo && !combo.available) {
+            Alert.alert("Combo not available", "One of these courses is closed now. Please choose another course.");
+            return;
+        }
+        // A combo with RPC goes through the RPC booking: documents and RPTO first
+        const isRemotePilotCourse = combo ? combo.courses.some((c) => c.rpc) : isRpcCourse(courseName);
 
         Analytics.logButton("enroll_now", {
             course_id: String(selectedCourse?.id || data.id),
@@ -163,6 +178,8 @@ export default function CourseViewPage({ route, navigation }) {
         Analytics.logScreen("course_details");
     }, []);
 
+
+    const comboSaving = getData?.combo ? Number(getData.combo.separately) - Number(getData.price) : 0;
 
     if (loading || !getData) {
         return (
@@ -269,6 +286,8 @@ export default function CourseViewPage({ route, navigation }) {
                 </View>
 
                 <View style={styles.content}>
+                    <CompanyAddress />
+
                     {/* Action Buttons */}
                     <View style={styles.actionButtons}>
                         <TouchableOpacity
@@ -296,16 +315,59 @@ export default function CourseViewPage({ route, navigation }) {
                         </TouchableOpacity>
                     </View>
 
+                    {/* Set per course in the dashboard */}
+                    {!!(getData.tag || getData.candidatesText) && (
+                        <View style={styles.tagRow}>
+                            {!!getData.tag && (
+                                <View style={styles.tag}>
+                                    <Ionicons name="shield-checkmark" size={16} color="#15803D" />
+                                    <Text style={styles.tagText}>{getData.tag}</Text>
+                                </View>
+                            )}
+                            {!!getData.candidatesText && (
+                                <View style={[styles.tag, styles.tagBlue]}>
+                                    <Ionicons name="people" size={16} color="#1D4ED8" />
+                                    <Text style={[styles.tagText, { color: "#1D4ED8" }]}>{getData.candidatesText}</Text>
+                                </View>
+                            )}
+                        </View>
+                    )}
+
                     {/* Price Section */}
                     <View style={styles.priceCard}>
                         <View>
-                            <Text style={styles.priceLabel}>Course Price</Text>
+                            <Text style={styles.priceLabel}>{getData.combo ? "Combo Price" : "Course Price"}</Text>
+                            {comboSaving > 0 && <Text style={styles.comboWas}>₹ {getData.combo.separately}</Text>}
                             <Text style={styles.priceValue}>₹ {getData.price || 499}</Text>
                         </View>
                         <View style={styles.priceBadge}>
                             <Text style={styles.priceBadgeText}>Inclusive of GST</Text>
                         </View>
                     </View>
+
+                    {!!getData.combo && (
+                        <View style={styles.section}>
+                            <Text style={styles.sectionTitle}>🎓 2 Courses in This Combo</Text>
+                            {getData.combo.courses.map((c) => (
+                                <TouchableOpacity
+                                    key={c.id}
+                                    style={styles.comboCourse}
+                                    onPress={() => navigation.push("CourseView", { data: c })}
+                                    activeOpacity={0.7}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`View ${c.courseName}`}
+                                >
+                                    <Image source={{ uri: c.courseImage }} style={styles.comboPhoto} />
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={styles.comboName}>{c.courseName}</Text>
+                                        <Text style={styles.comboDetail}>{[c.duration, `₹ ${c.price} separately`].filter(Boolean).join(" · ")}</Text>
+                                    </View>
+                                    <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+                                </TouchableOpacity>
+                            ))}
+                            {comboSaving > 0 && <Text style={styles.comboSave}>You save ₹ {comboSaving} with this combo</Text>}
+                        </View>
+                    )}
 
                     {/* Description */}
                     <View style={styles.section}>
@@ -344,6 +406,8 @@ export default function CourseViewPage({ route, navigation }) {
                             </View>
                         </LinearGradient>
                     </View>
+
+                    {!getData.combo && isRpcCourse(getData.courseName) && <RpcTiming />}
 
                     {/* Schedule */}
 
@@ -415,27 +479,26 @@ export default function CourseViewPage({ route, navigation }) {
                     </View>
 
                     {/* What You'll Learn */}
-                    {(getData.whatYouLearn || [
-                        "Drone operations and safety protocols",
-                        "Flight planning and navigation",
-                        "DGCA regulations and compliance",
-                        "Emergency procedures and handling",
-                        "Drone maintenance and troubleshooting",
-                    ]).map((item, index) => (
-                        <View key={index} style={styles.learnItem}>
-                            <View style={styles.learnCheck}>
-                                <Ionicons
-                                    name="checkmark-circle"
-                                    size={20}
-                                    color="#10B981"
-                                />
-                            </View>
+                    {getData.whatYouLearn?.length > 0 && (
+                        <View style={styles.section}>
+                            <Text style={styles.sectionTitle}>🎯 What You'll Learn</Text>
+                            {getData.whatYouLearn.map((item, index) => (
+                                <View key={index} style={styles.learnItem}>
+                                    <View style={styles.learnCheck}>
+                                        <Ionicons
+                                            name="checkmark-circle"
+                                            size={20}
+                                            color="#10B981"
+                                        />
+                                    </View>
 
-                            <Text style={styles.learnText}>
-                                {typeof item === "string" ? item : JSON.stringify(item)}
-                            </Text>
+                                    <Text style={styles.learnText}>
+                                        {typeof item === "string" ? item : JSON.stringify(item)}
+                                    </Text>
+                                </View>
+                            ))}
                         </View>
-                    ))}
+                    )}
 
                     {/* Need Help */}
                     <View style={styles.section}>
@@ -694,6 +757,20 @@ const styles = StyleSheet.create({
     actionButtonTextActive: {
         color: "#EF4444",
     },
+
+    comboWas: { fontSize: 14, color: "#6B7280", textDecorationLine: "line-through", marginTop: 2 },
+    comboCourse: {
+        flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E5E7EB",
+        borderRadius: 14, padding: 12, marginBottom: 10,
+    },
+    comboPhoto: { width: 56, height: 56, borderRadius: 10, backgroundColor: "#F1F5F9" },
+    comboName: { fontSize: 15, fontWeight: "700", color: "#111827" },
+    comboDetail: { fontSize: 13, color: "#6B7280", marginTop: 3 },
+    comboSave: { fontSize: 14, fontWeight: "700", color: "#15803D" },
+    tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+    tag: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#DCFCE7", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7 },
+    tagBlue: { backgroundColor: "#DBEAFE" },
+    tagText: { fontSize: 13, fontWeight: "700", color: "#15803D" },
 
     priceCard: {
         flexDirection: "row",

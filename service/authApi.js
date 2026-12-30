@@ -47,6 +47,21 @@ export const updateUserProfile = async (data) => {
   return res.data;
 };
 
+/** Sends the picked photo to our server and gives its link. */
+export const uploadProfilePhoto = async (localUri) => {
+  const name = localUri.split("/").pop() || "photo.jpg";
+  const ext = (/\.(\w+)$/.exec(name)?.[1] || "jpg").toLowerCase();
+  const formData = new FormData();
+  formData.append("photo", { uri: localUri, name, type: `image/${ext === "jpg" ? "jpeg" : ext}` });
+
+  const res = await api.post("/auth/profile/photo", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: 60000,
+  });
+  if (!res.data?.data) throw new Error("The photo could not be uploaded. Please try again");
+  return res.data.data;
+};
+
 export const sendForgotPasswordOtp = async (email) => {
   const res = await api.post("/otp/send", { identifier: email, otpType: "EMAIL" });
   return res.data;

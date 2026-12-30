@@ -1,3 +1,4 @@
+import { showLoginDialog } from "../../components/AppDialog";
 import { errorText } from "../../utils/errorText";
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, FlatList, Dimensions, StatusBar, Animated, TextInput, ActivityIndicator, Alert } from "react-native";
 import { SafeAreaView, useSafeAreaInsets, } from "react-native-safe-area-context";
@@ -14,6 +15,7 @@ import TrackedTouchable from "../../components/TrackedTouchable";
 import ProductVideo from "../../components/ProductVideo";
 import ReviewMediaStrip, { PickedMediaRow } from "../../components/ReviewMediaStrip";
 import { Analytics } from "../../service/analytics";
+import CompanyAddress from "../../components/CompanyAddress";
 const { width, height } = Dimensions.get("window");
 // The picture sits in a card with 16px margins on each side
 const IMAGE_W = width - 32;
@@ -503,10 +505,7 @@ export default function ProductDetailsScreen({ route }) {
 
     const handleSubmitReview = async () => {
         if (!isLoggedIn) {
-            Alert.alert("Login Required", "Please login to write a review", [
-                { text: "Cancel", style: "cancel" },
-                { text: "Login", onPress: () => navigation.navigate("Login") }
-            ]);
+            showLoginDialog("Log in to write a review.");
             return;
         }
 
@@ -740,6 +739,8 @@ export default function ProductDetailsScreen({ route }) {
                             </View>
                         ))}
                     </View>
+
+                    <CompanyAddress style={styles.companyAddress} />
 
                     {highlights.length > 0 && (
                         <HighlightsCard
@@ -1139,6 +1140,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingTop: 14,
     },
+    companyAddress: { borderRadius: 20, marginBottom: 14 },
     card: {
         borderRadius: 20,
         borderWidth: 1,

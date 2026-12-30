@@ -1,16 +1,18 @@
-import { StyleSheet, View, Text, Alert } from "react-native";
+import { StyleSheet, View, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "@react-navigation/native";
+import useRefreshOnFocus from "../hooks/useRefreshOnFocus";
 import SearchBar from "../components/storeScreenComp/SearchBar";
 import CategorySidebar from "../components/storeScreenComp/CategorySidebar";
 import ProductGrid from "../components/storeScreenComp/ProductGrid";
+import CartBar, { CART_BAR_SPACE } from "../components/storeScreenComp/CartBar";
+import { useTabBarSpace } from "../navigation/FloatingTabBar";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getAllProducts } from "../service/productApi";
 import { getProductCategories } from "../service/productCategoryApi";
-import { ensureInCart, setProductQuantity } from "../redux/cartActions";
+import { setProductQuantity } from "../redux/cartActions";
 import { useTheme } from "../contexts/ThemeContext";
-import { trackAction } from "../components/TrackedTouchable";
+import { showLoginDialog } from "../components/AppDialog";
 
 const mapProduct = (p) => {
     const hasDiscount = p.discountPrice != null && p.discountPrice < p.price;
@@ -47,6 +49,10 @@ export default function MenuScreen({ navigation }) {
     const userId = useSelector((state) => state.auth.user?.id);
     const cartCount = useSelector((state) => state.cart?.totalQuantity || 0);
     const cartItems = useSelector((state) => state.cart?.items);
+    const cartTotal = useSelector((state) => state.cart?.totalAmount || 0);
+    const tabBarSpace = useTabBarSpace();
+    const showCartBar = Boolean(userId) && cartCount > 0;
+    const cartBarSpace = showCartBar ? CART_BAR_SPACE : 0;
     const cartQuantities = useMemo(() => {
         const map = {};
         for (const item of cartItems || []) {
@@ -55,6 +61,7 @@ export default function MenuScreen({ navigation }) {
         return map;
     }, [cartItems]);
 
+    const shownData = useRef("");
     const loadData = useCallback(async (showSpinner = true) => {
         if (showSpinner) setLoading(true);
         setError(null);
@@ -63,22 +70,22 @@ export default function MenuScreen({ navigation }) {
                 getAllProducts(),
                 getProductCategories().catch(() => []),
             ]);
-            setProducts((productData || []).map(mapProduct));
-            setCategories(categoryData || []);
+            // The same list again must not redraw every card
+            const received = JSON.stringify([productData, categoryData]);
+            if (received !== shownData.current) {
+                shownData.current = received;
+                setProducts((productData || []).map(mapProduct));
+                setCategories(categoryData || []);
+            }
         } catch (err) {
             setError("Failed to load products. Pull to refresh or check your connection.");
+            return false;
         } finally {
             setLoading(false);
         }
     }, []);
 
-    const firstLoad = useRef(true);
-    useFocusEffect(
-        useCallback(() => {
-            loadData(firstLoad.current);
-            firstLoad.current = false;
-        }, [loadData])
-    );
+    useRefreshOnFocus(loadData, 30000);
 
     const counts = useMemo(() => {
         const map = {};
@@ -102,35 +109,13 @@ export default function MenuScreen({ navigation }) {
         }
     }, [sidebarCategories, selectedCategory]);
 
-    const askLogin = () =>
-            Alert.alert("Login Required", "Please login to add items to cart.", [
-                {
-                    text: "Cancel",
-                    style: "cancel",
-                    onPress: trackAction("product_login_prompt_cancel"),
-                },
-                {
-                    text: "Login",
-                    onPress: trackAction("product_login_prompt_login", () =>
-                        navigation.navigate("Login")
-                    ),
-                },
-            ]);
-
     const handleQuantityChange = (product, quantity) => {
         if (!userId) {
-            askLogin();
+            showLoginDialog("Log in to add items to your cart.");
             return;
         }
 
         dispatch(setProductQuantity(product, quantity));
-    };
-
-    // Buy Now also puts the product in the cart, then opens it to buy
-    const handleBuyNow = (product) => {
-        if (product?.inStock === false) return;
-        if (userId) dispatch(ensureInCart(product, 1));
-        navigation.navigate("StoreDetail", { product });
     };
 
     return (
@@ -156,6 +141,8 @@ export default function MenuScreen({ navigation }) {
                     totalCount={products.length}
                     selectedCategory={selectedCategory}
                     onSelectCategory={setSelectedCategory}
+                    loading={loading}
+                    bottomSpace={cartBarSpace}
                 />
                 <ProductGrid
                     products={productsWithNames}
@@ -164,7 +151,7 @@ export default function MenuScreen({ navigation }) {
                     searchText={searchText}
                     cartQuantities={cartQuantities}
                     onQuantityChange={handleQuantityChange}
-                    onBuyNow={handleBuyNow}
+                    bottomSpace={cartBarSpace}
                     onProductPress={(product) => {
                         if (product?.inStock !== false) {
                             navigation.navigate("StoreDetail", { product });
@@ -172,6 +159,15 @@ export default function MenuScreen({ navigation }) {
                     }}
                 />
             </View>
+            {showCartBar && (
+                <CartBar
+                    items={cartItems}
+                    count={cartCount}
+                    total={cartTotal}
+                    bottom={tabBarSpace + 6}
+                    onPress={() => navigation.navigate("Cart")}
+                />
+            )}
         </SafeAreaView>
     );
 }

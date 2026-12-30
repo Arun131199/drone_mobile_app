@@ -17,13 +17,14 @@
     },
     "android": {
       "adaptiveIcon": {
-         "foregroundImage": "./assets/android-icon-foreground.png",
+        "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png",
         "backgroundColor": "#FFFFFF"
       },
       "package": "com.arun1311.vayurathaecom",
       "googleServicesFile": "./google-services.json",
+      "allowBackup": false,
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "ACCESS_FINE_LOCATION",
@@ -35,7 +36,7 @@
           "apiKey": "AIzaSyDqSPnQj5aQY2_Belf1cHZisOLV8Ih3HAY"
         }
       },
-      "versionCode": 18
+      "versionCode": 20
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -70,19 +71,24 @@
       [
         "expo-notifications",
         {
+          "sounds": [
+            "./assets/sounds/v_one_female.wav",
+            "./assets/sounds/vone_ting.wav"
+          ],
           "defaultChannel": "default",
           "color": "#eab308"
         }
       ],
+      "./plugins/withKeepSounds",
       "@react-native-firebase/app",
       [
         "expo-build-properties",
         {
           "android": {
             "usesCleartextTraffic": false,
-            "enableMinifyInReleaseBuilds": false,
-            "enableShrinkResourcesInReleaseBuilds": false,
-            "extraProguardRules": "-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class * extends androidx.room.RoomDatabase\n-keep class * extends androidx.work.Worker\n-keep class * extends androidx.work.InputMerger"
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "# WorkManager (used by Firebase) creates these by name; without the constructors the app crashes at start\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class * extends androidx.work.ListenableWorker { <init>(...); }\n-keep class * extends androidx.work.InputMerger { <init>(); }\n# Razorpay checkout\n-keepattributes *Annotation*,JavascriptInterface\n-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }\n-keep class com.razorpay.** { *; }\n-dontwarn com.razorpay.**"
           },
           "ios": {
             "useFrameworks": "static"
@@ -94,7 +100,8 @@
         {
           "locationWhenInUsePermission": "Allow Vayuratha to access your location to show your current area and nearby drone services."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "extra": {
       "eas": {

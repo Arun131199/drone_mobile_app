@@ -1,3 +1,4 @@
+import { showLoginDialog } from "../../components/AppDialog";
 import { errorText } from "../../utils/errorText";
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, Text, TouchableOpacity, View, StyleSheet, Dimensions, Alert, Modal, TextInput } from "react-native";
@@ -165,7 +166,7 @@ export default function AddressScreen() {
     const handleSaveAddress = async () => {
         Analytics.logButton("address_updated");
         if (!currentUser?.id) {
-            Alert.alert("Login Required", "Please login to manage addresses");
+            showLoginDialog("Log in to save your address.", { returnTo: "Address" });
             return;
         }
         if (!validateForm()) return;

@@ -14,9 +14,9 @@ import * as SplashScreen from "expo-splash-screen";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
-// The VONE logo is built from its pieces on a 750 x 700 canvas, then scaled to fit
+// The V1 logo is built from its pieces on a 750 x 700 canvas, then scaled to fit
 const CANVAS_W = 750;
-const LOGO_H = 612; // canvas height used by the drone V + the VONE word under it
+const LOGO_H = 612; // canvas height used by the drone V + the V1 word under it
 
 const PIECES = {
     frame: { src: require("../assets/frame.png"), x: 70, y: 55, w: 611, h: 366 },
@@ -169,7 +169,7 @@ export default function AnimatedSplash({ ready = true, onFinish }) {
                 </View>
             </Animated.View>
 
-            {/* VONE logo + tagline */}
+            {/* V1 logo + tagline */}
             <View style={styles.brand}>
                 <View style={{ width: logoW, height: LOGO_H * k }}>
                     {PROPS.map((p, i) => (
@@ -224,15 +224,15 @@ export default function AnimatedSplash({ ready = true, onFinish }) {
                         }]}
                     >
                         <Text style={[styles.word, { fontSize: wordSize, color: GOLD }]}>V</Text>
-                        <Text style={[styles.word, { fontSize: wordSize, color: DARK }]}>ONE</Text>
+                        <Text style={[styles.word, { fontSize: wordSize, color: DARK }]}>1</Text>
                     </Animated.View>
                 </View>
 
                 <Animated.View style={[styles.taglineBox, rise(tagline, 12)]}>
                     <Text style={styles.tagline}>
-                        Drones, <Text style={{ color: GOLD_TEXT }}>Training</Text> & Services
+                        V1 <Text style={{ color: GOLD_TEXT }}>Drone Hub</Text>
                     </Text>
-                    <Text style={styles.subTagline}>Fly higher with VONE</Text>
+                    <Text style={styles.subTagline}>One marketplace for everything</Text>
                 </Animated.View>
             </View>
 
@@ -307,8 +307,8 @@ const styles = StyleSheet.create({
     wordRow: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center" },
     word: { fontFamily: WORD_FONT, fontWeight: "700", letterSpacing: 5, includeFontPadding: false },
     taglineBox: { alignItems: "center", marginTop: 18 },
-    tagline: { fontSize: 19, fontWeight: "700", color: DARK },
-    subTagline: { fontSize: 13, color: BROWN, marginTop: 6 },
+    tagline: { fontSize: 22, fontWeight: "700", color: DARK },
+    subTagline: { fontSize: 14, color: BROWN, marginTop: 5 },
     trust: {
         position: "absolute",
         left: 20,

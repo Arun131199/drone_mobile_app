@@ -1,7 +1,7 @@
 import api from "./api";
 
 export const getAllCourses = async (userId) => {
-  const res = await api.get("/v1/courses", { params: userId ? { userId } : {} });
+  const res = await api.get("/v1/courses", { params: { combos: true, ...(userId ? { userId } : {}) } });
   return res.data?.data ?? [];
 };
 
@@ -44,22 +44,16 @@ export const selectCourseSlot = async (enrollmentId, slotId) => {
   return res.data;
 };
 
-export const createCoursePaymentOrder = async (enrollmentId, payload = {}) => {
-  const couponCode =
-    typeof payload === "string" ? payload : payload?.couponCode || null;
-  const amount =
-    typeof payload === "object" && payload?.amount != null ? payload.amount : undefined;
+/** Courses that can be paid together with the one being booked, each with its open batches. */
+export const getAddOnCourses = async (courseId) => {
+  const res = await api.get("/v1/courses/add-ons", { params: courseId ? { courseId } : {} });
+  return res.data?.data ?? [];
+};
 
-  const res = await api.post(
-    `/v1/courses/enrollments/${enrollmentId}/payment/create`,
-    couponCode || amount != null ? { couponCode, amount } : {},
-    {
-      params: {
-        ...(couponCode ? { couponCode } : {}),
-        ...(amount != null ? { amount } : {}),
-      },
-    }
-  );
+export const createCoursePaymentOrder = async (enrollmentId, { couponCode, addOnSlotId, comboId } = {}) => {
+  const res = await api.post(`/v1/courses/enrollments/${enrollmentId}/payment/create`, {}, {
+    params: { ...(couponCode ? { couponCode } : {}), ...(addOnSlotId ? { addOnSlotId } : {}), ...(comboId ? { comboId } : {}) },
+  });
   return res.data;
 };
 

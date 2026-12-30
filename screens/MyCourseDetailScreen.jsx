@@ -45,6 +45,7 @@ export default function MyCourseDetailScreen({ route, navigation }) {
 
         navigation.navigate("RpcSlotSelection", {
             bookingType: "COURSE",
+            alreadyPaid: needsBatch,
             enrollmentId,
             courseId,
             course: courseDetails || {
@@ -84,6 +85,10 @@ export default function MyCourseDetailScreen({ route, navigation }) {
     const isPaymentPending = enrollment?.status
         ? enrollment.status === "PAYMENT_PENDING"
         : enrollment?.raw?.paymentStatus === "PENDING";
+
+    // Paid, but the held seat had expired (or no batch was picked yet)
+    const needsBatch = enrollment?.raw?.paymentStatus === "SUCCESS" && !enrollment?.raw?.batchSlotId
+        && ["PAYMENT_APPROVED", "PAYMENT_PENDING"].includes(enrollment?.status);
 
     useEffect(() => {
         Animated.timing(fadeAnim, {
@@ -165,15 +170,15 @@ export default function MyCourseDetailScreen({ route, navigation }) {
 
                 <View style={styles.content}>
                     {
-                        isPaymentPending ? (
+                        isPaymentPending || needsBatch ? (
                             <View style={styles.comPaymentContainer}>
-                                <Text style={{ color: colors.text }}>Payment is pending. Select a batch to continue to payment and access the course.</Text>
+                                <Text style={{ color: colors.text }}>{needsBatch ? "Your payment is done. Choose your batch to confirm your seat." : "Payment is pending. Select a batch to continue to payment and access the course."}</Text>
                                 <TouchableOpacity
                                     style={styles.paymentButton}
                                     onPress={handleCompletePayment}
                                 >
                                     <Text style={styles.paymentButtonText}>
-                                        Select Batch & Pay{courseDetails?.price ? ` · ₹${courseDetails.price}` : ""}
+                                        {needsBatch ? "Choose Batch" : `Select Batch & Pay${courseDetails?.price ? ` · ₹${courseDetails.price}` : ""}`}
                                     </Text>
                                 </TouchableOpacity>
                             </View>

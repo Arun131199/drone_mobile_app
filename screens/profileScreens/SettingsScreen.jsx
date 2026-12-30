@@ -1,690 +1,186 @@
-import React, { useState, useEffect } from "react";
-import { View, Text, ScrollView, StyleSheet, Alert, Dimensions, Image } from "react-native";
+import { useEffect, useState } from "react";
+import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import Constants from "expo-constants";
+import { useSelector } from "react-redux";
 import {
     TrackedTouchableOpacity as TouchableOpacity,
     TrackedSwitch as Switch,
     trackAction,
 } from "../../components/TrackedTouchable";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from 'expo-linear-gradient';
-import { useDispatch, useSelector } from "react-redux";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { deleteAccount, logout } from "../../redux/authSlice";
-import { checkBiometricSupport, authenticateWithBiometrics } from "../../utils/biometricAuth";
+import { showDialog } from "../../components/AppDialog";
 import { useTheme } from "../../contexts/ThemeContext";
-import { removePushToken } from "../../service/notificationApi";
-import { logoutUser } from "../../service/authApi";
+import { isAppLockOn, setAppLockOn } from "../../utils/appLock";
+import { checkBiometricSupport, authenticateWithBiometrics } from "../../utils/biometricAuth";
 
+const GOLD = "#eab308";
+const DARK_TEXT = "#1F2937";
+// The address on the public "Delete your account" page
+const DELETE_EMAIL = "vayurathaexpotainment@gmail.com";
+
+const HELP = [
+    { title: "Rate the app", icon: "star-outline", screen: "RateMyApp" },
+    { title: "User guide", icon: "book-outline", screen: "UserGuide" },
+];
+const POLICIES = [
+    { title: "Privacy Policy", icon: "shield-checkmark-outline", screen: "PrivacyPolicy" },
+    { title: "Terms & Conditions", icon: "document-text-outline", screen: "TermsAndCondition" },
+    { title: "Refund Policy", icon: "receipt-outline", screen: "RefundPolicy" },
+];
+
+/** Name, notifications and logout are on the Profile page; this page has only what is not there. */
 export default function SettingsScreen({ navigation }) {
-    const [notifications, setNotifications] = React.useState(true);
-    const [biometrics, setBiometrics] = React.useState(true);
-    const [_appLockEnabled, setAppLockEnabled] = useState(false);
-    const [biometricSupported, setBiometricSupported] = useState(true);
-    const user = useSelector(state => state.auth.user)
-    const isLoggedIn = useSelector(state => state.auth.isLoggedIn)
-    const dispatch = useDispatch();
     const { colors } = useTheme();
+    const user = useSelector((state) => state.auth.user);
+    const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
+    const [appLock, setAppLock] = useState(false);
 
+    useEffect(() => {
+        isAppLockOn().then(setAppLock).catch(() => {});
+    }, []);
 
-    const appSettings = [
-        {
-            title: "Help & Support",
-            icon: "headset-outline",
-            screen: "Support",
-            color: "#eab308",
-            gradient: ['#eab308', '#764ba2']
-        },
-        {
-            title: "About",
-            icon: "information-circle-outline",
-            screen: "About",
-            color: "#00BCD4",
-            gradient: ['#00BCD4', '#0097A7']
-        },
-        {
-            title: "Privacy Policy",
-            icon: "shield-checkmark-outline",
-            screen: "PrivacyPolicy",
-            color: "#4CAF50",
-            gradient: ['#4CAF50', '#2E7D32']
-        },
-        {
-            title: "Terms & Conditions",
-            icon: "document-text-outline",
-            screen: "TermsAndCondition",
-            color: "#FF6B6B",
-            gradient: ['#FF6B6B', '#ee5a24']
-        },
-        {
-            title: "Refund Policy",
-            icon: "receipt-outline",
-            screen: "RefundPolicy",
-            color: "#EAB308",
-            gradient: ['#EAB308', '#CA8A04']
-        },
-        {
-            title: "Rate App",
-            icon: "star-outline",
-            screen: "RateMyApp",
-            color: "#FFD700",
-            gradient: ['#FFD700', '#FFA000']
-        },
-    ];
-
-    const handleLogout = () => {
-        Alert.alert(
-            'Logout',
-            'Are you sure you want to logout?',
-            [
-                {
-                    text: 'Cancel',
-                    style: 'cancel',
-                    onPress: trackAction("settings_logout_cancel"),
-                },
-                {
-                    text: 'Logout',
-                    style: 'destructive',
-                    onPress: trackAction("settings_logout_confirm", async () => {
-                        let pushTokenRemovalFailed = false;
-                        if (user?.id) {
-                            try {
-                                await removePushToken(user.id);
-                            } catch (error) {
-                                console.error("Failed to remove push token during logout:", error);
-                                pushTokenRemovalFailed = true;
-                            }
-                        }
-
-                        logoutUser(user?.refreshToken);
-                        dispatch(logout());
-                        navigation.reset({
-                            index: 0,
-                            routes: [{ name: "Login" }],
-                        });
-
-                        if (pushTokenRemovalFailed) {
-                            Alert.alert(
-                                "Logged out",
-                                "You have been logged out, but notifications could not be disconnected. Please check your connection."
-                            );
-                        }
-                    }),
-                }
-            ]
-        );
-    };
-
-    const handleSwitchChange = async (setting, value) => {
-        switch (setting) {
-            case 'notifications':
-                setNotifications(value);
-                break;
-            case 'biometrics': {
-                const supported = await checkBiometricSupport();
-                if (!supported) {
-                    Alert.alert(
-                        "Not Available",
-                        "Your device doesn't support biometric authentication or none is enrolled. Please set up Fingerprint/Face ID in your device settings first."
-                    );
-                    return;
-                }
-
-                if (value) {
-                    const success = await authenticateWithBiometrics();
-                    if (!success) {
-                        Alert.alert("Verification Failed", "Could not verify your biometric. App Lock not enabled.");
-                        return;
-                    }
-                }
-
-                setBiometrics(value);
-                await AsyncStorage.setItem("appLockEnabled", JSON.stringify(value));
-                break;
-            }
-            default:
-                break;
-        }
-    };
-
-    const handleDeleteAccount = () => {
-        Alert.alert(
-            "Delete Accout",
-            "Are you sure want to delete this account?",
-            [
-                {
-                    text: "Cancle",
-                    style: "cancel",
-                    onPress: trackAction("account_delete_cancel"),
-                },
-                {
-                    text: "Delete",
-                    style: "destructive",
-                    onPress: trackAction("account_delete_confirm", async () => {
-                        await AsyncStorage.removeItem("authState")
-                        dispatch(deleteAccount());
-                        navigation.reset({
-                            index: 0,
-                            routes: [{ name: "Home" }]
-                        })
-                    }),
-                }
-            ]
-        )
-    }
-
-    const handleToggleAppLock = async (value) => {
-        if (!biometricSupported) {
-            Alert.alert(
-                "Not Available",
-                "Your device doesn't support biometric authentication or none is enrolled. Please set up Fingerprint/Face ID in your device settings first."
-            );
-            return;
-        }
-
+    const handleAppLock = async (value) => {
         if (value) {
-            // Verify biometric works before enabling
-            const success = await authenticateWithBiometrics();
-            if (!success) {
-                Alert.alert("Verification Failed", "Could not verify your biometric. App Lock not enabled.");
+            if (!(await checkBiometricSupport())) {
+                showDialog({
+                    title: "Not available",
+                    message: "Set up a fingerprint or face unlock in your phone's settings first.",
+                    icon: "finger-print-outline",
+                });
+                return;
+            }
+            if (!(await authenticateWithBiometrics())) {
+                showDialog({ title: "Not verified", message: "App lock was not turned on. Please try again.", icon: "finger-print-outline" });
                 return;
             }
         }
-
-        setAppLockEnabled(value);
-        await AsyncStorage.setItem("appLockEnabled", JSON.stringify(value));
+        setAppLock(value);
+        await setAppLockOn(value);
     };
 
-    useEffect(() => {
-        const init = async () => {
-            const supported = await checkBiometricSupport();
-            setBiometricSupported(supported);
+    const emailDeleteRequest = () => {
+        const body = `Please delete my Vayuratha account.\n\nMobile number: ${user?.mobile || ""}\nEmail: ${user?.email || ""}`;
+        Linking.openURL(`mailto:${DELETE_EMAIL}?subject=${encodeURIComponent("Delete my account")}&body=${encodeURIComponent(body)}`).catch(() =>
+            showDialog({
+                title: "No email app found",
+                message: `Please write to ${DELETE_EMAIL} with the subject "Delete my account" and your mobile number.`,
+                icon: "mail-outline",
+            })
+        );
+    };
 
-            const stored = await AsyncStorage.getItem("appLockEnabled");
-            if (stored !== null) {
-                setAppLockEnabled(JSON.parse(stored));
-            }
-        };
-        init();
-    }, []);
+    const handleDeleteAccount = () =>
+        showDialog({
+            title: "Delete your account?",
+            message: "Send us the email that opens next. We check that the account is yours, then delete it. This can't be undone.",
+            icon: "trash-outline",
+            tone: "danger",
+            buttons: [
+                { text: "Keep account", style: "cancel", onPress: trackAction("account_delete_cancel") },
+                { text: "Send email", style: "destructive", onPress: trackAction("account_delete_confirm", emailDeleteRequest) },
+            ],
+        });
+
+    const cardStyle = [styles.card, { backgroundColor: colors.card, borderColor: colors.border }];
+
+    const renderLinks = (heading, links) => (
+        <>
+            <Text style={[styles.section, { color: colors.textSecondary }]}>{heading}</Text>
+            <View style={cardStyle}>
+                {links.map((item, index) => (
+                    <TouchableOpacity
+                        key={item.screen}
+                        activeOpacity={0.7}
+                        onPress={() => navigation.navigate(item.screen)}
+                        style={[styles.row, index > 0 && [styles.divider, { borderTopColor: colors.border }]]}
+                    >
+                        <View style={styles.icon}>
+                            <Ionicons name={item.icon} size={19} color="#A16207" />
+                        </View>
+                        <Text style={[styles.rowTitle, { color: colors.text }]}>{item.title}</Text>
+                        <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                ))}
+            </View>
+        </>
+    );
 
     return (
-        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-            <View style={styles.gradientBackground}>
-                <ScrollView
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.scrollContent}
-                >
-                    {/* Header */}
-                    <View style={styles.header}>
-                        <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
-                        <TouchableOpacity style={styles.profileButton}>
-                            <LinearGradient
-                                colors={['#eab308', '#eab308']}
-                                style={styles.profileGradient}
-                            >
-                                {user?.profileImage ? (
-                                    <Image
-                                        source={{ uri: user.profileImage }}
-                                        style={{ width: '100%', height: '100%', borderRadius: 100 }}
-                                    />
-                                ) : (
-                                    <Text style={styles.profileInitial}>{user?.name?.slice(0, 1) || ""}</Text>
-                                )}
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    </View>
-                    <LinearGradient
-                        colors={['#eab308', '#eab308']}
-                        style={styles.profileCard}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                    >
-                        <View style={styles.profileContent}>
-                            <View style={styles.profileAvatar}>
-                                {user?.profileImage ? (
-                                    <Image
-                                        source={{ uri: user.profileImage }}
-                                        style={{ width: '100%', height: '100%', borderRadius: 100 }}
-                                    />
-                                ) : (
-                                    <Text style={styles.avatarText}>{user?.name?.slice(0, 1) || ""}</Text>
-                                )}
-                            </View>
-                            <View style={styles.profileInfo}>
-                                <Text style={styles.profileName}>{user?.name || ""}</Text>
-                                <Text style={styles.profileEmail}>{user?.email || ""}</Text>
-                            </View>
-                        </View>
-                    </LinearGradient>
-                    {/* Preferences */}
-                    <View style={styles.sectionContainer}>
-                        <View style={styles.sectionHeader}>
-                            <Ionicons name="settings-outline" size={18} color="#eab308" />
-                            <Text style={styles.sectionTitle}>PREFERENCES</Text>
-                            <View style={styles.sectionLine} />
-                        </View>
-                    </View>
-
-                    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                        <View style={styles.switchItem}>
-                            <View style={styles.switchLeft}>
-                                <View style={[styles.switchIcon, { backgroundColor: '#eab30815' }]}>
-                                    <Ionicons name="notifications" size={20} color="#eab308" />
-                                </View>
-                                <View>
-                                    <Text style={[styles.switchTitle, { color: colors.text }]}>Push Notifications</Text>
-                                    <Text style={[styles.switchSubtitle, { color: colors.textSecondary }]}>Get latest updates and offers</Text>
-                                </View>
-                            </View>
-                            <Switch
-                                value={notifications}
-                                onValueChange={(value) => handleSwitchChange('notifications', value)}
-                                trackColor={{ false: '#d1d5db', true: '#eab308' }}
-                                thumbColor={'#fff'}
-                                ios_backgroundColor="#d1d5db"
-                            />
-                        </View>
-
-                        <View style={[styles.switchDivider, { backgroundColor: colors.border }]} />
-
-                        <View style={styles.switchItem}>
-                            <View style={styles.switchLeft}>
-                                <View style={[styles.switchIcon, { backgroundColor: '#4CAF5015' }]}>
-                                    <Ionicons name="finger-print" size={20} color="#4CAF50" />
-                                </View>
-                                <View>
-                                    <Text style={[styles.switchTitle, { color: colors.text }]}>Biometrics</Text>
-                                    <Text style={[styles.switchSubtitle, { color: colors.textSecondary }]}>Use fingerprint or face unlock</Text>
-                                </View>
-                            </View>
-                            <Switch
-                                value={biometrics}
-                                onValueChange={(value) => handleSwitchChange('biometrics', value)}
-                                trackColor={{ false: '#d1d5db', true: '#4CAF50' }}
-                                thumbColor={'#fff'}
-                                ios_backgroundColor="#d1d5db"
-                            />
-                        </View>
-                    </View>
-
-                    {/* App Settings */}
-                    <View style={styles.sectionContainer}>
-                        <View style={styles.sectionHeader}>
-                            <Ionicons name="apps-outline" size={18} color="#eab308" />
-                            <Text style={[styles.sectionTitle, { color: colors.text }]}>APP</Text>
-                            <View style={[styles.sectionLine, { backgroundColor: colors.border }]} />
-                        </View>
-                    </View>
-
-                    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                        {appSettings.map((item, index) => (
-                            <SettingItem
-                                key={index}
-                                item={item}
-                                navigation={navigation}
-                                isLast={index === appSettings.length - 1}
-                                colors={colors}
-                            />
-                        ))}
-                    </View>
-
-                    {/* Danger Zone */}
-                    <View style={styles.dangerZone}>
-                        {
-                            isLoggedIn ? (
-                                <TouchableOpacity style={styles.logoutCard} onPress={handleLogout}>
-                                    <LinearGradient
-                                        colors={['#FF6B6B', '#ee5a24']}
-                                        style={styles.logoutGradient}
-                                        start={{ x: 0, y: 0 }}
-                                        end={{ x: 1, y: 1 }}
-                                    >
-                                        <Ionicons name="log-out-outline" size={22} color="#fff" />
-                                        <Text style={styles.logoutText}>Logout</Text>
-                                    </LinearGradient>
-                                </TouchableOpacity>
-
-                            ) : (
-                                <TouchableOpacity style={styles.logoutCard} onPress={() => navigation.navigate("Login")}>
-                                    <LinearGradient
-                                        colors={['#eab308', '#eab308']}
-                                        style={styles.logoutGradient}
-                                        start={{ x: 0, y: 0 }}
-                                        end={{ x: 1, y: 1 }}
-                                    >
-                                        <Ionicons name="log-out-outline" size={22} color="#fff" />
-                                        <Text style={styles.logoutText}>Login</Text>
-                                    </LinearGradient>
-                                </TouchableOpacity>
-
-                            )
-                        }
-                       
-                    </View>
-
-                    {/* Version */}
-                    <View style={styles.versionContainer}>
-                        <Text style={styles.version}>Version 1.0.0</Text>
-                        <View style={styles.versionDot} />
-                        <Text style={styles.version}>Build 2026.1</Text>
-                    </View>
-
-                    {/* Footer */}
-                    <View style={styles.footer}>
-                        <Text style={styles.footerText}>Made with ❤️ by Vayuratha Team</Text>
-                    </View>
-
-                </ScrollView>
+        <SafeAreaView edges={["top"]} style={styles.safeArea}>
+            <View style={styles.header}>
+                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back} hitSlop={8} accessibilityLabel="Go back">
+                    <Ionicons name="arrow-back" size={22} color={DARK_TEXT} />
+                </TouchableOpacity>
+                <Text style={styles.headerTitle}>Settings</Text>
             </View>
+
+            <ScrollView
+                style={[styles.body, { backgroundColor: colors.background }]}
+                contentContainerStyle={styles.content}
+                showsVerticalScrollIndicator={false}
+            >
+                <Text style={[styles.section, { color: colors.textSecondary }]}>SECURITY</Text>
+                <View style={cardStyle}>
+                    <View style={styles.row}>
+                        <View style={styles.icon}>
+                            <Ionicons name="finger-print" size={19} color="#A16207" />
+                        </View>
+                        <View style={styles.rowText}>
+                            <Text style={[styles.rowTitle, { color: colors.text }]}>App lock</Text>
+                            <Text style={[styles.rowNote, { color: colors.textSecondary }]}>Asks for your fingerprint or face when you open the app, or come back after 1 minute</Text>
+                        </View>
+                        <Switch value={appLock} onValueChange={handleAppLock} accessibilityLabel="App lock" />
+                    </View>
+                </View>
+
+                {renderLinks("HELP", HELP)}
+                {renderLinks("POLICIES", POLICIES)}
+
+                {isLoggedIn && (
+                    <>
+                        <Text style={[styles.section, { color: colors.textSecondary }]}>ACCOUNT</Text>
+                        <View style={cardStyle}>
+                            <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={handleDeleteAccount}>
+                                <View style={[styles.icon, styles.iconDanger]}>
+                                    <Ionicons name="trash-outline" size={19} color="#DC2626" />
+                                </View>
+                                <Text style={[styles.rowTitle, styles.dangerText]}>Delete account</Text>
+                                <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+                            </TouchableOpacity>
+                        </View>
+                    </>
+                )}
+
+                <Text style={[styles.version, { color: colors.textSecondary }]}>Version {Constants.expoConfig?.version ?? "1.0.0"}</Text>
+            </ScrollView>
         </SafeAreaView>
     );
 }
 
-function SettingItem({ item, navigation, isLast, colors }) {
-    const [pressed, setPressed] = React.useState(false);
-
-    return (
-        <TouchableOpacity
-            style={[
-                styles.item,
-                { borderBottomColor: colors.border },
-                isLast && styles.itemLast,
-                pressed && styles.itemPressed
-            ]}
-            onPress={() => navigation.navigate(item.screen)}
-            onPressIn={() => setPressed(true)}
-            onPressOut={() => setPressed(false)}
-            activeOpacity={0.8}
-        >
-            <View style={styles.left}>
-                <View style={[styles.iconContainer, { backgroundColor: `${item.color}15` }]}>
-                    <Ionicons name={item.icon} size={20} color={item.color} />
-                </View>
-                <Text style={[styles.itemText, { color: colors.text }]}>{item.title}</Text>
-            </View>
-            <View style={styles.rightArrow}>
-                <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-            </View>
-        </TouchableOpacity>
-    );
-}
-
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
+    safeArea: { flex: 1, backgroundColor: GOLD },
+    header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 16 },
+    back: {
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "rgba(255,255,255,0.35)",
     },
-    gradientBackground: {
-        flex: 1,
-    },
-    scrollContent: {
-        paddingHorizontal: 20,
-        paddingBottom: 30,
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingVertical: 12,
-    },
-    title: {
-        fontSize: 28,
-        fontWeight: '700',
-        color: '#1a1a1a',
-        letterSpacing: -0.5,
-    },
-    profileButton: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        overflow: 'hidden',
-        shadowColor: '#eab308',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 4,
-    },
-    profileGradient: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    profileInitial: {
-        fontSize: 18,
-        fontWeight: '600',
-        color: '#fff',
-    },
-    profileCard: {
-        borderRadius: 20,
-        padding: 20,
-        marginBottom: 24,
-        shadowColor: '#eab308',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.3,
-        shadowRadius: 16,
-        elevation: 8,
-    },
-    profileContent: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    profileAvatar: {
-        width: 56,
-        height: 56,
-        borderRadius: 28,
-        backgroundColor: 'rgba(255,255,255,0.2)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 14,
-    },
-    avatarText: {
-        fontSize: 24,
-        fontWeight: '700',
-        color: '#fff',
-    },
-    profileInfo: {
-        flex: 1,
-    },
-    profileName: {
-        fontSize: 18,
-        fontWeight: '700',
-        color: '#fff',
-    },
-    profileEmail: {
-        fontSize: 13,
-        color: 'rgba(255,255,255,0.8)',
-        marginTop: 2,
-    },
-    editButton: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: 'rgba(255,255,255,0.2)',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    sectionContainer: {
-        marginBottom: 12,
-    },
-    sectionHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginHorizontal: 4,
-    },
-    sectionTitle: {
-        color: '#6B7280',
-        fontWeight: '700',
-        fontSize: 12,
-        letterSpacing: 1,
-        marginHorizontal: 8,
-    },
-    sectionLine: {
-        flex: 1,
-        height: 1,
-        backgroundColor: '#e5e7eb',
-    },
-    card: {
-        backgroundColor: '#fff',
-        borderRadius: 16,
-        marginBottom: 20,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
-        elevation: 3,
-        overflow: 'hidden',
-    },
-    item: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: '#F3F4F6',
-    },
-    itemLast: {
-        borderBottomWidth: 0,
-    },
-    itemPressed: {
-        backgroundColor: '#f8f9fa',
-    },
-    left: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    iconContainer: {
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 14,
-    },
-    itemText: {
-        fontSize: 15,
-        fontWeight: '500',
-        color: '#1a1a1a',
-    },
-    rightArrow: {
-        width: 28,
-        height: 28,
-        borderRadius: 14,
-        backgroundColor: '#f5f5f5',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    switchItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: 16,
-    },
-    switchLeft: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    switchIcon: {
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 14,
-    },
-    switchTitle: {
-        fontSize: 15,
-        fontWeight: '500',
-        color: '#1a1a1a',
-    },
-    switchSubtitle: {
-        fontSize: 12,
-        color: '#6B7280',
-        marginTop: 2,
-    },
-    switchDivider: {
-        height: 1,
-        backgroundColor: '#F3F4F6',
-        marginHorizontal: 16,
-    },
-    dangerZone: {
-        marginBottom: 20,
-    },
-    dangerTitle: {
-        fontSize: 12,
-        fontWeight: '700',
-        color: '#EF4444',
-        marginBottom: 10,
-        marginLeft: 4,
-        letterSpacing: 0.5,
-    },
-    logoutCard: {
-        borderRadius: 16,
-        overflow: 'hidden',
-        marginBottom: 10,
-        shadowColor: '#FF6B6B',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 8,
-        elevation: 4,
-    },
-    logoutGradient: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        gap: 10,
-    },
-    logoutText: {
-        fontSize: 16,
-        color: '#fff',
-        fontWeight: '700',
-    },
-    deleteCard: {
-        backgroundColor: '#fff',
-        borderRadius: 16,
-        padding: 16,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 10,
-        borderWidth: 1,
-        borderColor: '#FF6B6B',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-        elevation: 2,
-    },
-    deleteText: {
-        fontSize: 15,
-        color: '#FF6B6B',
-        fontWeight: '600',
-    },
-    versionContainer: {
-        flexDirection: 'row',
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingVertical: 10,
-        gap: 8,
-    },
-    version: {
-        color: '#9CA3AF',
-        fontSize: 13,
-    },
-    versionDot: {
-        width: 4,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: '#d1d5db',
-    },
-    footer: {
-        alignItems: 'center',
-        paddingVertical: 10,
-    },
-    footerText: {
-        fontSize: 12,
-        color: '#9CA3AF',
-    },
+    headerTitle: { fontSize: 19, fontWeight: "800", color: DARK_TEXT },
+    body: { flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+    content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 48 },
+    section: { fontSize: 12, fontWeight: "800", letterSpacing: 0.8, marginTop: 20, marginBottom: 8, marginLeft: 4 },
+    card: { borderRadius: 18, borderWidth: 1, overflow: "hidden" },
+    row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13, minHeight: 58 },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth },
+    rowText: { flex: 1 },
+    rowTitle: { flex: 1, fontSize: 15, fontWeight: "600" },
+    rowNote: { fontSize: 12.5, marginTop: 2 },
+    icon: { width: 34, height: 34, borderRadius: 11, backgroundColor: "#FEF3C7", alignItems: "center", justifyContent: "center" },
+    iconDanger: { backgroundColor: "#FEE2E2" },
+    dangerText: { color: "#DC2626" },
+    version: { textAlign: "center", fontSize: 12, marginTop: 24 },
 });

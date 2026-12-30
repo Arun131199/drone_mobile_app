@@ -16,23 +16,12 @@ export const submitRpcEnrollment = async (data) => {
   formData.append("gender", data.gender);
   formData.append("country", data.country || "India");
 
-  formData.append("tenthMarksheet", {
-    uri: data.tenthMarksheet.uri,
-    name: data.tenthMarksheet.name,
-    type: data.tenthMarksheet.type || "application/pdf",
-  });
-
-  formData.append("aadhaarCard", {
-    uri: data.aadhaarCard.uri,
-    name: data.aadhaarCard.name,
-    type: data.aadhaarCard.type || "application/pdf",
-  });
-
-  formData.append("passport", {
-    uri: data.passport.uri,
-    name: data.passport.name,
-    type: data.passport.type || "application/pdf",
-  });
+  // A paper that is not chosen again is taken from the earlier application "savedFrom"
+  for (const field of ["tenthMarksheet", "aadhaarCard", "passport"]) {
+    const file = data[field];
+    if (file?.uri) formData.append(field, { uri: file.uri, name: file.name, type: file.type || "application/pdf" });
+  }
+  if (data.savedFrom) formData.append("savedFrom", data.savedFrom);
 
   const response = await api.post(
     "/v1/rpce-enroll/enroll",
@@ -44,8 +33,8 @@ export const submitRpcEnrollment = async (data) => {
 };
 
 /** option: "FULL", "INITIAL" (when the RPTO allows it) or "BALANCE" (after an initial payment). */
-export const createRpcPaymentOrder = async (enrollmentId, option = "FULL", couponCode = null) => {
-  const params = couponCode ? { option, couponCode } : { option };
+export const createRpcPaymentOrder = async (enrollmentId, option = "FULL", couponCode = null, addOnSlotId = null, comboId = null) => {
+  const params = { option, ...(couponCode ? { couponCode } : {}), ...(addOnSlotId ? { addOnSlotId } : {}), ...(comboId ? { comboId } : {}) };
   const response = await api.post(`/v1/rpce-enroll/${enrollmentId}/payment/create`, null, { params });
   return response.data;
 };
@@ -70,6 +59,18 @@ export const getRptos = async () => {
 export const getMyRpcBookings = async () => {
   const response = await api.get("/v1/rpce-enroll/my");
   return response.data?.data ?? [];
+};
+
+/** Each student's papers once, the newest of every kind: [{ from, studentName, documents: [{ type, label, enrollmentId }] }] */
+export const getMyDocuments = async () => {
+  const response = await api.get("/v1/rpce-enroll/my/documents");
+  return response.data?.data ?? [];
+};
+
+/** One of those files, as a Blob. */
+export const openMyDocument = async (enrollmentId, type) => {
+  const response = await api.get(`/v1/rpce-enroll/my/documents/${enrollmentId}/${type}`, { responseType: "blob" });
+  return response.data;
 };
 
 export const selectRpcSlot = async (enrollmentId,slotId) => {

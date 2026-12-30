@@ -2,10 +2,13 @@ import { errorText } from "../utils/errorText";
 import { Alert } from "react-native";
 import {
   addCartItemApi,
+  getCartApi,
   removeCartItemApi,
   updateCartQuantityApi,
 } from "../service/cartApi";
+import { getProductById } from "../service/productApi";
 import { fetchCart, setLocalQuantity } from "./cartSlice";
+import { showLoginDialog } from "../components/AppDialog";
 
 // Item type names the backend expects. Change them here if your backend uses different names.
 export const TYPE_TO_API = {
@@ -29,7 +32,7 @@ export const addToCart = (item) => async (dispatch, getState) => {
   const userId = getUserId(getState);
 
   if (!userId) {
-    Alert.alert("Login required", "Please login to add items to your cart.");
+    showLoginDialog("Log in to add items to your cart.");
     return { ok: false };
   }
 
@@ -138,6 +141,54 @@ export const ensureInCart = (product, quantity = 1) => async (dispatch, getState
   const want = Math.max(1, Number(quantity) || 1);
   if ((current?.quantity ?? 0) >= want) return;
   await dispatch(setProductQuantity(product, want));
+};
+
+/**
+ * Buy again: puts the products of an old order in the cart at today's price, as many as are in stock.
+ * Returns { added, missing, fewer }: how many products are in the cart now, and the names that could not
+ * be added or only partly.
+ */
+export const buyAgain = (orderItems) => async (dispatch, getState) => {
+  const userId = getUserId(getState);
+  const wanted = new Map();
+  for (const { productId, productName, quantity } of orderItems) {
+    if (productId == null) continue;
+    const same = wanted.get(productId);
+    wanted.set(productId, { name: productName, quantity: (same?.quantity ?? 0) + (Number(quantity) || 1) });
+  }
+
+  // Read everything first: without internet nothing is added
+  const [cart, products] = await Promise.all([
+    getCartApi(userId),
+    Promise.all([...wanted.keys()].map((id) =>
+      getProductById(id).catch((error) => {
+        if (error?.response?.status === 404) return null;
+        throw error;
+      })
+    )),
+  ]);
+
+  const type = toApiItemType("product");
+  const result = { added: 0, missing: [], fewer: [] };
+  try {
+    for (const [index, [id, want]] of [...wanted].entries()) {
+      const product = products[index];
+      const stock = product && product.active !== false ? Number(product.stock) || 0 : 0;
+      if (stock <= 0) {
+        result.missing.push(product?.productName || want.name);
+        continue;
+      }
+      const target = Math.min(want.quantity, stock);
+      const inCart = cart?.items?.find((i) => i.itemType === type && Number(i.itemId) === Number(id));
+      if (!inCart) await addCartItemApi(userId, id, type, target);
+      else if (inCart.quantity < target) await updateCartQuantityApi(userId, id, type, target);
+      if (target < want.quantity) result.fewer.push(product.productName || want.name);
+      result.added += 1;
+    }
+  } finally {
+    await dispatch(fetchCart(userId));
+  }
+  return result;
 };
 
 export const removeFromCart = ({ id, type }) => async (dispatch, getState) => {

@@ -1,3 +1,4 @@
+import { useTabBarSpace } from "../../navigation/FloatingTabBar";
 import { errorText } from "../../utils/errorText";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -10,16 +11,19 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
-import * as DocumentPicker from "expo-document-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
+import useRefreshOnFocus from "../../hooks/useRefreshOnFocus";
 import { applyForJobApi, getJobCategoriesApi, getOpenJobsApi } from "../../service/jobs";
 import Toast from "../../components/Toast";
+import GenderDropdown from "../../components/customInputs/GenderDropdown";
+import JobRequest from "../../components/JobRequest";
+import pickPdfResume from "../../utils/pickPdfResume";
+import CompanyAddress from "../../components/CompanyAddress";
 
 // Tile for open jobs that have no category yet, so they never disappear from the app.
 const OTHER_CATEGORY_ID = "other";
 
-const GENDER_OPTIONS = ["MALE", "FEMALE", "OTHER"];
 
 const COLORS = {
     primary: "#eab308",
@@ -89,6 +93,11 @@ const JobCard = ({ item, onViewDetails, onApply, index }) => {
                         <Text style={styles.departmentText}>{item.department}</Text>
                     )}
                     <View style={styles.tagRow}>
+                        {item.finished && (
+                            <View style={[styles.tag, styles.tagFinished]}>
+                                <Text style={styles.tagTextFinished}>Finished</Text>
+                            </View>
+                        )}
                         {!!item.workMode && (
                             <View style={[styles.tag, styles.tagBlue]}>
                                 <Text style={styles.tagTextBlue}>
@@ -148,21 +157,23 @@ const JobCard = ({ item, onViewDetails, onApply, index }) => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                    disabled={item.alreadyApplied}
+                    disabled={item.alreadyApplied || item.finished}
                     onPress={() => onApply(item)}
                     activeOpacity={0.85}
                     style={[
                         styles.applyBtn,
+                        item.finished && styles.finishedBtn,
                         item.alreadyApplied && styles.appliedBtn,
                     ]}
                 >
                     <Text
                         style={[
                             styles.applyBtnText,
+                            item.finished && styles.finishedBtnText,
                             item.alreadyApplied && styles.appliedBtnText,
                         ]}
                     >
-                        {item.alreadyApplied ? "✓ Applied" : "Apply Now →"}
+                        {item.alreadyApplied ? "✓ Applied" : item.finished ? "Finished" : "Apply Now →"}
                     </Text>
                 </TouchableOpacity>
             </View>
@@ -200,21 +211,10 @@ const CategoryTile = ({ item, onPress }) => (
     </TouchableOpacity>
 );
 
-const GenderChip = ({ label, active, onPress }) => (
-    <TouchableOpacity
-        onPress={onPress}
-        activeOpacity={0.8}
-        style={[styles.genderChip, active && styles.genderChipActive]}
-    >
-        <Text style={[styles.genderText, active && styles.genderTextActive]}>
-            {label}
-        </Text>
-    </TouchableOpacity>
-);
-
 /* ---------- Main screen ---------- */
 
 export default function JobsScreen({ navigation }) {
+    const tabBarSpace = useTabBarSpace();
     const insets = useSafeAreaInsets();
     const currentUser = useSelector((state) => state.auth?.user);
     const isLoggedIn = useSelector((state) => state.auth?.isLoggedIn);
@@ -234,13 +234,14 @@ export default function JobsScreen({ navigation }) {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [mobileNumber, setMobileNumber] = useState("");
-    const [gender, setGender] = useState("MALE");
+    const [gender, setGender] = useState("");
     const [portfolioUrl, setPortfolioUrl] = useState("");
     const [coverNote, setCoverNote] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [focusedField, setFocusedField] = useState(null);
 
-    const fetchJobs = useCallback(async (silent = false) => {
+    const shownJobs = useRef("");
+    const fetchJobs = useCallback(async (silent = false, background = false) => {
         if (!silent) setLoading(true);
         try {
             // Without categories the screen falls back to one plain job list.
@@ -248,29 +249,43 @@ export default function JobsScreen({ navigation }) {
                 getOpenJobsApi(),
                 getJobCategoriesApi().catch(() => []),
             ]);
-            setJobs(Array.isArray(list) ? list : []);
+            const received = JSON.stringify([list, categoryList]);
+            if (received === shownJobs.current) return; // the same list again must not redraw the page
+            shownJobs.current = received;
+            // Finished jobs (last date over) go below the ones still open
+            setJobs(Array.isArray(list) ? [...list].sort((a, b) => Number(!!a.finished) - Number(!!b.finished)) : []);
             setCategories(Array.isArray(categoryList) ? categoryList : []);
         } catch (e) {
-            Alert.alert("Error", errorText(e, "Could not load job openings"));
+            // The page can load before it is opened: no popup over another tab
+            if (!background && navigation.isFocused()) Alert.alert("Error", errorText(e, "Could not load job openings"));
+            return false;
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, []);
+    }, [navigation]);
 
-    useEffect(() => {
-        if (isLoggedIn) fetchJobs();
+    // Loads again each time the tab opens, so a job from a notification or the badge is in the list
+    const refreshJobs = useCallback(() => {
+        if (!isLoggedIn) return undefined;
+        const hasList = shownJobs.current !== "";
+        return fetchJobs(hasList, hasList);
     }, [fetchJobs, isLoggedIn]);
+    useRefreshOnFocus(refreshJobs);
 
     const categoryTiles = useMemo(() => {
         if (categories.length === 0) return [];
         const tiles = categories.map((cat) => ({
             ...cat,
-            count: jobs.filter((job) => job.categoryId === cat.id).length,
+            count: jobs.filter((job) => job.categoryId === cat.id && !job.finished).length,
         }));
-        const otherCount = jobs.filter((job) => job.categoryId == null).length;
-        if (otherCount > 0) {
-            tiles.push({ id: OTHER_CATEGORY_ID, name: "Other Jobs", count: otherCount });
+        const otherJobs = jobs.filter((job) => job.categoryId == null);
+        if (otherJobs.length > 0) {
+            tiles.push({
+                id: OTHER_CATEGORY_ID,
+                name: "Other Jobs",
+                count: otherJobs.filter((job) => !job.finished).length,
+            });
         }
         return tiles;
     }, [categories, jobs]);
@@ -287,6 +302,7 @@ export default function JobsScreen({ navigation }) {
                   : job.categoryId === selectedCategory.id
           )
         : jobs;
+    const openCount = visibleJobs.filter((job) => !job.finished).length;
 
     // Android back goes from a category's jobs to the category list first
     const isInsideCategory = Boolean(selectedCategory);
@@ -310,6 +326,7 @@ export default function JobsScreen({ navigation }) {
     };
 
     const openApplyModal = (job) => {
+        if (job.finished) return;
         setDetailJob(null);
         setSelectedJob(job);
         setName(currentUser?.name || "");
@@ -317,7 +334,7 @@ export default function JobsScreen({ navigation }) {
         setMobileNumber(
             currentUser?.mobile || currentUser?.mobileNumber || ""
         );
-        setGender("MALE");
+        setGender("");
         setResumeFile(null);
         setPortfolioUrl("");
         setCoverNote("");
@@ -329,41 +346,9 @@ export default function JobsScreen({ navigation }) {
         setFocusedField(null);
     };
 
-    const pickPdfResume = async () => {
-        try {
-            const result = await DocumentPicker.getDocumentAsync({
-                type: "application/pdf",
-                multiple: false,
-                copyToCacheDirectory: true,
-            });
-
-            if (result.canceled || !result.assets?.length) return;
-
-            const asset = result.assets[0];
-            const fileName = (asset.name || "").toLowerCase();
-            const mime = (asset.mimeType || "").toLowerCase();
-
-            if (
-                !fileName.endsWith(".pdf") ||
-                (mime &&
-                    mime !== "application/pdf" &&
-                    mime !== "application/x-pdf")
-            ) {
-                Toast.alert(
-                    "PDF Only",
-                    "Please select a valid PDF (.pdf) resume file."
-                );
-                return;
-            }
-
-            setResumeFile({
-                uri: asset.uri,
-                name: asset.name || "resume.pdf",
-                mimeType: "application/pdf",
-            });
-        } catch (e) {
-            Toast.alert("Error", "Unable to pick resume file");
-        }
+    const attachResume = async () => {
+        const file = await pickPdfResume();
+        if (file) setResumeFile(file);
     };
 
     const handleApply = async () => {
@@ -382,6 +367,10 @@ export default function JobsScreen({ navigation }) {
                 "Valid Mobile Required",
                 "Please enter a valid mobile number."
             );
+            return;
+        }
+        if (!gender) {
+            Toast.alert("Gender Required", "Please select your gender.");
             return;
         }
         if (!resumeFile) {
@@ -480,7 +469,7 @@ export default function JobsScreen({ navigation }) {
                     {selectedCategory ? selectedCategory.name : "Open Positions"}
                 </Text>
                 <Text style={styles.headerSubtitle}>
-                    {visibleJobs.length} role{visibleJobs.length === 1 ? "" : "s"}{" "}
+                    {openCount} role{openCount === 1 ? "" : "s"}{" "}
                     waiting for you
                 </Text>
                 <TouchableOpacity
@@ -500,10 +489,11 @@ export default function JobsScreen({ navigation }) {
                     keyExtractor={(item) => String(item.id)}
                     numColumns={2}
                     columnWrapperStyle={styles.categoryRow}
-                    contentContainerStyle={styles.categoryList}
+                    contentContainerStyle={[styles.categoryList, { paddingBottom: 24 + tabBarSpace }]}
                     refreshing={refreshing}
                     onRefresh={trackAction("job_categories_refresh", onRefresh)}
                     showsVerticalScrollIndicator={false}
+                    ListHeaderComponent={<JobRequest user={currentUser} style={{ marginBottom: 14 }} />}
                     renderItem={({ item }) => (
                         <CategoryTile
                             item={item}
@@ -519,11 +509,12 @@ export default function JobsScreen({ navigation }) {
                 contentContainerStyle={{
                     padding: 16,
                     gap: 14,
-                    paddingBottom: 40,
+                    paddingBottom: 24 + tabBarSpace,
                 }}
                 refreshing={refreshing}
                 onRefresh={trackAction("job_list_refresh", onRefresh)}
                 showsVerticalScrollIndicator={false}
+                ListHeaderComponent={<JobRequest user={currentUser} />}
                 ListEmptyComponent={
                     <View style={styles.emptyWrap}>
                         <Text style={styles.emptyIcon}>📭</Text>
@@ -636,7 +627,7 @@ export default function JobsScreen({ navigation }) {
                                     {!!detailJob.applicationDeadline && (
                                         <View style={styles.detailInfoBoxFull}>
                                             <Text style={styles.detailInfoLabel}>
-                                                Application Deadline
+                                                {detailJob.finished ? "Last date to apply (finished)" : "Last date to apply"}
                                             </Text>
                                             <Text style={styles.detailInfoValue}>
                                                 {detailJob.applicationDeadline}
@@ -662,6 +653,9 @@ export default function JobsScreen({ navigation }) {
                                         </Text>
                                     </>
                                 )}
+
+                                <Text style={styles.detailSectionTitle}>Our Office</Text>
+                                <CompanyAddress style={{ marginTop: 8 }} />
                             </ScrollView>
                         )}
 
@@ -676,11 +670,12 @@ export default function JobsScreen({ navigation }) {
                                 </TouchableOpacity>
 
                                 <TouchableOpacity
-                                    disabled={detailJob.alreadyApplied}
+                                    disabled={detailJob.alreadyApplied || detailJob.finished}
                                     onPress={() => openApplyModal(detailJob)}
                                     style={[
                                         styles.submitBtn,
                                         { backgroundColor: COLORS.primary },
+                                        detailJob.finished && styles.finishedBtn,
                                         detailJob.alreadyApplied &&
                                         styles.appliedBtn,
                                     ]}
@@ -689,13 +684,16 @@ export default function JobsScreen({ navigation }) {
                                     <Text
                                         style={[
                                             styles.submitText,
+                                            detailJob.finished && styles.finishedBtnText,
                                             detailJob.alreadyApplied &&
                                             styles.appliedBtnText,
                                         ]}
                                     >
                                         {detailJob.alreadyApplied
                                             ? "✓ Applied"
-                                            : "Apply Now →"}
+                                            : detailJob.finished
+                                              ? "Finished"
+                                              : "Apply Now →"}
                                     </Text>
                                 </TouchableOpacity>
                             </View>
@@ -755,7 +753,7 @@ export default function JobsScreen({ navigation }) {
                                     styles.pdfPicker,
                                     resumeFile && styles.pdfPickerSelected,
                                 ]}
-                                onPress={pickPdfResume}
+                                onPress={attachResume}
                                 activeOpacity={0.8}
                             >
                                 <Text style={styles.pdfIcon}>
@@ -825,17 +823,14 @@ export default function JobsScreen({ navigation }) {
                                 ]}
                             />
 
-                            <Text style={styles.fieldLabel}>Gender</Text>
-                            <View style={styles.genderRow}>
-                                {GENDER_OPTIONS.map((option) => (
-                                    <GenderChip
-                                        key={option}
-                                        label={option}
-                                        active={gender === option}
-                                        onPress={() => setGender(option)}
-                                    />
-                                ))}
-                            </View>
+                            <Text style={styles.fieldLabel}>Gender *</Text>
+                            <GenderDropdown
+                                value={gender}
+                                onChange={setGender}
+                                showIcon={false}
+                                style={styles.input}
+                                textStyle={{ fontSize: 14 }}
+                            />
 
                             <Text style={styles.fieldLabel}>
                                 Portfolio / LinkedIn
@@ -1147,6 +1142,10 @@ const styles = StyleSheet.create({
         shadowRadius: 8,
         elevation: 3,
     },
+    finishedBtn: { backgroundColor: "#e5e7eb", shadowOpacity: 0, elevation: 0 },
+    finishedBtnText: { color: "#6b7280" },
+    tagFinished: { backgroundColor: "#fee2e2" },
+    tagTextFinished: { color: "#b91c1c", fontSize: 10, fontWeight: "700" },
     appliedBtn: {
         backgroundColor: "#f3f4f6",
         shadowOpacity: 0,
@@ -1320,30 +1319,6 @@ const styles = StyleSheet.create({
         textAlignVertical: "top",
     },
 
-    genderRow: {
-        flexDirection: "row",
-        gap: 8,
-        marginBottom: 14,
-    },
-    genderChip: {
-        flex: 1,
-        paddingVertical: 11,
-        borderRadius: 12,
-        borderWidth: 1.5,
-        borderColor: COLORS.lightGray,
-        alignItems: "center",
-        backgroundColor: "#fff",
-    },
-    genderChipActive: {
-        backgroundColor: COLORS.primary,
-        borderColor: COLORS.primary,
-    },
-    genderText: {
-        fontSize: 12,
-        fontWeight: "700",
-        color: "#374151",
-    },
-    genderTextActive: { color: "#fff" },
 
     modalActions: {
         flexDirection: "row",

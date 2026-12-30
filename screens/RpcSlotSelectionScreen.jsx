@@ -2,7 +2,7 @@ import { errorText, paidErrorText } from "../utils/errorText";
 import React, { useEffect, useState } from "react";
 
 import {
-    View, Text, FlatList, Alert, ActivityIndicator, StyleSheet, TextInput } from "react-native";
+    View, Text, FlatList, Alert, ActivityIndicator, StyleSheet, TextInput, KeyboardAvoidingView, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
     TrackedTouchableOpacity as TouchableOpacity,
@@ -11,6 +11,7 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+    getAddOnCourses,
     getCourseSlots,
     selectCourseSlot,
     createCoursePaymentOrder,
@@ -23,6 +24,7 @@ import {
     verifyRpcPayment,
 } from "../service/rpcApi";
 import RazorpayCheckout from "../components/RazorpayCheckout";
+import AddOnCourses from "../components/AddOnCourses";
 import RefundPolicyNote from "../components/RefundPolicyNote";
 import { openRptoMap, rptoAddress, rupees } from "../utils/rpto";
 import { checkCoupon, COUPON_TARGET } from "../service/couponApi";
@@ -30,6 +32,7 @@ import { CLAIMED_COUPON_KEY } from "../components/WelcomeOfferPopup";
 
 const PRIMARY_COLOR = "#4F46E5";
 const DEFAULT_HOLD_MINUTES = 15;
+const FIRST_SLOTS = 4;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -81,21 +84,18 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
         courseId,
         course,
         couponCode: paramCouponCode,
-        discountedAmount: paramDiscountedAmount,
         originalAmount: paramOriginalAmount,
         rpto,
         alreadyPaid: paramAlreadyPaid = false,
     } = route.params;
 
     const appliedCoupon = course?.appliedCoupon || null;
-    const couponCode = paramCouponCode ?? appliedCoupon?.code ?? null;
-    const baseCoursePrice = Number(paramOriginalAmount ?? course?.originalPrice ?? course?.price ?? 0);
-    const effectiveCoursePrice =
-        paramDiscountedAmount != null
-            ? Number(paramDiscountedAmount)
-            : appliedCoupon
-                ? Math.max(0, baseCoursePrice - Math.round((baseCoursePrice * Number(appliedCoupon.discountPercent || 0)) / 100))
-                : Number(course?.price ?? 0);
+    const isCourse = bookingType === "COURSE";
+    // Two courses for one price. The second one's batch is chosen here too.
+    const combo = !paramAlreadyPaid && course?.combo ? course.combo : null;
+    const comboPrice = Number(course?.originalPrice ?? course?.price ?? 0);
+    const comboFirst = combo?.courses.find((c) => (isCourse ? c.id === courseId : c.rpc));
+    const comboSecond = combo?.courses.find((c) => c.id !== comboFirst?.id);
 
     const [slots, setSlots] = useState([]);
     const [selectedSlot, setSelectedSlot] = useState(null);
@@ -108,45 +108,95 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
     const [payOption, setPayOption] = useState("FULL");
     const canPayInitial = rpto?.initialAmount != null;
 
-    // RPC coupon: it lowers the whole fee; part payment then pays the first part of the lower fee
-    const [couponInput, setCouponInput] = useState("");
-    const [rpcCoupon, setRpcCoupon] = useState(null);
+    // A second course on the same payment
+    const [addOns, setAddOns] = useState([]);
+    const [addOnCourse, setAddOnCourse] = useState(null);
+    const [addOnSlot, setAddOnSlot] = useState(null);
+    const [comboFull, setComboFull] = useState(false);
+    const [showAllSlots, setShowAllSlots] = useState(false);
+
+    // The coupon is for the whole booking (both courses). A course brings its coupon from the checkout page.
+    const [couponInput, setCouponInput] = useState(appliedCoupon?.code || paramCouponCode || "");
+    const [coupon, setCoupon] = useState(appliedCoupon);
     const [couponBusy, setCouponBusy] = useState(false);
     const [couponError, setCouponError] = useState("");
-    const rpcFee = rpcCoupon ? rpcCoupon.finalAmount : Number(rpto?.fee ?? 0);
-    const rpcInitial = canPayInitial ? Math.min(Number(rpto.initialAmount), rpcFee) : null;
+
+    const normalPrice = !isCourse ? Number(rpto?.fee ?? 0)
+        : Number(comboFirst?.price ?? paramOriginalAmount ?? course?.originalPrice ?? course?.price ?? 0);
+    // Same split as the server: a combo price is shared by the normal prices
+    const addOnPrice = !combo ? Number(addOnCourse?.price ?? 0)
+        : Math.round((comboPrice * Number(comboSecond.price)) / (Number(comboSecond.price) + normalPrice));
+    const basePrice = combo ? comboPrice - addOnPrice : normalPrice;
+    const total = basePrice + addOnPrice;
+    const discount = Math.min(total, Number(coupon?.discountAmount ?? 0));
+    const payable = total - discount;
+    // Same split as the server: each course carries its share of the coupon
+    const addOnPart = addOnCourse ? addOnPrice - Math.min(addOnPrice, Math.round((discount * addOnPrice) / total)) : 0;
+    const basePart = payable - addOnPart;
+    // Part payment is for the RPC fee; an add-on course is paid in full now
+    const initialPart = canPayInitial ? Math.min(Number(rpto.initialAmount), basePart) : null;
+    const payNow = canPayInitial && payOption === "INITIAL" ? initialPart + addOnPart : payable;
 
     useEffect(() => {
         // Code the user claimed from the welcome popup: fill it in, they still tap Apply
-        if (bookingType === "COURSE" || paramAlreadyPaid) return;
+        if (isCourse || paramAlreadyPaid) return;
         AsyncStorage.getItem(CLAIMED_COUPON_KEY)
             .then((code) => { if (code) setCouponInput((v) => v || code); })
             .catch(() => { });
-    }, [bookingType, paramAlreadyPaid]);
+    }, [isCourse, paramAlreadyPaid]);
 
-    const applyRpcCoupon = async () => {
-        const code = couponInput.trim();
-        if (!code) {
-            setCouponError("Please enter a coupon code");
-            return;
+    const loadAddOns = async () => {
+        if (paramAlreadyPaid) return;
+        try {
+            const list = await getAddOnCourses(isCourse ? courseId : null);
+            if (!combo) {
+                setAddOns(list);
+                return;
+            }
+            const second = list.find((c) => c.id === comboSecond.id);
+            setAddOns(second ? [second] : []);
+            setAddOnCourse(second || comboSecond);
+            setAddOnSlot(second?.slots.length === 1 ? second.slots[0] : null);
+            setComboFull(!second);
+        } catch {
+            setAddOns([]); // the booking works without it, but not a combo
+            if (combo) setComboFull(true);
         }
+    };
+
+    const checkCode = async (code, extra) => {
         setCouponBusy(true);
         setCouponError("");
         try {
-            setRpcCoupon(await checkCoupon(code, COUPON_TARGET.RPC, Number(rpto?.fee ?? 0)));
+            setCoupon(await checkCoupon(code, isCourse ? COUPON_TARGET.COURSE : COUPON_TARGET.RPC,
+                combo ? comboPrice : normalPrice + Number(extra?.price ?? 0), !!extra || !!combo));
         } catch (err) {
-            setRpcCoupon(null);
+            setCoupon(null);
             setCouponError(errorText(err, "Invalid or expired coupon code"));
         } finally {
             setCouponBusy(false);
         }
     };
 
-    const removeRpcCoupon = () => {
-        setRpcCoupon(null);
+    const applyCoupon = () => {
+        const code = couponInput.trim();
+        if (code) checkCode(code, addOnCourse);
+        else setCouponError("Please enter a coupon code");
+    };
+
+    const removeCoupon = () => {
+        setCoupon(null);
         setCouponInput("");
         setCouponError("");
     };
+
+    const changeAddOn = (next) => {
+        setAddOnCourse(next);
+        setAddOnSlot(next?.slots?.length === 1 ? next.slots[0] : null);
+        // The price changed, so the discount does too
+        if (coupon) checkCode(coupon.code, next);
+    };
+
     const [paymentVisible, setPaymentVisible] = useState(false);
     const [paymentOrder, setPaymentOrder] = useState(null);
 
@@ -176,6 +226,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
 
     useEffect(() => {
         loadSlots();
+        loadAddOns();
     }, [bookingType, courseId, rpto?.id]);
 
     const goToMyCourses = () => {
@@ -224,29 +275,20 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             }
 
             const paymentResponse =
-                bookingType === "COURSE"
-                    ? await createCoursePaymentOrder(enrollmentId, {
-                        couponCode,
-                        amount: effectiveCoursePrice,
-                    })
-                    : await createRpcPaymentOrder(enrollmentId, canPayInitial ? payOption : "FULL", rpcCoupon?.code || null);
+                isCourse
+                    ? await createCoursePaymentOrder(enrollmentId, { couponCode: coupon?.code, addOnSlotId: addOnSlot?.id, comboId: combo ? course.id : null })
+                    : await createRpcPaymentOrder(enrollmentId, canPayInitial ? payOption : "FULL", coupon?.code || null, addOnSlot?.id, combo ? course.id : null);
             const paymentData = paymentResponse?.data;
 
             if (!paymentData?.razorpayOrderId || !paymentData?.keyId) {
                 throw new Error(paymentResponse?.message || "Unable to start the payment. Please try again.");
             }
 
-            const finalOrderAmount =
-                paymentData.discountedAmount ??
-                paymentData.payableAmount ??
-                (bookingType === "COURSE" && appliedCoupon ? effectiveCoursePrice : paymentData.amount);
-
             setPaymentOrder({
                 orderId: paymentData.razorpayOrderId,
                 keyId: paymentData.keyId,
-                amount: finalOrderAmount,
+                amount: paymentData.amount,
                 currency: paymentData.currency || "INR",
-                couponCode,
             });
             setPaymentVisible(true);
 
@@ -260,7 +302,8 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             if (status === 400 || status === 404 || status === 409) {
                 setSelectedSlot(null);
                 setHeldSlotId(null);
-                await loadSlots();
+                setAddOnSlot(null);
+                await Promise.all([loadSlots(), loadAddOns()]);
             }
         } finally {
             setProcessing(false);
@@ -276,7 +319,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 bookingType === "COURSE"
                     ? await verifyCoursePayment({
                         enrollmentId,
-                        couponCode,
+                        couponCode: coupon?.code || null,
                         razorpayOrderId: paymentData.razorpay_order_id,
                         razorpayPaymentId: paymentData.razorpay_payment_id,
                         razorpaySignature: paymentData.razorpay_signature,
@@ -304,11 +347,17 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                 return;
             }
 
+            const result = verifyResponse?.data;
             Alert.alert(
                 "Booking Confirmed",
-                Number(verifyResponse?.data?.balance) > 0
-                    ? `Payment successful and your batch is confirmed. You can pay the balance of ${rupees(verifyResponse.data.balance)} in My Courses.`
-                    : "Payment successful and your batch is confirmed.",
+                [
+                    addOnCourse && result?.addOnSlotConfirmed !== false
+                        ? "Payment successful and both your batches are confirmed."
+                        : "Payment successful and your batch is confirmed.",
+                    result?.addOnSlotConfirmed === false
+                        && `Your seat for ${addOnCourse?.courseName || "the added course"} expired. Open it in My Courses and choose a batch again.`,
+                    Number(result?.balance) > 0 && `You can pay the balance of ${rupees(result.balance)} in My Courses.`,
+                ].filter(Boolean).join(" "),
                 [{
                     text: "OK",
                     onPress: trackAction("course_slot_payment_success_dismiss", goToMyCourses),
@@ -423,10 +472,11 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
         );
     };
 
-    const rptoHeader = () => {
-        if (!rpto) return null;
-        return (
-            <View>
+    const mainName = combo ? comboFirst.courseName : isCourse ? (course?.courseName || course?.name || "Course") : "RPC training";
+
+    const listHeader = (
+        <View>
+            {!!rpto && (
                 <View style={styles.rptoCard}>
                     <Text style={styles.rptoLabel}>YOUR RPTO</Text>
                     <Text style={styles.rptoName}>{rpto.name}</Text>
@@ -436,68 +486,105 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                         {!alreadyPaid && <Text style={styles.rptoLink} onPress={() => navigation.goBack()}>Change RPTO</Text>}
                     </View>
                 </View>
+            )}
+            <Text style={styles.sectionTitle}>{combo ? `Batches for ${mainName}` : "Available batches"}</Text>
+        </View>
+    );
 
-                {!alreadyPaid && (
-                    <>
-                        <Text style={styles.sectionTitle}>Coupon</Text>
-                        <View style={styles.couponRow}>
-                            <TextInput
-                                style={[styles.couponInput, !!rpcCoupon && styles.couponInputLocked]}
-                                placeholder="Enter coupon code"
-                                placeholderTextColor="#9CA3AF"
-                                autoCapitalize="characters"
-                                autoCorrect={false}
-                                value={couponInput}
-                                onChangeText={(t) => { setCouponInput(t); setCouponError(""); }}
-                                editable={!rpcCoupon && !couponBusy && !processing}
-                                accessibilityLabel="Coupon code"
-                            />
-                            <TouchableOpacity
-                                style={[styles.couponButton, (couponBusy || processing) && styles.couponButtonOff]}
-                                onPress={rpcCoupon ? removeRpcCoupon : applyRpcCoupon}
-                                disabled={couponBusy || processing}
-                                accessibilityRole="button"
-                            >
-                                {couponBusy
-                                    ? <ActivityIndicator size="small" color="#FFFFFF" />
-                                    : <Text style={styles.couponButtonText}>{rpcCoupon ? "Remove" : "Apply"}</Text>}
-                            </TouchableOpacity>
-                        </View>
-                        {!!couponError && <Text style={styles.couponError}>{couponError}</Text>}
-                        {!!rpcCoupon && (
-                            <Text style={styles.couponOk}>
-                                {rpcCoupon.code} applied: fee {rupees(rpto.fee)} → {rupees(rpcFee)} (you save {rupees(rpcCoupon.discountAmount)})
-                            </Text>
-                        )}
+    const priceRow = (label, value, style) => (
+        <View style={styles.priceLine}>
+            <Text style={[styles.priceLabel, style]}>{label}</Text>
+            <Text style={[styles.priceValue, style]}>{value}</Text>
+        </View>
+    );
 
-                        <Text style={styles.sectionTitle}>Payment</Text>
-                        {canPayInitial ? (
-                            <>
-                                {payChoice("FULL", `Pay full fee ${rupees(rpcFee)}`,
-                                    rpcCoupon ? `Offer price. Was ${rupees(rpto.fee)}.` : "Nothing more to pay later")}
-                                {payChoice("INITIAL", `Pay ${rupees(rpcInitial)} now`,
-                                    rpcFee - rpcInitial > 0
-                                        ? `Confirms your seat. Pay the balance ${rupees(rpcFee - rpcInitial)} later in My Courses.`
-                                        : "Confirms your seat. Nothing more to pay later.")}
-                            </>
-                        ) : (
-                            <View style={styles.payCard}>
-                                <Text style={styles.payTitle}>Full fee {rupees(rpcFee)}</Text>
-                            </View>
-                        )}
-                    </>
-                )}
-                <Text style={styles.sectionTitle}>Available batches</Text>
-            </View>
-        );
-    };
+    const shownSlots = showAllSlots ? slots
+        : slots.filter((s, i) => i < FIRST_SLOTS || getSlotId(s) === getSlotId(selectedSlot));
+
+    const listFooter = (
+        <View>
+            {shownSlots.length < slots.length && (
+                <TouchableOpacity onPress={() => setShowAllSlots(true)} style={styles.moreSlots} accessibilityRole="button">
+                    <Text style={styles.rptoLink}>Show all {slots.length} batches</Text>
+                </TouchableOpacity>
+            )}
+            {!alreadyPaid && (
+                <>
+                    <AddOnCourses
+                        courses={addOns}
+                        course={addOnCourse}
+                        slot={addOnSlot}
+                        onCourse={changeAddOn}
+                        onSlot={setAddOnSlot}
+                        disabled={processing || couponBusy}
+                        combo={!!combo}
+                    />
+                    {comboFull && (
+                        <Text style={styles.comboFull}>
+                            {comboSecond?.courseName} has no open batch right now, so this combo can't be booked yet. Please try again later.
+                        </Text>
+                    )}
+
+                    <Text style={styles.sectionTitle}>Coupon</Text>
+                    <View style={styles.couponRow}>
+                        <TextInput
+                            style={[styles.couponInput, !!coupon && styles.couponInputLocked]}
+                            placeholder="Enter coupon code"
+                            placeholderTextColor="#9CA3AF"
+                            autoCapitalize="characters"
+                            autoCorrect={false}
+                            value={couponInput}
+                            onChangeText={(t) => { setCouponInput(t); setCouponError(""); }}
+                            editable={!coupon && !couponBusy && !processing}
+                            accessibilityLabel="Coupon code"
+                        />
+                        <TouchableOpacity
+                            style={[styles.couponButton, (couponBusy || processing) && styles.couponButtonOff]}
+                            onPress={coupon ? removeCoupon : applyCoupon}
+                            disabled={couponBusy || processing}
+                            accessibilityRole="button"
+                        >
+                            {couponBusy
+                                ? <ActivityIndicator size="small" color="#FFFFFF" />
+                                : <Text style={styles.couponButtonText}>{coupon ? "Remove" : "Apply"}</Text>}
+                        </TouchableOpacity>
+                    </View>
+                    {!!couponError && <Text style={styles.couponError}>{couponError}</Text>}
+
+                    <Text style={styles.sectionTitle}>Price</Text>
+                    <View style={styles.priceCard}>
+                        {combo ? priceRow(course.courseName, rupees(comboPrice)) : priceRow(mainName, rupees(basePrice))}
+                        {!combo && !!addOnCourse && priceRow(addOnCourse.courseName, rupees(addOnPrice))}
+                        {!!coupon && priceRow(`Coupon ${coupon.code}`, `- ${rupees(discount)}`, styles.priceOff)}
+                        <View style={styles.priceEnd} />
+                        {priceRow("Total", rupees(payable), styles.priceTotal)}
+                    </View>
+
+                    {canPayInitial && (
+                        <>
+                            <Text style={styles.sectionTitle}>Payment</Text>
+                            {payChoice("FULL", `Pay full amount ${rupees(payable)}`, "Nothing more to pay later")}
+                            {payChoice("INITIAL", `Pay ${rupees(initialPart + addOnPart)} now`,
+                                (addOnCourse ? `${rupees(initialPart)} for RPC and ${rupees(addOnPart)} for ${addOnCourse.courseName}. ` : "")
+                                + (basePart - initialPart > 0
+                                    ? `Confirms your seat. Pay the balance ${rupees(basePart - initialPart)} later in My Courses.`
+                                    : "Confirms your seat. Nothing more to pay later."))}
+                        </>
+                    )}
+                </>
+            )}
+        </View>
+    );
+
+    const ready = !!selectedSlot && (!addOnCourse || !!addOnSlot) && !couponBusy;
 
     const buttonLabel = () => {
         if (!selectedSlot) return "Select a Batch";
         if (alreadyPaid) return "Confirm Batch";
-        const amount = rpto ? ` ${rupees(canPayInitial && payOption === "INITIAL" ? rpcInitial : rpcFee)}` : "";
-        if (heldSlotId && getSlotId(selectedSlot) === heldSlotId) return `Pay${amount || " Now"}`;
-        return `Reserve & Pay${amount}`;
+        if (comboFull) return "Not available now";
+        if (addOnCourse && !addOnSlot) return combo ? "Choose a batch for both courses" : "Choose a batch for the added course";
+        if (heldSlotId && getSlotId(selectedSlot) === heldSlotId) return `Pay ${rupees(payNow)}`;
+        return `Reserve & Pay ${rupees(payNow)}`;
     };
 
     if (loading) {
@@ -524,7 +611,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
             style={styles.safeArea}
             edges={["top", "bottom"]}
         >
-            <View style={styles.container}>
+            <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
                 <View style={styles.header}>
                     <Text style={styles.title}>
                         {bookingType === "COURSE"
@@ -538,22 +625,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                                 {course?.courseName || course?.name || "Course"}
                             </Text>
 
-                            <View style={styles.priceRow}>
-                                {appliedCoupon && baseCoursePrice > effectiveCoursePrice && (
-                                    <Text style={styles.strikePrice}>
-                                        ₹{baseCoursePrice.toLocaleString("en-IN")}
-                                    </Text>
-                                )}
-                                <Text style={styles.coursePrice}>
-                                    ₹{effectiveCoursePrice.toLocaleString("en-IN")}
-                                </Text>
-                            </View>
-
-                            {couponCode && (
-                                <Text style={styles.couponAppliedNote}>
-                                    Coupon {couponCode} applied ({appliedCoupon?.discountPercent ? `${appliedCoupon.discountPercent}% OFF` : "Discounted"})
-                                </Text>
-                            )}
+                            <Text style={styles.coursePrice}>{rupees(combo ? comboPrice : basePrice)}</Text>
                         </View>
                     )}
 
@@ -583,10 +655,13 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                     </View>
                 ) : (
                     <FlatList
-                        data={slots}
+                        style={{ flex: 1 }}
+                        data={shownSlots}
                         keyExtractor={(item, index) => String(getSlotId(item) ?? index)}
                         renderItem={renderSlot}
-                        ListHeaderComponent={rptoHeader()}
+                        ListHeaderComponent={listHeader}
+                        ListFooterComponent={listFooter}
+                        keyboardShouldPersistTaps="handled"
                         extraData={{ selectedSlot, heldSlotId, processing }}
                         showsVerticalScrollIndicator={false}
                         contentContainerStyle={styles.listContent}
@@ -595,11 +670,11 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
 
                 <View style={styles.bottomContainer}>
                     <TouchableOpacity
-                        disabled={!selectedSlot || processing}
+                        disabled={!ready || processing}
                         onPress={handleConfirm}
                         style={[
                             styles.confirmButton,
-                            (!selectedSlot || processing) && styles.disabledButton,
+                            (!ready || processing) && styles.disabledButton,
                         ]}
                     >
                         {processing ? (
@@ -612,7 +687,7 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                     </TouchableOpacity>
                     {buttonLabel() !== "Confirm Batch" && <RefundPolicyNote style={styles.refundNote} />}
                 </View>
-            </View>
+            </KeyboardAvoidingView>
 
             <RazorpayCheckout
                 visible={paymentVisible}
@@ -643,7 +718,15 @@ const styles = StyleSheet.create({
     couponButtonOff: { opacity: 0.6 },
     couponButtonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 14 },
     couponError: { color: "#DC2626", fontSize: 12, marginBottom: 8 },
-    couponOk: { color: "#059669", fontSize: 13, fontWeight: "600", marginBottom: 8 },
+    comboFull: { color: "#B91C1C", fontSize: 14, lineHeight: 20, marginTop: 16 },
+    moreSlots: { alignItems: "center", paddingVertical: 8 },
+    priceCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 12, padding: 14 },
+    priceLine: { flexDirection: "row", justifyContent: "space-between", gap: 16, paddingVertical: 4 },
+    priceLabel: { flex: 1, fontSize: 14, color: "#4B5563" },
+    priceValue: { fontSize: 14, fontWeight: "600", color: "#111827" },
+    priceOff: { color: "#059669" },
+    priceEnd: { height: 1, backgroundColor: "#E5E7EB", marginVertical: 6 },
+    priceTotal: { fontSize: 16, fontWeight: "800", color: "#111827" },
     safeArea: {
         flex: 1,
         backgroundColor: "#F8FAFC",
@@ -684,30 +767,10 @@ const styles = StyleSheet.create({
         marginBottom: 6,
     },
 
-    priceRow: {
-        flexDirection: "row",
-        alignItems: "baseline",
-        gap: 8,
-    },
-
-    strikePrice: {
-        fontSize: 16,
-        color: "#9CA3AF",
-        textDecorationLine: "line-through",
-        fontWeight: "600",
-    },
-
     coursePrice: {
         fontSize: 22,
         fontWeight: "bold",
         color: "#4F46E5",
-    },
-
-    couponAppliedNote: {
-        marginTop: 6,
-        fontSize: 12,
-        fontWeight: "700",
-        color: "#059669",
     },
 
     subtitle: {
@@ -719,7 +782,7 @@ const styles = StyleSheet.create({
     listContent: {
         paddingHorizontal: 20,
         paddingTop: 8,
-        paddingBottom: 150,
+        paddingBottom: 24,
     },
     rptoCard: {
         backgroundColor: "#FFFBEB",
@@ -753,11 +816,6 @@ const styles = StyleSheet.create({
     refundNote: {
         marginTop: 8,
         alignSelf: "center",
-        backgroundColor: "rgba(255,255,255,0.95)",
-        paddingHorizontal: 12,
-        paddingVertical: 4,
-        borderRadius: 10,
-        overflow: "hidden",
     },
 
     slotCard: {
@@ -853,11 +911,13 @@ const styles = StyleSheet.create({
     },
 
     bottomContainer: {
-        position: "absolute",
-        left: 20,
-        right: 20,
-        bottom: 12,
-        backgroundColor: "transparent",
+        marginTop: "auto",
+        paddingHorizontal: 20,
+        paddingTop: 10,
+        paddingBottom: 6,
+        borderTopWidth: 1,
+        borderTopColor: "#E5E7EB",
+        backgroundColor: "#FFFFFF",
     },
 
     confirmButton: {

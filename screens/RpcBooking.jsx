@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { createRpcPaymentOrder, submitRpcEnrollment, verifyRpcPayment } from "../service/rpcApi";
+import { getMyDocuments, submitRpcEnrollment } from "../service/rpcApi";
 import Toast from "../components/Toast";
 import { useSelector } from "react-redux";
 import { useTheme } from "../contexts/ThemeContext";
@@ -26,6 +26,11 @@ import * as DocumentPicker from "expo-document-picker";
 import { Pressable } from "react-native";
 import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
+import GenderDropdown from "../components/customInputs/GenderDropdown";
+
+// The server's name for each paper on this form
+const SAVED_TYPE = { tenthMarksheet: "tenth-marksheet", aadhaarCard: "aadhaar", passport: "passport" };
+const sameName = (a, b) => String(a || "").trim().replace(/\s+/g, " ").toLowerCase() === String(b || "").trim().replace(/\s+/g, " ").toLowerCase();
 
 const clip = (value) => String(value ?? "").slice(0, 100);
 
@@ -66,6 +71,26 @@ export default function RpcBooking({ navigation, route }) {
             pincode: "",
         },
     });
+
+    // Papers from an earlier application: used again, so nobody uploads them twice
+    const [savedSets, setSavedSets] = useState([]);
+    const [savedSet, setSavedSet] = useState(null);
+    const typedName = watch("name");
+
+    useEffect(() => {
+        if (!currentUser?.id) return;
+        getMyDocuments().then(setSavedSets).catch(() => { }); // the form works without them
+    }, [currentUser?.id]);
+
+    useEffect(() => {
+        // The student named in the form gets their own papers; another name never does by itself
+        setSavedSet(savedSets.find((s) => sameName(s.studentName, typedName)) || null);
+    }, [savedSets, typedName]);
+
+    const savedPaper = (documentType) =>
+        savedSet?.documents.some((d) => d.type === SAVED_TYPE[documentType])
+            ? { saved: true, name: "Already uploaded", type: "application/pdf" }
+            : null;
 
     const pickDocument = async (documentType) => {
         Analytics.logEvent("rpc_document_pick_tap", { document_type: documentType });
@@ -172,7 +197,7 @@ export default function RpcBooking({ navigation, route }) {
         documentType,
         required = true,
     }) => {
-        const file = documents[documentType];
+        const file = documents[documentType] || savedPaper(documentType);
 
         return (
             <View style={styles.documentContainer}>
@@ -216,22 +241,33 @@ export default function RpcBooking({ navigation, route }) {
                             </Text>
 
                             <Text style={styles.fileSize}>
-                                {file.size
+                                {file.saved ? "From your last application" : file.size
                                     ? `${(file.size / 1024).toFixed(2)} KB`
                                     : "File selected"}
                             </Text>
                         </View>
 
-                        <Pressable
-                            style={styles.removeButton}
-                            onPress={() => removeDocument(documentType)}
-                        >
-                            <Ionicons
-                                name="close-circle"
-                                size={25}
-                                color="#DC2626"
-                            />
-                        </Pressable>
+                        {file.saved ? (
+                            <Pressable
+                                style={styles.removeButton}
+                                onPress={() => pickDocument(documentType)}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Change ${title}`}
+                            >
+                                <Text style={{ color: "#2563EB", fontWeight: "700" }}>Change</Text>
+                            </Pressable>
+                        ) : (
+                            <Pressable
+                                style={styles.removeButton}
+                                onPress={() => removeDocument(documentType)}
+                            >
+                                <Ionicons
+                                    name="close-circle"
+                                    size={25}
+                                    color="#DC2626"
+                                />
+                            </Pressable>
+                        )}
                     </View>
                 ) : (
                     /* Upload Button */
@@ -294,11 +330,7 @@ export default function RpcBooking({ navigation, route }) {
             return;
         }
 
-        if (
-            !documents.tenthMarksheet ||
-            !documents.aadhaarCard ||
-            !documents.passport
-        ) {
+        if (Object.keys(SAVED_TYPE).some((type) => !documents[type] && !savedPaper(type))) {
             Analytics.logEvent("rpc_submit_blocked", { reason: "documents_missing" });
             Alert.alert(
                 "Documents Required",
@@ -326,6 +358,7 @@ export default function RpcBooking({ navigation, route }) {
                 tenthMarksheet: documents.tenthMarksheet,
                 aadhaarCard: documents.aadhaarCard,
                 passport: documents.passport,
+                savedFrom: savedSet?.from,
             });
 
             if (!enrollmentResponse?.success) {
@@ -595,20 +628,18 @@ export default function RpcBooking({ navigation, route }) {
                                     name="gender"
                                     rules={{ required: "Gender is required" }}
                                     render={({ field: { onChange, value } }) => (
-                                        <View style={[
-                                            styles.inputWrapper,
-                                            { backgroundColor: colors.background, borderColor: colors.border },
-                                            errors.gender && styles.inputWrapperError
-                                        ]}>
-                                            <Ionicons name="person-outline" size={20} color={colors.textSecondary} />
-                                            <TextInput
-                                                style={[styles.input, { color: colors.text }]}
-                                                value={value}
-                                                onChangeText={onChange}
-                                                placeholder="Gender"
-                                                placeholderTextColor={colors.textSecondary}
-                                            />
-                                        </View>
+                                        <GenderDropdown
+                                            value={value}
+                                            onChange={onChange}
+                                            placeholder="Select"
+                                            iconColor={colors.textSecondary}
+                                            textStyle={{ color: colors.text }}
+                                            style={[
+                                                styles.inputWrapper,
+                                                { backgroundColor: colors.background, borderColor: colors.border },
+                                                errors.gender && styles.inputWrapperError
+                                            ]}
+                                        />
                                     )}
                                 />
                                 {errors.gender && (
@@ -744,6 +775,25 @@ export default function RpcBooking({ navigation, route }) {
                             Please upload the following documents to complete your
                             RPC enrollment.
                         </Text>
+                        {savedSets.length > 0 && !savedSet && (
+                            <View style={{ marginBottom: 14 }}>
+                                <Text style={styles.sectionDescription}>Or use the documents you uploaded before for:</Text>
+                                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                                    {savedSets.map((s) => (
+                                        <Pressable
+                                            key={s.from}
+                                            onPress={() => setSavedSet(s)}
+                                            style={styles.savedChip}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`Use the documents of ${s.studentName}`}
+                                        >
+                                            <Ionicons name="folder-open-outline" size={16} color="#4F46E5" />
+                                            <Text style={{ color: "#4F46E5", fontWeight: "700" }}>{s.studentName}</Text>
+                                        </Pressable>
+                                    ))}
+                                </View>
+                            </View>
+                        )}
 
                         <DocumentUploadField
                             title="10th Marksheet"
@@ -855,6 +905,10 @@ export default function RpcBooking({ navigation, route }) {
 
 
 const styles = StyleSheet.create({
+    savedChip: {
+        flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: "#4F46E5",
+        borderRadius: 20, paddingHorizontal: 14, minHeight: 40,
+    },
     container: {
         flex: 1,
         backgroundColor: "#F8FAFC",

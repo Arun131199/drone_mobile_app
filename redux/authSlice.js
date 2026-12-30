@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadAuth, saveAuth } from "../utils/authStorage";
 
 const initialState = {
     user: null,
@@ -34,20 +34,5 @@ const authSlice = createSlice({
 export const { loginSuccess, logout, updateProfile,deleteAccount } = authSlice.actions;
 export default authSlice.reducer;
 
-export const persistAuth = async (authState) => {
-    try {
-        await AsyncStorage.setItem("authState", JSON.stringify(authState));
-    } catch (error) {
-        throw new Error(error)
-    }
-};
-
-export const restoreAuth = async () => {
-    try {
-        const storedAuth = await AsyncStorage.getItem("authState");
-        return storedAuth ? JSON.parse(storedAuth) : null;
-    } catch (error) {
-        throw new Error(error)
-        return null;
-    }
-};
+export const persistAuth = saveAuth;
+export const restoreAuth = loadAuth;

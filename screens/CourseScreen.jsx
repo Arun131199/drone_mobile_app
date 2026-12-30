@@ -1,3 +1,4 @@
+import { useTabBarSpace } from "../navigation/FloatingTabBar";
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
     Text,
@@ -80,6 +81,7 @@ const buildCategoriesFromCourses = (courses) => {
 };
 
 export default function CourseScreen() {
+    const tabBarSpace = useTabBarSpace();
     const userId = useSelector((state) => state.auth.user?.id);
     const currentUser = useSelector((state) => state.auth.user);
 
@@ -109,7 +111,7 @@ export default function CourseScreen() {
                 api.get("v1/courses/categories").catch(() => null),
             ]);
 
-            const mappedCourses = (Array.isArray(coursesRaw) ? coursesRaw : []).map((raw) => ({
+            const mappedCourses = (Array.isArray(coursesRaw) ? coursesRaw : []).filter((c) => !c.combo || c.combo.available).map((raw) => ({
                 ...mapCourseToUI(raw),
                 raw,
             }));
@@ -287,7 +289,7 @@ export default function CourseScreen() {
     const showCourseList = Boolean(selectedCategory) || isSearching;
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView edges={["top", "left", "right"]} style={styles.container}>
             <View style={styles.header}>
                 <View style={styles.topRow}>
                     <TrackedTouchable
@@ -408,6 +410,7 @@ export default function CourseScreen() {
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={[
                         styles.flatListContent,
+                        { paddingBottom: 24 + tabBarSpace },
                         visibleCategories.length === 0 && styles.emptyListContent,
                     ]}
                     refreshControl={
@@ -483,6 +486,7 @@ export default function CourseScreen() {
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={[
                         styles.flatListContent,
+                        { paddingBottom: 24 + tabBarSpace },
                         visibleCourses.length === 0 && styles.emptyListContent,
                     ]}
                     refreshControl={

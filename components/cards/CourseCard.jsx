@@ -46,6 +46,20 @@ export default function CourseCard({
                     </View>
                 )}
 
+                {!!item?.combo && (
+                    <View style={styles.comboBadge}>
+                        <Ionicons name="layers" size={12} color="#FFFFFF" />
+                        <Text style={styles.tagText}>2 in 1 Combo</Text>
+                    </View>
+                )}
+
+                {!!item?.tag && (
+                    <View style={styles.tag}>
+                        <Ionicons name="shield-checkmark" size={12} color="#FFFFFF" />
+                        <Text style={styles.tagText} numberOfLines={1}>{item.tag}</Text>
+                    </View>
+                )}
+
                 <TouchableOpacity
                     style={[styles.wishlistButton, { backgroundColor: isDark ? 'rgba(30,41,59,0.9)' : 'rgba(255,255,255,0.9)' }]}
                     onPress={(e) => {
@@ -82,7 +96,12 @@ export default function CourseCard({
                 </View>
 
                 <View style={styles.footer}>
-                    <Text style={styles.price}>₹ {price}</Text>
+                    <View style={{ flexShrink: 1 }}>
+                        {Number(item?.combo?.separately) > Number(item?.price) && (
+                            <Text style={[styles.was, { color: colors.textSecondary }]}>₹ {item.combo.separately}</Text>
+                        )}
+                        <Text style={styles.price}>₹ {price}</Text>
+                    </View>
                     <View style={[styles.arrowButton, { backgroundColor: isDark ? 'rgba(234,179,8,0.15)' : '#EEF2FF' }]}>
                         <Ionicons name="arrow-forward" size={16} color="#eab308" />
                     </View>
@@ -114,7 +133,7 @@ const styles = StyleSheet.create({
 
     imageContainer: {
         width: '100%',
-        height: 110,
+        aspectRatio: 3 / 2, // course photos are uploaded as 1200 x 800
         position: 'relative',
         backgroundColor: '#F1F5F9',
     },
@@ -142,6 +161,37 @@ const styles = StyleSheet.create({
         fontSize: 10,
         fontWeight: '700',
     },
+
+    tag: {
+        position: 'absolute',
+        left: 8,
+        bottom: 8,
+        maxWidth: '90%',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: '#15803D',
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 10,
+    },
+
+    comboBadge: {
+        position: 'absolute',
+        left: 8,
+        top: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: '#4F46E5',
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 10,
+    },
+
+    was: { fontSize: 12, textDecorationLine: 'line-through' },
+
+    tagText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700', flexShrink: 1 },
 
     wishlistButton: {
         position: 'absolute',

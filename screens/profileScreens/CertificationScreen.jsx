@@ -106,12 +106,14 @@ export default function CertificationScreen() {
                 certsDir.create({ intermediates: true });
             }
 
-            const fileName = `${cert.enrollmentId}_${cert.courseName.replace(/\s+/g, "_")}.pdf`;
+            // staff can add an RPC certificate as a photo
+            const photo = /\.(png|jpe?g)(?:\?|$)/i.exec(cert.certificateUrl)?.[1].toLowerCase();
+            const fileName = `${cert.enrollmentId}_${cert.courseName.replace(/[^\w]+/g, "_")}.${photo || "pdf"}`;
 
             const output = await File.downloadFileAsync(
                 cert.certificateUrl,
                 certsDir,
-                { newFileName: fileName }
+                { newFileName: fileName, idempotent: true }
             );
 
             if (output?.exists) {
@@ -123,9 +125,9 @@ export default function CertificationScreen() {
 
                 if (isAvailable) {
                     await Sharing.shareAsync(output.uri, {
-                        mimeType: "application/pdf",
+                        mimeType: photo ? `image/${photo === "png" ? "png" : "jpeg"}` : "application/pdf",
                         dialogTitle: "Save or Share Certificate",
-                        UTI: "com.adobe.pdf",
+                        UTI: photo ? "public.image" : "com.adobe.pdf",
                     });
                 } else {
                     Alert.alert("Downloaded", `Certificate saved to ${output.uri}`);
@@ -225,7 +227,7 @@ export default function CertificationScreen() {
                                             </View>
                                             <View style={styles.certMeta}>
                                                 <Text style={[styles.certTitle, { color: colors.text }]}>{cert.courseName}</Text>
-                                                <Text style={[styles.certIssuer, { color: colors.textSecondary }]}>Vayuratha Private Limited</Text>
+                                                <Text style={[styles.certIssuer, { color: colors.textSecondary }]}>{cert.courseCode === "RPC" ? "Added by Vayuratha" : "Vayuratha Private Limited"}</Text>
                                             </View>
                                         </View>
 
@@ -233,7 +235,7 @@ export default function CertificationScreen() {
                                             <View style={styles.detailItem}>
                                                 <Ionicons name="calendar-outline" size={16} color={colors.textSecondary} />
                                                 <Text style={[styles.detailText, { color: colors.textSecondary }]}>
-                                                    Completed: {cert.completedAt ? new Date(cert.completedAt).toLocaleDateString("en-IN") : "-"}
+                                                    {cert.courseCode === "RPC" ? "Added" : "Completed"}: {cert.completedAt ? new Date(cert.completedAt).toLocaleDateString("en-IN") : "-"}
                                                 </Text>
                                             </View>
                                             <View style={styles.detailItem}>

@@ -5,9 +5,13 @@ import {
 import { TrackedTouchableOpacity as TouchableOpacity } from "../../components/TrackedTouchable";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import MapView, { Marker } from "react-native-maps";
-import { getBookingTracking, getServiceEnrollmentById, getBookingReview } from "../../service/serviceEnrollmentApi";
+import { getBookingTracking, getServiceEnrollmentById, getBookingPhotos, getBookingReview } from "../../service/serviceEnrollmentApi";
 import { useTheme } from "../../contexts/ThemeContext";
+import ReviewMediaStrip from "../../components/ReviewMediaStrip";
+import TripSheet from "../../components/TripSheet";
+import TripPromos from "../../components/TripPromos";
 
 const BRAND_GOLD = "#eab308";
 const BRAND_GOLD_SOFT = "#FEF9C3";
@@ -48,6 +52,12 @@ const minutesAgo = (iso) => {
     return diff <= 0 ? "just now" : `${diff} min ago`;
 };
 
+const dateText = (iso) => {
+    const d = iso ? new Date(iso) : null;
+    if (!d || Number.isNaN(d.getTime())) return null;
+    return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+};
+
 const memberSinceText = (iso) => {
     if (!iso) return null;
     const d = new Date(iso);
@@ -68,6 +78,10 @@ export default function BookingOtpScreen({ route, navigation }) {
     const insets = useSafeAreaInsets();
     const mapRef = useRef(null);
     const askedReview = useRef(false);
+    const [reviewForm, setReviewForm] = useState(null); // null until loaded
+    const [photos, setPhotos] = useState([]);
+    const [mapReady, setMapReady] = useState(false);
+    const [mapCovered, setMapCovered] = useState(260); // by the lowered sheet
 
     const targetId = enrollmentId || initialBooking?.id || booking?.id;
 
@@ -118,6 +132,10 @@ export default function BookingOtpScreen({ route, navigation }) {
     const hasPilotLocation = pilotLat != null && pilotLng != null;
 
     const isCompleted = jobStatus === "COMPLETED" || statusUpper === "COMPLETED";
+    // Cancelled / rejected: no pilot will come, so nothing to wait for
+    const isClosed = !isCompleted && (jobStatus === "CANCELLED" || ["CANCELLED", "REJECTED", "DROPPED"].includes(statusUpper));
+    const isOver = isCompleted || isClosed;
+    const completedOn = isCompleted ? dateText(tracking?.completedAt || booking?.jobCompletedAt) : null;
     const isInProgress = !isCompleted && (jobStatus === "IN_PROGRESS" || statusUpper === "IN_PROGRESS");
     const isArrived = !isCompleted && !isInProgress && jobStatus === "ARRIVED";
     // Pilot "Start trip" press pannina location vara aarambikkum: adhu thaan En Route
@@ -144,7 +162,7 @@ export default function BookingOtpScreen({ route, navigation }) {
 
     // Map: pilot um site um theriyura maadhiri zoom
     useEffect(() => {
-        if (!mapRef.current || !isEnRoute) return;
+        if (!mapRef.current || !mapReady || !isEnRoute) return;
         const pts = [{ latitude: pilotLat, longitude: pilotLng }];
         if (siteLat != null && siteLng != null) pts.push({ latitude: siteLat, longitude: siteLng });
         if (pts.length > 1) {
@@ -155,7 +173,7 @@ export default function BookingOtpScreen({ route, navigation }) {
         } else {
             mapRef.current.animateToRegion({ ...pts[0], latitudeDelta: 0.03, longitudeDelta: 0.03 }, 500);
         }
-    }, [isEnRoute, pilotLat, pilotLng, siteLat, siteLng]);
+    }, [isEnRoute, mapReady, mapCovered, pilotLat, pilotLng, siteLat, siteLng]);
 
     const pilotInitials = useMemo(() => {
         const name = (pilotName || "P").trim();
@@ -166,15 +184,35 @@ export default function BookingOtpScreen({ route, navigation }) {
             .join("");
     }, [pilotName]);
 
+    // Each time the screen opens, so a review just given shows here instead of the button
+    useFocusEffect(
+        useCallback(() => {
+            if (!isCompleted || !targetId) return undefined;
+            let active = true;
+            getBookingReview(targetId)
+                .then((form) => {
+                    if (!active) return;
+                    setReviewForm(form);
+                    if (form?.canReview && !askedReview.current) {
+                        askedReview.current = true;
+                        navigation.navigate("RatePilot", { bookingId: targetId });
+                    }
+                })
+                .catch(() => { });
+            return () => { active = false; };
+        }, [isCompleted, targetId, navigation])
+    );
+    const myReview = reviewForm?.myReview;
+
+    // Loaded once, not with the 5 second refresh: every answer has new links and the pictures would flicker
     useEffect(() => {
-        if (!isCompleted || askedReview.current || !targetId) return;
-        askedReview.current = true;
-        getBookingReview(targetId)
-            .then((form) => {
-                if (form?.canReview) navigation.navigate("RatePilot", { bookingId: targetId });
-            })
+        if (!isCompleted || !targetId) return undefined;
+        let active = true;
+        getBookingPhotos(targetId)
+            .then((list) => active && setPhotos(list))
             .catch(() => { });
-    }, [isCompleted, targetId, navigation]);
+        return () => { active = false; };
+    }, [isCompleted, targetId]);
 
     const handleCopyInfo = () => {
         if (!activeOtp) {
@@ -195,15 +233,13 @@ export default function BookingOtpScreen({ route, navigation }) {
     const cardBg = isDark ? colors.card : "#FFFFFF";
     const borderCol = isDark ? colors.border : "#E2E8F0";
 
-    const liveTagText = isEnRoute
-        ? "Live GPS"
-        : isArrived
-            ? "Arrived"
-            : isInProgress
-                ? "In progress"
-                : isCompleted
-                    ? "Completed"
-                    : "Route Not Started";
+    const liveTagText = isArrived
+        ? "Arrived"
+        : isInProgress
+            ? "In progress"
+            : isCompleted
+                ? "Completed"
+                : "Route Not Started";
 
     const steps = [
         {
@@ -216,7 +252,11 @@ export default function BookingOtpScreen({ route, navigation }) {
         {
             key: "assigned",
             title: "Assigned",
-            subtitle: isPilotAssigned ? `${pilotName} picked your booking` : "Waiting for pilot to pick job",
+            subtitle: isPilotAssigned
+                ? `${pilotName || "Your pilot"} picked your booking`
+                : isCompleted
+                    ? "Pilot assigned by our team"
+                    : "Waiting for pilot to pick job",
             done: isPilotAssigned || isCompleted,
             current: isPilotAssigned && !isEnRoute && !isArrived && !isInProgress && !isCompleted,
         },
@@ -248,11 +288,265 @@ export default function BookingOtpScreen({ route, navigation }) {
         {
             key: "completed",
             title: "Completed",
-            subtitle: "Drone operation finished",
+            subtitle: completedOn ? `Finished on ${completedOn}` : "Drone operation finished",
             done: isCompleted,
             current: isCompleted,
         },
     ];
+
+    const summaryCard = (
+        <View style={[styles.summaryCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
+            <Text style={[styles.serviceName, { color: headingColor }]}>
+                {booking?.serviceName || booking?.service || "Drone Service"}
+            </Text>
+            {booking?.packageName && (
+                <Text style={[styles.metaText, { color: isDark ? colors.textSecondary : "#475569" }]}>
+                    Package: {booking.packageName}
+                </Text>
+            )}
+            <Text style={[styles.metaText, { color: isDark ? colors.textSecondary : "#64748B" }]}>
+                {booking?.bookingDate || booking?.date} • {booking?.slotTime || booking?.time}
+            </Text>
+            {booking?.amount != null && (
+                <Text style={styles.amountText}>Amount Paid: {formatINR(booking.amount)}</Text>
+            )}
+        </View>
+    );
+
+    const pilotRow = (
+        <View style={styles.pilotRow}>
+            {tracking?.pilotPhoto ? (
+                <Image source={{ uri: tracking.pilotPhoto }} style={styles.avatarCircle} />
+            ) : (
+                <View style={[styles.avatarCircle, { backgroundColor: BRAND_GOLD_SOFT }]}>
+                    <Text style={styles.avatarText}>{pilotInitials}</Text>
+                </View>
+            )}
+
+            <View style={{ flex: 1 }}>
+                <Text style={[styles.pilotName, { color: headingColor }]}>{pilotName}</Text>
+                <Text style={styles.pilotBadge}>
+                    ★ RPC Verified Pilot
+                    {tracking?.pilotRating ? ` • ${Number(tracking.pilotRating).toFixed(1)}` : ""}
+                </Text>
+            </View>
+
+            {Boolean(pilotPhone) && !isCompleted && (
+                <TouchableOpacity onPress={handleCallPilot} style={styles.callBtn}>
+                    <Ionicons name="call" size={16} color="#854D0E" />
+                    <Text style={styles.callBtnText}>Call</Text>
+                </TouchableOpacity>
+            )}
+        </View>
+    );
+
+    const pilotInfo = (
+        <>
+            <View style={[styles.pilotInfoGrid, { borderTopColor: borderCol }]}>
+                <View style={styles.pilotInfoItem}>
+                    <Ionicons name="ribbon-outline" size={16} color="#A16207" />
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.pilotInfoLabel}>Experience</Text>
+                        <Text style={[styles.pilotInfoValue, { color: headingColor }]}>
+                            {tracking?.pilotExperienceYears != null
+                                ? `${tracking.pilotExperienceYears} yr${tracking.pilotExperienceYears === 1 ? "" : "s"}`
+                                : "—"}
+                        </Text>
+                    </View>
+                </View>
+
+                <View style={styles.pilotInfoItem}>
+                    <Ionicons name="calendar-outline" size={16} color="#A16207" />
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.pilotInfoLabel}>VOne Operator since</Text>
+                        <Text style={[styles.pilotInfoValue, { color: headingColor }]} numberOfLines={1}>
+                            {memberSinceText(tracking?.pilotMemberSince) || "—"}
+                        </Text>
+                    </View>
+                </View>
+
+                <View style={styles.pilotInfoItem}>
+                    <Ionicons name="checkmark-done-outline" size={16} color="#A16207" />
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.pilotInfoLabel}>Jobs completed</Text>
+                        <Text style={[styles.pilotInfoValue, { color: headingColor }]}>
+                            {tracking?.pilotCompletedJobs ?? 0}
+                        </Text>
+                    </View>
+                </View>
+
+                <View style={styles.pilotInfoItem}>
+                    <Ionicons name="airplane-outline" size={16} color="#A16207" />
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.pilotInfoLabel}>Drone model</Text>
+                        <Text style={[styles.pilotInfoValue, { color: headingColor }]} numberOfLines={1}>
+                            {tracking?.droneModel || "—"}
+                        </Text>
+                    </View>
+                </View>
+            </View>
+
+            <View style={[styles.uinRow, { borderTopColor: borderCol }]}>
+                <Ionicons name="shield-checkmark-outline" size={16} color="#64748B" />
+                <Text style={styles.pilotInfoLabel}>Drone UIN</Text>
+                <Text style={[styles.uinValue, { color: headingColor }]} numberOfLines={1}>
+                    {tracking?.droneUin || "Not provided"}
+                </Text>
+                {tracking?.droneUin ? (
+                    <View style={[styles.uinBadge, !tracking?.droneUinVerified && { backgroundColor: "#F1F5F9" }]}>
+                        <Text style={[styles.uinBadgeText, !tracking?.droneUinVerified && { color: "#64748B" }]}>
+                            {tracking?.droneUinVerified ? "✓ DGCA Verified" : "Verification pending"}
+                        </Text>
+                    </View>
+                ) : null}
+            </View>
+        </>
+    );
+
+    const bookingProgress = !isClosed && (
+        <View style={styles.sectionBlock}>
+            <Text style={[styles.sectionHeading, { color: headingColor }]}>Booking progress</Text>
+            <View style={[styles.cardBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
+                {steps.map((step, index) => {
+                    const isLast = index === steps.length - 1;
+                    return (
+                        <View key={step.key} style={styles.stepRow}>
+                            <View style={styles.stepLeftCol}>
+                                <View
+                                    style={[
+                                        styles.stepCircle,
+                                        step.done
+                                            ? { backgroundColor: BRAND_GOLD, borderColor: BRAND_GOLD }
+                                            : { borderColor: "#CBD5E1", backgroundColor: "transparent" },
+                                    ]}
+                                >
+                                    {step.done && <Ionicons name="checkmark" size={13} color="#FFFFFF" />}
+                                </View>
+                                {!isLast && (
+                                    <View
+                                        style={[styles.stepLine, { backgroundColor: step.done ? BRAND_GOLD : "#E2E8F0" }]}
+                                    />
+                                )}
+                            </View>
+
+                            <View style={{ flex: 1, paddingBottom: isLast ? 0 : 14 }}>
+                                <View style={styles.stepTitleRow}>
+                                    <Text style={[styles.stepTitle, { color: step.done ? headingColor : "#94A3B8" }]}>
+                                        {step.title}
+                                    </Text>
+                                    {step.current && (
+                                        <View style={styles.currentBadge}>
+                                            <Text style={styles.currentBadgeText}>Current</Text>
+                                        </View>
+                                    )}
+                                </View>
+                                <Text style={styles.stepSubtitle}>{step.subtitle}</Text>
+                            </View>
+                        </View>
+                    );
+                })}
+            </View>
+        </View>
+    );
+
+    // Pilot on the way: the map fills the page and the details are on a sheet that can be pulled up
+    if (isEnRoute) {
+        return (
+            <SafeAreaView edges={["top", "left", "right"]} style={[styles.container, { backgroundColor: cardBg }]}>
+                <TripSheet
+                    backgroundColor={cardBg}
+                    bottomInset={insets.bottom}
+                    onRest={setMapCovered}
+                    map={
+                        <MapView
+                            ref={mapRef}
+                            style={StyleSheet.absoluteFill}
+                            mapPadding={{ top: 60, right: 0, bottom: mapCovered, left: 0 }}
+                            onMapReady={() => setMapReady(true)}
+                            initialRegion={{
+                                latitude: pilotLat,
+                                longitude: pilotLng,
+                                latitudeDelta: 0.05,
+                                longitudeDelta: 0.05,
+                            }}
+                        >
+                            {siteLat != null && siteLng != null && (
+                                <Marker
+                                    coordinate={{ latitude: siteLat, longitude: siteLng }}
+                                    title="Your location"
+                                    pinColor="#1E3A8A"
+                                />
+                            )}
+                            <Marker coordinate={{ latitude: pilotLat, longitude: pilotLng }} title={pilotName}>
+                                <View style={styles.pilotPin}>
+                                    <Ionicons name="navigate" size={15} color="#fff" />
+                                </View>
+                            </Marker>
+                        </MapView>
+                    }
+                    header={
+                        <View style={styles.tripHeader}>
+                            <View style={styles.tripTitleRow}>
+                                <Text style={[styles.tripTitle, { color: headingColor }]}>Pilot is on the way</Text>
+                                <Text style={styles.tripEta}>
+                                    {[etaMinutes != null && `${etaMinutes} min`, distanceKm != null && `${distanceKm} km`].filter(Boolean).join(", ")}
+                                </Text>
+                            </View>
+                            {lastUpdate && (
+                                <Text style={[styles.updatedText, locationStale && { color: "#B45309" }]}>
+                                    {locationStale
+                                        ? `Pilot's location last updated ${lastUpdate} (weak network)`
+                                        : `Updated ${lastUpdate}`}
+                                </Text>
+                            )}
+                            {siteLat == null && (
+                                <Text style={styles.updatedText}>
+                                    ETA not available because your site location wasn't shared at booking.
+                                </Text>
+                            )}
+                        </View>
+                    }
+                    top={
+                        <>
+                            <View style={[styles.tripPilot, { borderTopColor: borderCol }]}>{pilotRow}</View>
+                            <View style={styles.tripOtp}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={styles.otpHeading}>Start Job OTP</Text>
+                                    <Text style={styles.tripOtpNote}>Share only when pilot arrives</Text>
+                                </View>
+                                <View style={styles.tripDigits} accessible accessibilityLabel={`OTP ${otpDigits.join(" ")}`}>
+                                    {otpDigits.map((digit, index) => (
+                                        <Text key={index} style={styles.tripDigit}>{digit}</Text>
+                                    ))}
+                                </View>
+                            </View>
+                        </>
+                    }
+                >
+                    {(open) => (
+                        <>
+                            {/* Nobody waiting for a pilot we lost sight of wants an ad */}
+                            {!locationStale && <TripPromos open={open} />}
+                            {bookingProgress}
+                            {summaryCard}
+                            <View style={[styles.cardBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
+                                <Text style={[styles.sectionHeading, { color: headingColor, marginBottom: 0 }]}>Pilot details</Text>
+                                {pilotInfo}
+                            </View>
+                        </>
+                    )}
+                </TripSheet>
+                <TouchableOpacity
+                    onPress={() => navigation.navigate("MyBookings")}
+                    style={[styles.tripBack, { top: insets.top + 12, backgroundColor: cardBg }]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Back to my bookings"
+                >
+                    <Ionicons name="chevron-back" size={22} color={headingColor} />
+                </TouchableOpacity>
+            </SafeAreaView>
+        );
+    }
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.background : "#F8FAFC" }]}>
@@ -261,7 +555,9 @@ export default function BookingOtpScreen({ route, navigation }) {
                 <TouchableOpacity onPress={() => navigation.navigate("MyBookings")} style={styles.backBtn} hitSlop={10}>
                     <Ionicons name="chevron-back" size={22} color={headingColor} />
                 </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: headingColor }]}>Start Job OTP & Tracking</Text>
+                <Text style={[styles.headerTitle, { color: headingColor }]}>
+                    {isOver ? "Service Details" : "Start Job OTP & Tracking"}
+                </Text>
                 <View style={{ width: 36 }} />
             </View>
 
@@ -276,25 +572,10 @@ export default function BookingOtpScreen({ route, navigation }) {
                 </View>
 
                 {/* Booking Summary Card */}
-                <View style={[styles.summaryCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
-                    <Text style={[styles.serviceName, { color: headingColor }]}>
-                        {booking?.serviceName || booking?.service || "Drone Service"}
-                    </Text>
-                    {booking?.packageName && (
-                        <Text style={[styles.metaText, { color: isDark ? colors.textSecondary : "#475569" }]}>
-                            Package: {booking.packageName}
-                        </Text>
-                    )}
-                    <Text style={[styles.metaText, { color: isDark ? colors.textSecondary : "#64748B" }]}>
-                        {booking?.bookingDate || booking?.date} • {booking?.slotTime || booking?.time}
-                    </Text>
-                    {booking?.amount != null && (
-                        <Text style={styles.amountText}>Amount Paid: {formatINR(booking.amount)}</Text>
-                    )}
-                </View>
+                {summaryCard}
 
                 {/* OTP Card: job start aagura varaikkum mattum */}
-                {!isInProgress && !isCompleted ? (
+                {!isInProgress && !isOver ? (
                     <View style={styles.otpCard}>
                         <View style={styles.otpTopBar}>
                             <View style={styles.otpTitleRow}>
@@ -322,9 +603,31 @@ export default function BookingOtpScreen({ route, navigation }) {
 
                 {/* Assigned Pilot Section */}
                 <View style={styles.sectionBlock}>
-                    <Text style={[styles.sectionHeading, { color: headingColor }]}>Assigned pilot</Text>
+                    <Text style={[styles.sectionHeading, { color: headingColor }]}>
+                        {isCompleted ? "Service done by" : isClosed ? "Booking status" : "Assigned pilot"}
+                    </Text>
 
-                    {!isPilotAssigned ? (
+                    {isClosed || (isCompleted && !isPilotAssigned) ? (
+                        <View style={[styles.cardBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
+                            <View style={styles.waitingRow}>
+                                <Ionicons
+                                    name={isCompleted ? "checkmark-circle" : "close-circle"}
+                                    size={24}
+                                    color={isCompleted ? "#15803D" : "#DC2626"}
+                                />
+                                <View style={{ flex: 1 }}>
+                                    <Text style={[styles.waitingTitle, { color: headingColor }]}>
+                                        {isCompleted ? "Vayuratha team" : "This booking is closed"}
+                                    </Text>
+                                    <Text style={styles.waitingDesc}>
+                                        {isCompleted
+                                            ? "Your service is completed. Pilot details were not recorded for this booking."
+                                            : "It was cancelled or not accepted, so no pilot will visit."}
+                                    </Text>
+                                </View>
+                            </View>
+                        </View>
+                    ) : !isPilotAssigned ? (
                         <View style={[styles.cardBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
                             <View style={styles.waitingRow}>
                                 <ActivityIndicator size="small" color={BRAND_GOLD} />
@@ -340,169 +643,27 @@ export default function BookingOtpScreen({ route, navigation }) {
                         </View>
                     ) : (
                         <View style={[styles.cardBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
-                            <View style={styles.pilotRow}>
-                                {tracking?.pilotPhoto ? (
-                                    <Image source={{ uri: tracking.pilotPhoto }} style={styles.avatarCircle} />
-                                ) : (
-                                    <View style={[styles.avatarCircle, { backgroundColor: BRAND_GOLD_SOFT }]}>
-                                        <Text style={styles.avatarText}>{pilotInitials}</Text>
-                                    </View>
-                                )}
+                            {pilotRow}
 
-                                <View style={{ flex: 1 }}>
-                                    <Text style={[styles.pilotName, { color: headingColor }]}>{pilotName}</Text>
-                                    <Text style={styles.pilotBadge}>
-                                        ★ RPC Verified Pilot
-                                        {tracking?.pilotRating ? ` • ${Number(tracking.pilotRating).toFixed(1)}` : ""}
-                                    </Text>
-                                </View>
-
-                                {Boolean(pilotPhone) && !isCompleted && (
-                                    <TouchableOpacity onPress={handleCallPilot} style={styles.callBtn}>
-                                        <Ionicons name="call" size={16} color="#854D0E" />
-                                        <Text style={styles.callBtnText}>Call</Text>
-                                    </TouchableOpacity>
-                                )}
-                            </View>
-
-                            {/* Pilot details: experience, member since, drone, UIN */}
-                            <View style={[styles.pilotInfoGrid, { borderTopColor: borderCol }]}>
-                                <View style={styles.pilotInfoItem}>
-                                    <Ionicons name="ribbon-outline" size={16} color="#A16207" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.pilotInfoLabel}>Experience</Text>
-                                        <Text style={[styles.pilotInfoValue, { color: headingColor }]}>
-                                            {tracking?.pilotExperienceYears != null
-                                                ? `${tracking.pilotExperienceYears} yr${tracking.pilotExperienceYears === 1 ? "" : "s"}`
-                                                : "—"}
-                                        </Text>
-                                    </View>
-                                </View>
-
-                                <View style={styles.pilotInfoItem}>
-                                    <Ionicons name="calendar-outline" size={16} color="#A16207" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.pilotInfoLabel}>VOne Operator since</Text>
-                                        <Text style={[styles.pilotInfoValue, { color: headingColor }]} numberOfLines={1}>
-                                            {memberSinceText(tracking?.pilotMemberSince) || "—"}
-                                        </Text>
-                                    </View>
-                                </View>
-
-                                <View style={styles.pilotInfoItem}>
-                                    <Ionicons name="checkmark-done-outline" size={16} color="#A16207" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.pilotInfoLabel}>Jobs completed</Text>
-                                        <Text style={[styles.pilotInfoValue, { color: headingColor }]}>
-                                            {tracking?.pilotCompletedJobs ?? 0}
-                                        </Text>
-                                    </View>
-                                </View>
-
-                                <View style={styles.pilotInfoItem}>
-                                    <Ionicons name="airplane-outline" size={16} color="#A16207" />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.pilotInfoLabel}>Drone model</Text>
-                                        <Text style={[styles.pilotInfoValue, { color: headingColor }]} numberOfLines={1}>
-                                            {tracking?.droneModel || "—"}
-                                        </Text>
-                                    </View>
-                                </View>
-                            </View>
-
-                            <View style={[styles.uinRow, { borderTopColor: borderCol }]}>
-                                <Ionicons name="shield-checkmark-outline" size={16} color="#64748B" />
-                                <Text style={styles.pilotInfoLabel}>Drone UIN</Text>
-                                <Text style={[styles.uinValue, { color: headingColor }]} numberOfLines={1}>
-                                    {tracking?.droneUin || "Not provided"}
-                                </Text>
-                                {tracking?.droneUin ? (
-                                    <View style={[styles.uinBadge, !tracking?.droneUinVerified && { backgroundColor: "#F1F5F9" }]}>
-                                        <Text style={[styles.uinBadgeText, !tracking?.droneUinVerified && { color: "#64748B" }]}>
-                                            {tracking?.droneUinVerified ? "✓ DGCA Verified" : "Verification pending"}
-                                        </Text>
-                                    </View>
-                                ) : null}
-                            </View>
+                            {pilotInfo}
                         </View>
                     )}
                 </View>
 
                 {/* Live Timing Section */}
-                {isPilotAssigned && (
+                {isPilotAssigned && !isClosed && (
                     <View style={styles.sectionBlock}>
                         <View style={styles.sectionHeaderRow}>
-                            <Text style={[styles.sectionHeading, { color: headingColor, marginBottom: 0 }]}>Live timing</Text>
-                            <View style={[styles.liveTag, isEnRoute && { backgroundColor: "#DCFCE7" }]}>
-                                {isEnRoute && <View style={styles.liveDot} />}
-                                <Text style={[styles.liveTagText, isEnRoute && { color: "#15803D" }]}>{liveTagText}</Text>
+                            <Text style={[styles.sectionHeading, { color: headingColor, marginBottom: 0 }]}>
+                                {isCompleted ? "Service status" : "Live timing"}
+                            </Text>
+                            <View style={styles.liveTag}>
+                                <Text style={styles.liveTagText}>{liveTagText}</Text>
                             </View>
                         </View>
 
                         <View style={[styles.cardBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
-                            {isEnRoute ? (
-                                <>
-                                    <View style={styles.etaSplitRow}>
-                                        <View style={{ flex: 1 }}>
-                                            <Text style={styles.etaSmallLabel}>Pilot ETA</Text>
-                                            <Text style={[styles.etaBigValue, { color: headingColor }]}>
-                                                {etaMinutes != null ? `~${etaMinutes} min` : "Calculating..."}
-                                            </Text>
-                                        </View>
-                                        <View style={{ flex: 1 }}>
-                                            <Text style={styles.etaSmallLabel}>Distance away</Text>
-                                            <Text style={[styles.etaBigValue, { color: headingColor }]}>
-                                                {distanceKm != null ? `${distanceKm} km` : "—"}
-                                            </Text>
-                                        </View>
-                                    </View>
-
-                                    <MapView
-                                        ref={mapRef}
-                                        style={styles.map}
-                                        initialRegion={{
-                                            latitude: pilotLat,
-                                            longitude: pilotLng,
-                                            latitudeDelta: 0.05,
-                                            longitudeDelta: 0.05,
-                                        }}
-                                    >
-                                        {siteLat != null && siteLng != null && (
-                                            <Marker
-                                                coordinate={{ latitude: siteLat, longitude: siteLng }}
-                                                title="Your location"
-                                                pinColor="#1E3A8A"
-                                            />
-                                        )}
-                                        <Marker coordinate={{ latitude: pilotLat, longitude: pilotLng }} title={pilotName}>
-                                            <View style={styles.pilotPin}>
-                                                <Ionicons name="navigate" size={15} color="#fff" />
-                                            </View>
-                                        </Marker>
-                                    </MapView>
-
-                                    <View style={styles.areaRow}>
-                                        <Ionicons name="location-outline" size={16} color="#64748B" />
-                                        <Text style={styles.areaText} numberOfLines={1}>
-                                            {booking?.pilotCurrentArea
-                                                ? `Near ${booking.pilotCurrentArea}`
-                                                : `Heading to ${booking?.address || "selected site"}`}
-                                        </Text>
-                                    </View>
-                                    {lastUpdate && (
-                                        <Text style={[styles.updatedText, locationStale && { color: "#B45309" }]}>
-                                            {locationStale
-                                                ? `Pilot's location last updated ${lastUpdate} (weak network)`
-                                                : `Updated ${lastUpdate}`}
-                                        </Text>
-                                    )}
-                                    {siteLat == null && (
-                                        <Text style={styles.updatedText}>
-                                            ETA not available because your site location wasn't shared at booking.
-                                        </Text>
-                                    )}
-                                </>
-                            ) : isArrived ? (
+                            {isArrived ? (
                                 <View style={styles.waitingRow}>
                                     <Ionicons name="location" size={22} color="#15803D" />
                                     <Text style={[styles.waitingTitle, { color: headingColor, flex: 1 }]}>
@@ -514,13 +675,35 @@ export default function BookingOtpScreen({ route, navigation }) {
                             ) : isCompleted ? (
                                 <View>
                                     <Text style={styles.waitingDesc}>Service completed. Thank you for choosing Vayuratha!</Text>
-                                    <TouchableOpacity
-                                        onPress={() => navigation.navigate("RatePilot", { bookingId: targetId })}
-                                        style={[styles.trackButton, { marginTop: 12, height: 44 }]}
-                                    >
-                                        <Ionicons name="star" size={16} color="#FFFFFF" />
-                                        <Text style={[styles.trackButtonText, { fontSize: 14 }]}>Rate your pilot</Text>
-                                    </TouchableOpacity>
+                                    {myReview ? (
+                                        <View style={[styles.reviewBox, { borderTopColor: borderCol }]}>
+                                            <Text style={[styles.stepTitle, { color: headingColor }]}>Your review</Text>
+                                            <View style={styles.reviewStars} accessibilityLabel={`${myReview.rating} out of 5 stars`}>
+                                                {[1, 2, 3, 4, 5].map((n) => (
+                                                    <Ionicons
+                                                        key={n}
+                                                        name={n <= myReview.rating ? "star" : "star-outline"}
+                                                        size={20}
+                                                        color={n <= myReview.rating ? BRAND_GOLD : "#CBD5E1"}
+                                                    />
+                                                ))}
+                                            </View>
+                                            {myReview.tags?.length > 0 && (
+                                                <Text style={styles.waitingDesc}>{myReview.tags.join(" • ")}</Text>
+                                            )}
+                                            {!!myReview.comment && (
+                                                <Text style={[styles.reviewComment, { color: headingColor }]}>“{myReview.comment}”</Text>
+                                            )}
+                                        </View>
+                                    ) : reviewForm?.canReview ? (
+                                        <TouchableOpacity
+                                            onPress={() => navigation.navigate("RatePilot", { bookingId: targetId })}
+                                            style={[styles.trackButton, { marginTop: 12, height: 44 }]}
+                                        >
+                                            <Ionicons name="star" size={16} color="#FFFFFF" />
+                                            <Text style={[styles.trackButtonText, { fontSize: 14 }]}>Rate your pilot</Text>
+                                        </TouchableOpacity>
+                                    ) : null}
                                 </View>
                             ) : (
                                 <Text style={styles.waitingDesc}>
@@ -531,50 +714,26 @@ export default function BookingOtpScreen({ route, navigation }) {
                     </View>
                 )}
 
-                {/* Booking Progress Timeline */}
-                <View style={styles.sectionBlock}>
-                    <Text style={[styles.sectionHeading, { color: headingColor }]}>Booking progress</Text>
-                    <View style={[styles.cardBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
-                        {steps.map((step, index) => {
-                            const isLast = index === steps.length - 1;
-                            return (
-                                <View key={step.key} style={styles.stepRow}>
-                                    <View style={styles.stepLeftCol}>
-                                        <View
-                                            style={[
-                                                styles.stepCircle,
-                                                step.done
-                                                    ? { backgroundColor: BRAND_GOLD, borderColor: BRAND_GOLD }
-                                                    : { borderColor: "#CBD5E1", backgroundColor: "transparent" },
-                                            ]}
-                                        >
-                                            {step.done && <Ionicons name="checkmark" size={13} color="#FFFFFF" />}
-                                        </View>
-                                        {!isLast && (
-                                            <View
-                                                style={[styles.stepLine, { backgroundColor: step.done ? BRAND_GOLD : "#E2E8F0" }]}
-                                            />
-                                        )}
+                {/* Work proof from the pilot */}
+                {photos.length > 0 && (
+                    <View style={styles.sectionBlock}>
+                        <Text style={[styles.sectionHeading, { color: headingColor }]}>Work photos</Text>
+                        <View style={[styles.cardBox, { backgroundColor: cardBg, borderColor: borderCol }]}>
+                            {[["BEFORE", "Before"], ["AFTER", "After"]].map(([stage, label]) => {
+                                const media = photos.filter((p) => p.stage === stage);
+                                return media.length > 0 ? (
+                                    <View key={stage}>
+                                        <Text style={[styles.stepTitle, { color: headingColor }]}>{label}</Text>
+                                        <ReviewMediaStrip media={media} />
                                     </View>
-
-                                    <View style={{ flex: 1, paddingBottom: isLast ? 0 : 14 }}>
-                                        <View style={styles.stepTitleRow}>
-                                            <Text style={[styles.stepTitle, { color: step.done ? headingColor : "#94A3B8" }]}>
-                                                {step.title}
-                                            </Text>
-                                            {step.current && (
-                                                <View style={styles.currentBadge}>
-                                                    <Text style={styles.currentBadgeText}>Current</Text>
-                                                </View>
-                                            )}
-                                        </View>
-                                        <Text style={styles.stepSubtitle}>{step.subtitle}</Text>
-                                    </View>
-                                </View>
-                            );
-                        })}
+                                ) : null;
+                            })}
+                        </View>
                     </View>
-                </View>
+                )}
+
+                {/* Booking Progress Timeline */}
+                {bookingProgress}
 
                 <View style={{ height: 110 }} />
             </ScrollView>
@@ -694,12 +853,7 @@ const styles = StyleSheet.create({
     uinValue: { flex: 1, fontSize: 13.5, fontWeight: "800", letterSpacing: 0.5, fontVariant: ["tabular-nums"] },
     uinBadge: { backgroundColor: "#DCFCE7", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
     uinBadgeText: { fontSize: 11, fontWeight: "700", color: "#15803D" },
-    liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#16A34A" },
     liveTagText: { fontSize: 11.5, fontWeight: "700", color: "#475569" },
-    etaSplitRow: { flexDirection: "row", gap: 14 },
-    etaSmallLabel: { fontSize: 12.5, color: "#64748B", fontWeight: "500" },
-    etaBigValue: { fontSize: 20, fontWeight: "800", marginTop: 3, fontVariant: ["tabular-nums"] },
-    map: { height: 190, borderRadius: 12, marginTop: 14, overflow: "hidden" },
     pilotPin: {
         width: 30,
         height: 30,
@@ -710,17 +864,53 @@ const styles = StyleSheet.create({
         borderWidth: 2,
         borderColor: "#fff",
     },
-    areaRow: {
+    updatedText: { fontSize: 12, color: "#64748B", marginTop: 4 },
+    tripHeader: { paddingHorizontal: 18, paddingBottom: 12 },
+    tripTitleRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 10 },
+    tripTitle: { fontSize: 19, fontWeight: "800", flexShrink: 1 },
+    tripEta: { fontSize: 14, fontWeight: "600", color: "#475569", fontVariant: ["tabular-nums"] },
+    tripPilot: { borderTopWidth: 1, paddingVertical: 12 },
+    tripOtp: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
-        marginTop: 14,
-        paddingTop: 12,
-        borderTopWidth: 1,
-        borderTopColor: "#F1F5F9",
+        gap: 10,
+        backgroundColor: "#1E293B",
+        borderRadius: 12,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        marginBottom: 18,
     },
-    areaText: { fontSize: 13.5, color: "#475569", fontWeight: "500", flex: 1 },
-    updatedText: { fontSize: 12, color: "#94A3B8", marginTop: 6 },
+    tripOtpNote: { color: "#CBD5E1", fontSize: 12, marginTop: 1 },
+    tripDigits: { flexDirection: "row", gap: 5 },
+    tripDigit: {
+        width: 30,
+        height: 36,
+        lineHeight: 36,
+        borderRadius: 7,
+        overflow: "hidden",
+        textAlign: "center",
+        backgroundColor: "#FFFFFF",
+        color: "#0F172A",
+        fontSize: 18,
+        fontWeight: "800",
+    },
+    tripBack: {
+        position: "absolute",
+        left: 14,
+        width: 42,
+        height: 42,
+        borderRadius: 21,
+        alignItems: "center",
+        justifyContent: "center",
+        elevation: 4,
+        shadowColor: "#000000",
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+        shadowOffset: { width: 0, height: 1 },
+    },
+    reviewBox: { marginTop: 12, paddingTop: 12, borderTopWidth: 1 },
+    reviewStars: { flexDirection: "row", gap: 4, marginTop: 8, marginBottom: 4 },
+    reviewComment: { fontSize: 13.5, fontStyle: "italic", marginTop: 6, lineHeight: 19 },
     stepRow: { flexDirection: "row", alignItems: "stretch" },
     stepLeftCol: { width: 28, alignItems: "center", marginRight: 10 },
     stepCircle: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
