@@ -104,7 +104,7 @@ export default function RptoSelectionScreen({ route, navigation }) {
                     <View style={{ flex: 1 }}>
                         <Text style={[styles.fee, { color: colors.text }]}>{course?.combo ? `Combo ${rupees(course.price)}` : rupees(item.fee)}</Text>
                         <Text style={[styles.small, { color: colors.textSecondary }]}>
-                            {course?.combo ? "Both courses" : item.initialAmount != null ? `or ${rupees(item.initialAmount)} now, rest later` : "Full payment"}
+                            {course?.combo ? "Both courses" : (course?.initialAmount ?? item.initialAmount) != null ? `or ${rupees(course?.initialAmount ?? item.initialAmount)} now, rest later` : "Full payment"}
                         </Text>
                     </View>
                     <Text style={[styles.small, styles.next, { color: open ? "#16A34A" : "#DC2626" }]}>

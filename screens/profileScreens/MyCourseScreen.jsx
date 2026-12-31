@@ -150,6 +150,12 @@ export default function MyCourseScreen() {
                         <View style={[styles.progressBar, { width: `${item.progress}%` }]} />
                     </View>
 
+                    {Number(item.raw?.balance) > 0 && (
+                        <Text style={{ color: "#B45309", fontWeight: "700", fontSize: 13, marginBottom: 10 }}>
+                            Balance to pay: ₹{Number(item.raw.balance).toLocaleString("en-IN")}
+                        </Text>
+                    )}
+
                     <View style={styles.courseFooter}>
                         <Text style={[styles.enrollmentIdText, { color: colors.textSecondary }]}>{item.enrollmentId}</Text>
 

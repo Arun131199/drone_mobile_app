@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import CourseBalanceCard from "../components/CourseBalanceCard";
 import { getCourseById } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 import { useTheme } from "../contexts/ThemeContext";
@@ -200,6 +201,8 @@ export default function MyCourseDetailScreen({ route, navigation }) {
 
                         )
                     }
+                    <CourseBalanceCard enrollment={enrollment.raw} user={currentUser} colors={colors} />
+
                     {/* Progress Section */}
 
                     {/* Certificate Section */}

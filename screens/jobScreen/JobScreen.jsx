@@ -20,6 +20,7 @@ import GenderDropdown from "../../components/customInputs/GenderDropdown";
 import JobRequest from "../../components/JobRequest";
 import pickPdfResume from "../../utils/pickPdfResume";
 import CompanyAddress from "../../components/CompanyAddress";
+import { accountMobile } from "../../utils/mobile";
 
 // Tile for open jobs that have no category yet, so they never disappear from the app.
 const OTHER_CATEGORY_ID = "other";
@@ -331,9 +332,7 @@ export default function JobsScreen({ navigation }) {
         setSelectedJob(job);
         setName(currentUser?.name || "");
         setEmail(currentUser?.email || "");
-        setMobileNumber(
-            currentUser?.mobile || currentUser?.mobileNumber || ""
-        );
+        setMobileNumber(accountMobile(currentUser));
         setGender("");
         setResumeFile(null);
         setPortfolioUrl("");

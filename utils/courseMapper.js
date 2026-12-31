@@ -1,3 +1,6 @@
+const RPC_NAME = /remote\s+pilot/i;
+const RPC_CATEGORY = /remote\s+pilot|\brpc\b/i;
+
 export const mapCourseToUI = (c) => ({
   id: c.id,
   courseId: c.courseId,
@@ -8,7 +11,10 @@ export const mapCourseToUI = (c) => ({
   cardImage: c.courseImage,
   price: c.coursePrice,
   tag: c.tag || "",
+  initialAmount: c.initialAmount ?? null,
   combo: c.combo || null,
+  // Booked with documents and an RPTO. The server decides; the names are for a server without this answer
+  rpc: c.rpc ?? (!c.combo && (RPC_NAME.test(c.courseName || "") || RPC_CATEGORY.test(c.courseCategory || ""))),
   candidatesText: c.candidatesText || "",
   duration: c.courseDuration,
   students: c.enrolledCount || 0,

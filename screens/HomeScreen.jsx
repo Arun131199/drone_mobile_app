@@ -26,6 +26,7 @@ import { mapCourseToUI } from "../utils/courseMapper";
 import ProductCard from "../components/cards/ProductCard";
 import NewArrivalsBanner from "../components/banner/NewArrivalsBanner";
 import OfferBanner from "../components/banner/OfferBanner";
+import BalanceDueCard from "../components/BalanceDueCard";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import useRefreshOnFocus from "../hooks/useRefreshOnFocus";
 import { useDispatch, useSelector } from "react-redux";
@@ -475,9 +476,7 @@ export default function HomeScreen() {
     const handleBookNow = async () => {
         const findRemotePilotCourse = (courses) =>
             courses.find((course) =>
-                !course?.combo && /remote\s+pilot/i.test(
-                    `${course?.courseName || ""} ${course?.primaryTitle || ""}`
-                )
+                course?.rpc
             );
         let course = findRemotePilotCourse(getCourseData);
         if (!course) {
@@ -824,6 +823,8 @@ export default function HomeScreen() {
                         </View>
                     )}
                 </View>
+
+                <BalanceDueCard userId={user?.id} rpcImage={getCourseData.find((c) => c.rpc)?.cardImage} refreshing={refreshing} />
 
                 {/* ---------- HERO CAROUSEL ---------- */}
                 <Animated.View

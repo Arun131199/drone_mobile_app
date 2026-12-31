@@ -106,7 +106,6 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
     const [holdMinutes, setHoldMinutes] = useState(DEFAULT_HOLD_MINUTES);
     const [alreadyPaid, setAlreadyPaid] = useState(paramAlreadyPaid);
     const [payOption, setPayOption] = useState("FULL");
-    const canPayInitial = rpto?.initialAmount != null;
 
     // A second course on the same payment
     const [addOns, setAddOns] = useState([]);
@@ -133,9 +132,16 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
     // Same split as the server: each course carries its share of the coupon
     const addOnPart = addOnCourse ? addOnPrice - Math.min(addOnPrice, Math.round((discount * addOnPrice) / total)) : 0;
     const basePart = payable - addOnPart;
-    // Part payment is for the RPC fee; an add-on course is paid in full now
-    const initialPart = canPayInitial ? Math.min(Number(rpto.initialAmount), basePart) : null;
-    const payNow = canPayInitial && payOption === "INITIAL" ? initialPart + addOnPart : payable;
+    // Same sums as the server. A combo has one initial amount; otherwise each course has its own, or is paid in full
+    const comboInitial = combo ? course?.initialAmount : null;
+    const baseInitial = isCourse ? (combo ? null : course?.initialAmount)
+        : (combo ? null : course?.initialAmount) ?? rpto?.initialAmount; // an RPC course can have its own
+    const addOnInitial = combo ? null : addOnCourse?.initialAmount;
+    const firstPayment = comboInitial != null
+        ? Math.min(Number(comboInitial), payable)
+        : Math.min(Number(baseInitial ?? basePart), basePart) + Math.min(Number(addOnInitial ?? addOnPart), addOnPart);
+    const canPayInitial = firstPayment < payable;
+    const payNow = canPayInitial && payOption === "INITIAL" ? firstPayment : payable;
 
     useEffect(() => {
         // Code the user claimed from the welcome popup: fill it in, they still tap Apply
@@ -276,8 +282,8 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
 
             const paymentResponse =
                 isCourse
-                    ? await createCoursePaymentOrder(enrollmentId, { couponCode: coupon?.code, addOnSlotId: addOnSlot?.id, comboId: combo ? course.id : null })
-                    : await createRpcPaymentOrder(enrollmentId, canPayInitial ? payOption : "FULL", coupon?.code || null, addOnSlot?.id, combo ? course.id : null);
+                    ? await createCoursePaymentOrder(enrollmentId, { option: canPayInitial ? payOption : "FULL", couponCode: coupon?.code, addOnSlotId: addOnSlot?.id, comboId: combo ? course.id : null })
+                    : await createRpcPaymentOrder(enrollmentId, canPayInitial ? payOption : "FULL", coupon?.code || null, addOnSlot?.id, combo ? course.id : null, combo ? null : course?.id);
             const paymentData = paymentResponse?.data;
 
             if (!paymentData?.razorpayOrderId || !paymentData?.keyId) {
@@ -564,11 +570,8 @@ const RpcSlotSelectionScreen = ({ route, navigation }) => {
                         <>
                             <Text style={styles.sectionTitle}>Payment</Text>
                             {payChoice("FULL", `Pay full amount ${rupees(payable)}`, "Nothing more to pay later")}
-                            {payChoice("INITIAL", `Pay ${rupees(initialPart + addOnPart)} now`,
-                                (addOnCourse ? `${rupees(initialPart)} for RPC and ${rupees(addOnPart)} for ${addOnCourse.courseName}. ` : "")
-                                + (basePart - initialPart > 0
-                                    ? `Confirms your seat. Pay the balance ${rupees(basePart - initialPart)} later in My Courses.`
-                                    : "Confirms your seat. Nothing more to pay later."))}
+                            {payChoice("INITIAL", `Pay ${rupees(firstPayment)} now`,
+                                `Confirms your ${addOnCourse ? "seats in both courses" : "seat"}. Pay the balance ${rupees(payable - firstPayment)} later in My Courses.`)}
                         </>
                     )}
                 </>

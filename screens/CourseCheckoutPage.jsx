@@ -25,6 +25,7 @@ import { createRazorpayOrder, verifyRazorpayPayment } from "../service/paymentAp
 import { enrollCourse } from "../service/courseApi";
 import { checkCoupon, COUPON_TARGET } from "../service/couponApi";
 import { Analytics } from "../service/analytics";
+import { accountMobile, isValidIndianMobile, mobileDigits } from "../utils/mobile";
 import GenderDropdown from "../components/customInputs/GenderDropdown";
 
 export default function CourseCheckoutScreen({ route }) {
@@ -64,7 +65,7 @@ export default function CourseCheckoutScreen({ route }) {
         defaultValues: {
             name: user?.name || "",
             email: user?.email || "",
-            mobile: user?.mobile || "",
+            mobile: accountMobile(user),
             gender: "",
             dob: "",
             age: "",
@@ -518,22 +519,29 @@ export default function CourseCheckoutScreen({ route }) {
                         </View>
 
                         <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Mobile Number</Text>
+                            <Text style={styles.inputLabel}>Mobile Number *</Text>
                             <Controller
                                 control={control}
                                 name="mobile"
-                                render={({ field: { value } }) => (
-                                    <View style={[styles.inputWrapper, styles.inputDisabled]}>
+                                rules={{ validate: (v) => isValidIndianMobile(v) || "Enter a valid 10-digit mobile number" }}
+                                render={({ field: { value, onChange } }) => (
+                                    <View style={[styles.inputWrapper, errors.mobile && styles.inputWrapperError]}>
                                         <Ionicons name="call-outline" size={20} color="#94A3B8" />
                                         <TextInput
-                                            style={[styles.input, styles.inputDisabledText]}
+                                            style={styles.input}
                                             value={value}
-                                            editable={false}
+                                            onChangeText={(t) => onChange(mobileDigits(t))}
+                                            placeholder="Enter 10-digit mobile number"
                                             placeholderTextColor="#94A3B8"
+                                            keyboardType="phone-pad"
+                                            maxLength={10}
                                         />
                                     </View>
                                 )}
                             />
+                            {errors.mobile && (
+                                <Text style={styles.errorText}>{errors.mobile.message}</Text>
+                            )}
                         </View>
 
                         <View style={styles.inputGroup}>

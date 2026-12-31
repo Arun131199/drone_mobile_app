@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { requestJobApi } from "../service/jobs";
 import { errorText } from "../utils/errorText";
 import pickPdfResume from "../utils/pickPdfResume";
+import { accountMobile } from "../utils/mobile";
 
 /** "Can't find your job?" card on the Jobs page, with the form it opens. The team sees it in Jobs > Job Requests. */
 export default function JobRequest({ user, style }) {
@@ -34,7 +35,7 @@ export default function JobRequest({ user, style }) {
             message: "",
             name: user?.name || "",
             email: user?.email || "",
-            mobileNumber: user?.mobile || user?.mobileNumber || "",
+            mobileNumber: accountMobile(user),
             ...now,
         }));
         setOpen(true);

@@ -33,8 +33,8 @@ export const submitRpcEnrollment = async (data) => {
 };
 
 /** option: "FULL", "INITIAL" (when the RPTO allows it) or "BALANCE" (after an initial payment). */
-export const createRpcPaymentOrder = async (enrollmentId, option = "FULL", couponCode = null, addOnSlotId = null, comboId = null) => {
-  const params = { option, ...(couponCode ? { couponCode } : {}), ...(addOnSlotId ? { addOnSlotId } : {}), ...(comboId ? { comboId } : {}) };
+export const createRpcPaymentOrder = async (enrollmentId, option = "FULL", couponCode = null, addOnSlotId = null, comboId = null, courseId = null) => {
+  const params = { option, ...(couponCode ? { couponCode } : {}), ...(addOnSlotId ? { addOnSlotId } : {}), ...(comboId ? { comboId } : {}), ...(courseId ? { courseId } : {}) };
   const response = await api.post(`/v1/rpce-enroll/${enrollmentId}/payment/create`, null, { params });
   return response.data;
 };

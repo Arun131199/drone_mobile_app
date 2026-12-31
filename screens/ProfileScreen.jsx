@@ -17,6 +17,8 @@ import { Controller, useForm } from "react-hook-form";
 import { logout, updateProfile } from "../redux/authSlice";
 import * as ImagePicker from "expo-image-picker";
 import { getUserCourseSummary } from "../service/courseApi";
+import useBalanceDue from "../hooks/useBalanceDue";
+import { rupees } from "../utils/rpto";
 import Constants from "expo-constants";
 import { useTheme } from "../contexts/ThemeContext";
 import { showDialog } from "../components/AppDialog";
@@ -46,6 +48,7 @@ export default function ProfileScreen() {
     const user = useSelector(
         state => state.auth.user
     )
+    const balanceDue = useBalanceDue(user?.id).balance;
 
     const isLoggedIn = useSelector(
         (state) => state.auth.isLoggedIn
@@ -510,6 +513,9 @@ export default function ProfileScreen() {
                                 <Text style={[styles.menuItemTitle, { color: colors.text }]}>{item.title}</Text>
                                 <Text style={[styles.menuItemSubtitle, { color: colors.textSecondary }]}>{item.subtitle}</Text>
                             </View>
+                            {item.path === "MyCourses" && balanceDue > 0 && (
+                                <Text style={styles.dueLabel}>{rupees(balanceDue)} due</Text>
+                            )}
                             <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
                         </TouchableOpacity>
                     ))}
@@ -798,6 +804,10 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+    dueLabel: {
+        backgroundColor: "#FEE2E2", color: "#B91C1C", fontSize: 12, fontWeight: "700",
+        borderRadius: 12, overflow: "hidden", paddingHorizontal: 10, paddingVertical: 4, marginRight: 8,
+    },
     container: {
         flex: 1,
         backgroundColor: '#F8FAFC',

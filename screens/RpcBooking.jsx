@@ -26,6 +26,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Pressable } from "react-native";
 import TrackedTouchable from "../components/TrackedTouchable";
 import { Analytics } from "../service/analytics";
+import { accountMobile } from "../utils/mobile";
 import GenderDropdown from "../components/customInputs/GenderDropdown";
 
 // The server's name for each paper on this form
@@ -167,7 +168,7 @@ export default function RpcBooking({ navigation, route }) {
         if (value === "me" && currentUser) {
             setValue("name", currentUser.name || "", { shouldValidate: true });
             setValue("email", currentUser.email || "", { shouldValidate: true });
-            setValue("mobile", currentUser.mobile || "", { shouldValidate: true });
+            setValue("mobile", accountMobile(currentUser));
         } else {
             setValue("name", "");
             setValue("email", "");

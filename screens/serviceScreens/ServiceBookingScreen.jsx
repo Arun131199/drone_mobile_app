@@ -27,6 +27,7 @@ import {
 import { getServicePackages } from "../../service/serviceApi";
 import { checkCoupon, COUPON_TARGET } from "../../service/couponApi";
 import { useTheme } from "../../contexts/ThemeContext";
+import { isValidIndianMobile, mobileDigits } from "../../utils/mobile";
 
 const BRAND_GOLD = "#eab308";
 const BRAND_GOLD_SOFT = "#FEF9C3";
@@ -34,7 +35,6 @@ const BRAND_GOLD_SOFT = "#FEF9C3";
 const FALLBACK_SLOTS = ["07:00 AM", "09:30 AM", "04:30 PM"];
 const BYPASS_RAZORPAY_MODAL = true;
 
-const isValidIndianMobile = (val) => /^[6-9]\d{9}$/.test(String(val || "").trim());
 
 const formatINR = (amount) => {
     const num = Math.round(Number(amount || 0));
@@ -187,12 +187,8 @@ export default function ServiceBookingScreen({ route, navigation }) {
     const [email, setEmail] = useState(user?.email || "");
     const [notes, setNotes] = useState("");
 
-    const resolvedMobile = useMemo(() => {
-        if (isValidIndianMobile(mobile)) return String(mobile).trim();
-        if (isValidIndianMobile(activeAddressObj?.mobile)) return String(activeAddressObj.mobile).trim();
-        if (isValidIndianMobile(user?.mobile)) return String(user.mobile).trim();
-        return "";
-    }, [mobile, activeAddressObj?.mobile, user?.mobile]);
+    // Filled in for the customer below, and theirs to change: never swapped for another number without telling them
+    const resolvedMobile = mobile.trim();
 
     useEffect(() => {
         if (!fullName.trim()) {
@@ -468,7 +464,7 @@ export default function ServiceBookingScreen({ route, navigation }) {
             return;
         }
         if (!isValidIndianMobile(resolvedMobile)) {
-            Alert.alert("Mobile required", "Please enter a valid 10-digit mobile number in Contact details.");
+            Alert.alert("Mobile required", "Please enter a valid 10-digit mobile number under Contact number.");
             return;
         }
         if (!isValidEmail(email)) {
@@ -787,7 +783,22 @@ export default function ServiceBookingScreen({ route, navigation }) {
                         <TimeSlotPicker slots={timeSlots} value={selectedTimeSlot} onChange={setSelectedTimeSlot} />
                     </View>
 
-                    
+                    <View style={styles.sectionBlock}>
+                        <Text style={[styles.sectionHeading, { color: headingColor }]}>
+                            Contact number
+                        </Text>
+                        <TextInput
+                            style={[styles.modalInput, { color: headingColor, borderColor: borderCol, backgroundColor: cardBg }]}
+                            value={mobile}
+                            onChangeText={(t) => setMobile(mobileDigits(t))}
+                            placeholder="10-digit mobile number"
+                            placeholderTextColor="#94A3B8"
+                            keyboardType="phone-pad"
+                            maxLength={10}
+                            accessibilityLabel="Contact number"
+                        />
+                        <Text style={{ color: "#64748B", fontSize: 12, marginTop: 4 }}>The pilot calls this number about your booking.</Text>
+                    </View>
 
                     {/* Coupon */}
                     <View style={styles.sectionBlock}>

@@ -50,9 +50,10 @@ export const getAddOnCourses = async (courseId) => {
   return res.data?.data ?? [];
 };
 
-export const createCoursePaymentOrder = async (enrollmentId, { couponCode, addOnSlotId, comboId } = {}) => {
+/** option: "FULL", "INITIAL" (when the course has an initial amount) or "BALANCE" (the rest, later). */
+export const createCoursePaymentOrder = async (enrollmentId, { option = "FULL", couponCode, addOnSlotId, comboId } = {}) => {
   const res = await api.post(`/v1/courses/enrollments/${enrollmentId}/payment/create`, {}, {
-    params: { ...(couponCode ? { couponCode } : {}), ...(addOnSlotId ? { addOnSlotId } : {}), ...(comboId ? { comboId } : {}) },
+    params: { option, ...(couponCode ? { couponCode } : {}), ...(addOnSlotId ? { addOnSlotId } : {}), ...(comboId ? { comboId } : {}) },
   });
   return res.data;
 };

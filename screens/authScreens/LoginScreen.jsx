@@ -69,7 +69,7 @@ export default function LoginScreen() {
     const [resetPasswordLoading, setResetPasswordLoading] = useState(false);
     const navigation = useNavigation();
     const route = useRoute();
-    const { returnTo, serviceDetail } = route.params || {};
+    const { returnTo, serviceDetail, goBack } = route.params || {};
 
     const dispatch = useDispatch();
     const currentUser = useSelector((state) => state.auth.user);
@@ -164,7 +164,9 @@ export default function LoginScreen() {
 
                 reset();
 
-                if (returnTo === "ServiceBooking") {
+                if (goBack && navigation.canGoBack()) {
+                    navigation.goBack(); // to the page that asked for the login
+                } else if (returnTo === "ServiceBooking") {
                     navigation.replace(returnTo, { serviceDetail });
                 } else if (returnTo === "Jobs" || returnTo === "Events") {
                     navigation.replace("MainTabs", { screen: returnTo });
@@ -208,7 +210,9 @@ export default function LoginScreen() {
                 await persistAuth({ user: userData, isLoggedIn: true });
                 Analytics.logLogin("google");
 
-                if (returnTo === "ServiceBooking") {
+                if (goBack && navigation.canGoBack()) {
+                    navigation.goBack(); // to the page that asked for the login
+                } else if (returnTo === "ServiceBooking") {
                     navigation.replace(returnTo, { serviceDetail });
                 } else if (returnTo === "Jobs" || returnTo === "Events") {
                     navigation.replace("MainTabs", { screen: returnTo });

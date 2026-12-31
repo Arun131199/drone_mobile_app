@@ -19,10 +19,10 @@ import { useSelector } from "react-redux";
 import { showLoginDialog } from "../components/AppDialog";
 import { bookSpecialEvent, getMyEventBookings, getPublishedEvents } from "../service/eventsApi";
 import { useTheme } from "../contexts/ThemeContext";
+import { isValidIndianMobile } from "../utils/mobile";
 
 const BRAND_GOLD = "#eab308";
 const BRAND_GOLD_SOFT = "#FEF9C3";
-const isValidIndianMobile = (val) => /^[6-9]\d{9}$/.test(String(val || "").trim());
 
 const CATEGORY_LABELS = {
     LIGHT_SHOW: "DRONE LIGHT SHOW",

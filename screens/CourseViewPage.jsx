@@ -21,14 +21,13 @@ import { toggleWishlist } from "../redux/wishlistSlice";
 import { getCourseById } from "../service/courseApi";
 import { mapCourseToUI } from "../utils/courseMapper";
 import { Analytics } from "../service/analytics";
+import { showLoginDialog } from "../components/AppDialog";
 import CompanyAddress from "../components/CompanyAddress";
 import { RpcTiming } from "../components/RpcTimingAndOffice";
 
 const { width, height } = Dimensions.get("window");
 
 const WEBSITE_URL = "https://play.google.com/store/apps/details?id=com.arun1311.vayurathaecom&pcampaignid=web_share"
-
-const isRpcCourse = (name) => /remote\s+pilot/i.test(name || "");
 
 export default function CourseViewPage({ route, navigation }) {
     const userId = useSelector((state) => state.auth.user?.id);
@@ -117,6 +116,10 @@ export default function CourseViewPage({ route, navigation }) {
         const selectedCourse = getData || data;
         const courseName = selectedCourse?.courseName || selectedCourse?.name || "";
         const combo = selectedCourse?.combo;
+        if (!currentUser?.id) {
+            showLoginDialog("Log in to book this course.", { goBack: true });
+            return;
+        }
         const owned = combo?.courses?.find((c) => c.owned);
         if (owned) {
             Alert.alert("Already bought", `You already have ${owned.courseName}. You can book the other course on its own.`);
@@ -127,7 +130,7 @@ export default function CourseViewPage({ route, navigation }) {
             return;
         }
         // A combo with RPC goes through the RPC booking: documents and RPTO first
-        const isRemotePilotCourse = combo ? combo.courses.some((c) => c.rpc) : isRpcCourse(courseName);
+        const isRemotePilotCourse = combo ? combo.courses.some((c) => c.rpc) : selectedCourse?.rpc;
 
         Analytics.logButton("enroll_now", {
             course_id: String(selectedCourse?.id || data.id),
@@ -339,6 +342,9 @@ export default function CourseViewPage({ route, navigation }) {
                             <Text style={styles.priceLabel}>{getData.combo ? "Combo Price" : "Course Price"}</Text>
                             {comboSaving > 0 && <Text style={styles.comboWas}>₹ {getData.combo.separately}</Text>}
                             <Text style={styles.priceValue}>₹ {getData.price || 499}</Text>
+                            {Number(getData.initialAmount) > 0 && (
+                                <Text style={styles.initialNote}>or pay ₹ {getData.initialAmount} now, the rest later</Text>
+                            )}
                         </View>
                         <View style={styles.priceBadge}>
                             <Text style={styles.priceBadgeText}>Inclusive of GST</Text>
@@ -360,7 +366,7 @@ export default function CourseViewPage({ route, navigation }) {
                                     <Image source={{ uri: c.courseImage }} style={styles.comboPhoto} />
                                     <View style={{ flex: 1 }}>
                                         <Text style={styles.comboName}>{c.courseName}</Text>
-                                        <Text style={styles.comboDetail}>{[c.duration, `₹ ${c.price} separately`].filter(Boolean).join(" · ")}</Text>
+                                        <Text style={styles.comboDetail}>{c.duration}</Text>
                                     </View>
                                     <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
                                 </TouchableOpacity>
@@ -407,7 +413,7 @@ export default function CourseViewPage({ route, navigation }) {
                         </LinearGradient>
                     </View>
 
-                    {!getData.combo && isRpcCourse(getData.courseName) && <RpcTiming />}
+                    {getData.rpc && <RpcTiming />}
 
                     {/* Schedule */}
 
@@ -758,6 +764,7 @@ const styles = StyleSheet.create({
         color: "#EF4444",
     },
 
+    initialNote: { fontSize: 13, fontWeight: "600", color: "#15803D", marginTop: 4 },
     comboWas: { fontSize: 14, color: "#6B7280", textDecorationLine: "line-through", marginTop: 2 },
     comboCourse: {
         flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E5E7EB",
